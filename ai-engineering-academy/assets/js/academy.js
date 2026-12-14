@@ -23,7 +23,9 @@
   function url(path) { return ROOT + '/' + path; }
 
   /* ------------------------------------------------------------ storage */
-  var PROGRESS_KEY = 'academy.progress.v1';
+  /* Each academy keeps its own progress (both share one website origin); copy any older shared progress once. */
+  var PROGRESS_KEY = 'academy.progress.v1.ai';
+  try { if (localStorage.getItem(PROGRESS_KEY) === null && localStorage.getItem('academy.progress.v1') !== null) localStorage.setItem(PROGRESS_KEY, localStorage.getItem('academy.progress.v1')); } catch (e) {}
   var store = {
     read: function () { try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch (e) { return {}; } },
     write: function (obj) { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(obj)); } catch (e) { /* private mode */ } }
@@ -363,6 +365,43 @@
     renderDashboard(p);
   }
 
+  /* Export / import progress as a JSON file, to move it between devices or keep a backup. */
+  function setupBackup() {
+    var anchor = $('.stats'); if (!anchor || !$('[data-dashboard]')) return;
+    var bar = doc.createElement('div');
+    bar.className = 'backup-bar';
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 20px';
+    bar.innerHTML = '<button type="button" class="btn" data-backup="export">Export progress</button>' +
+      '<button type="button" class="btn" data-backup="import">Import progress</button>' +
+      '<input type="file" accept=".json,application/json" hidden>' +
+      '<small class="backup-msg" style="opacity:.75">Progress is saved in this browser. Export it to move it to another device or keep a backup.</small>';
+    anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+    var file = $('input[type=file]', bar), msg = $('.backup-msg', bar);
+    $('[data-backup=export]', bar).addEventListener('click', function () {
+      var data = { app: 'ai-backend-playbook', academy: 'ai', exported: new Date().toISOString(), progress: Progress.all() };
+      var a = doc.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      a.download = 'ai-academy-progress-' + data.exported.slice(0, 10) + '.json';
+      doc.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      msg.textContent = 'Exported ' + Object.keys(data.progress).length + ' completed items.';
+    });
+    $('[data-backup=import]', bar).addEventListener('click', function () { file.value = ''; file.click(); });
+    file.addEventListener('change', function () {
+      var f = file.files[0]; if (!f) return;
+      f.text().then(function (txt) {
+        var data = JSON.parse(txt), inc = data && data.progress;
+        if (!inc || typeof inc !== 'object') throw new Error('not a progress file');
+        if (data.academy && data.academy !== 'ai' && !confirm('This file is from the ' + data.academy + ' academy. Import it here anyway?')) return;
+        var cur = Progress.all(), added = 0;
+        Object.keys(inc).forEach(function (id) { if (!cur[id]) { cur[id] = inc[id]; added++; } });
+        store.write(cur);
+        refreshProgressUI();
+        msg.textContent = 'Imported: ' + added + ' new completed items (merged, nothing removed).';
+      }).catch(function () { msg.textContent = 'Could not read that file. Choose a progress file made with Export.'; });
+    });
+  }
+
   function setupComplete() {
     var btn = $('#complete-btn'); if (!btn) return;
     btn.addEventListener('click', function () {
@@ -500,6 +539,7 @@
     buildToc();
     setupReadingProgress();
     setupComplete();
+    setupBackup();
     setupTracking();
     setupSearch();
     refreshProgressUI();

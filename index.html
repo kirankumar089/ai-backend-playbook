@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI &amp; Backend Playbook</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f7f7f5; --fg:#1d1d1f; --muted:#6b6b70; --card:#fff; --line:#e3e3e0; --accent:#2f5bd3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141416; --fg:#ececef; --muted:#9a9aa2; --card:#1d1d21; --line:#2c2c31; --accent:#7d9cff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:880px; margin:0 auto; padding:64px 22px; }
+  h1 { font-size:2.1rem; margin:0 0 8px; letter-spacing:-.02em; }
+  p.lead { color:var(--muted); margin:0 0 36px; max-width:60ch; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  a.card { display:block; padding:22px; background:var(--card); border:1px solid var(--line); border-radius:14px; color:inherit; text-decoration:none; transition:border-color .15s, transform .15s; }
+  a.card:hover { border-color:var(--accent); transform:translateY(-2px); }
+  a.card strong { display:block; font-size:1.1rem; margin-bottom:6px; }
+  a.card span { color:var(--muted); font-size:.93rem; }
+  footer { margin-top:40px; color:var(--muted); font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AI &amp; Backend Playbook</h1>
+  <p class="lead">A self-paced study guide for AI and backend engineering interviews. Progress is saved in your browser; use Export / Import on each dashboard to move it between devices.</p>
+  <div class="grid">
+    <a class="card" href="ai-engineering-academy/"><strong>AI Engineering Academy</strong><span>21 modules, 247 lessons: maths, Python, ML, deep learning, LLMs, RAG, agents, MCP, MLOps.</span></a>
+    <a class="card" href="backend-engineering-academy/"><strong>Backend Engineering Academy</strong><span>Networking, databases, caching, messaging, security, Docker, Kubernetes, cloud, system design.</span></a>
+    <a class="card" href="HLD_Interview_Preparation_Guide.html"><strong>HLD Interview Guide</strong><span>High-level system design: scaling, storage, trade-offs, classic design questions.</span></a>
+    <a class="card" href="LLD_Interview_Preparation_Guide.html"><strong>LLD Interview Guide</strong><span>Low-level and object-oriented design: patterns, SOLID, machine-coding problems.</span></a>
+  </div>
+  <footer>Source on <a href="https://github.com/kirankumar089/ai-backend-playbook">GitHub</a>.</footer>
+</main>
+</body>
+</html>

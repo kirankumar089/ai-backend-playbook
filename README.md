@@ -9,4 +9,4 @@ Personal, self-paced study library for AI and backend engineering interviews. Ev
 | HLD guide | `HLD_Interview_Preparation_Guide.html` | High-level system design interviews |
 | LLD guide | `LLD_Interview_Preparation_Guide.html` | Low-level / object-oriented design interviews |
 
-Progress is tracked in each academy's `PROGRESS.md` (tick `[x]` as you go).
+Live site: https://kirankumar089.github.io/ai-backend-playbook/ — progress is saved in the browser; use Export / Import on each dashboard to back it up or move it between devices.
