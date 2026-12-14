@@ -1,0 +1,6 @@
+before unpickle events: 0
+after unpickle events: ['unpickled marker']
+dangerous opcodes present: REDUCE,STACK_GLOBAL
+disassembly contains REDUCE: True
+allow-list scanner refuses payload: True
+sha256: 2ba61df4a291edb1

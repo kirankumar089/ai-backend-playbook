@@ -1,0 +1,3 @@
+honest name        : True
+traversal attack   : False
+sneaky but inside  : True

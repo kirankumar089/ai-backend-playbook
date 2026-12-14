@@ -1,0 +1,2 @@
+MKB-001: 682 chars -> 5 chunks at size 200, overlap 40
+chunk 1: chars 0-200; chunk 2 starts at 160 (stride 160)

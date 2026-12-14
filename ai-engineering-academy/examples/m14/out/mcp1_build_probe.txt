@@ -1,0 +1,4 @@
+lookup_ticket {'properties': {'ticket_id': {'title': 'Ticket Id', 'type': 'string'}}, 'required': ['ticket_id'], 'title': 'lookup_ticketArguments', 'type': 'object'}
+search_kb {'properties': {'query': {'title': 'Query', 'type': 'string'}, 'k': {'default': 3, 'title': 'K', 'type': 'integer'}}, 'required': ['query'], 'title': 'search_kbArguments', 'type': 'object'}
+(True, 'Error executing tool lookup_ticket: ticket_id is not authorized')
+(True, 'Error executing tool lookup_ticket')

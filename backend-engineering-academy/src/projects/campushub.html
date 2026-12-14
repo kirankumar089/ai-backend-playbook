@@ -1,0 +1,109 @@
+<page title="CampusHub: the project we build throughout" lede="One realistic school-management platform, grown stage by stage. Every technology in this academy enters CampusHub only when a concrete problem demands it, and each time we ask: was it actually necessary, and what does it cost to operate?"/>
+
+<sec id="what" label="The product" title="What CampusHub does" toc="The product">
+<p>CampusHub is a multi-school management platform. Schools sign up, and then administrators, teachers, students and parents use it every day. It was chosen because school software has everything a real enterprise backend has, in a domain you already understand.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Capability</th><th>Who uses it</th><th>Why it is technically interesting</th></tr></thead>
+<tbody>
+<tr><td>Registration, login, roles</td><td>Everyone</td><td>Authentication, authorization, password storage, token lifecycle</td></tr>
+<tr><td>Students, classes, enrollment</td><td>Administrators</td><td>Relational modelling; limited seats create <strong>race conditions</strong></td></tr>
+<tr><td>Timetables</td><td>Everyone, constantly</td><td>Read-heavy, rarely changes: a perfect <strong>caching</strong> case</td></tr>
+<tr><td>Attendance and grades</td><td>Teachers</td><td>Write bursts at predictable times, audit trail, <strong>transactions</strong></td></tr>
+<tr><td>Report cards (PDF)</td><td>Parents, students</td><td>Slow, CPU-heavy work that must not block requests: <strong>background processing</strong></td></tr>
+<tr><td>Fees and invoices</td><td>Parents, finance staff</td><td>Money: <strong>idempotency</strong>, exactly-once effects, reconciliation</td></tr>
+<tr><td>Notifications (email, SMS, push)</td><td>Everyone</td><td>Unreliable third parties: <strong>events, retries, dead letter queues</strong></td></tr>
+<tr><td>Many schools in one system</td><td>The platform itself</td><td><strong>Multi-tenancy</strong> and data isolation</td></tr>
+</tbody></table></div>
+<callout type="key" title="Why a school system?">
+<p>Because the load pattern is realistic and easy to reason about. Every weekday at 8:00 thousands of people log in within a few minutes. Every term end, report cards are generated in one night. Those two spikes will drive most of our architectural decisions.</p>
+</callout>
+</sec>
+
+<sec id="evolution" label="Architecture over time" title="How the architecture evolves" toc="Architecture evolution">
+<p>We start with the simplest thing that could work and add a component only when the previous design visibly fails. You will see five snapshots. Each later module in the academy is where its piece is explained in depth.</p>
+
+<h3 class="page-h3" id="stage0">Stage 0 to 2: one application, one database</h3>
+<diagram title="CampusHub, first version" caption="A single deployable application with layers inside it, one database, and nothing else. This is the right design for the first thousand users.">
+flowchart LR
+  U["Browser / mobile app"] -->|HTTPS| A
+  subgraph A["CampusHub application (one process)"]
+    direction TB
+    C["Controllers<br/>HTTP in, JSON out"] --> S["Services<br/>business rules"]
+    S --> R["Repositories<br/>SQL"]
+  end
+  R --> D[("PostgreSQL")]
+</diagram>
+
+<h3 class="page-h3" id="stage1">Stage 3 to 7: identity, speed, and a second service</h3>
+<diagram title="CampusHub with security, cache and a reporting service" caption="Authentication is enforced at the edge of the application. Redis absorbs repeated reads. Report generation moves into a separate FastAPI service because it is slow, CPU-heavy and scales differently.">
+flowchart LR
+  U["Clients"] -->|HTTPS| P["Reverse proxy<br/>TLS termination"]
+  P --> A["CampusHub API<br/>Spring Boot x N<br/>validates the JWT<br/>on every request"]
+  A <-->|"cache-aside"| RD[("Redis")]
+  A --> D[("PostgreSQL<br/>primary")]
+  A -->|"REST + contract"| RS["Reporting service<br/>FastAPI"]
+  RS --> D
+</diagram>
+
+<h3 class="page-h3" id="stage2">Stage 8 to 9: events and background work</h3>
+<diagram title="CampusHub, event-driven" caption="Publishing a grade writes the grade and an outbox row in one transaction. A relay publishes the event to Kafka. Notifications, audit and report refresh each react independently, so one slow or failing consumer cannot hurt the request path.">
+flowchart TB
+  T["Teacher publishes a grade"] --> A["CampusHub API"]
+  A -->|"one transaction"| D[("PostgreSQL<br/>grade row + outbox row")]
+  D --> O["Outbox relay"]
+  O --> K[["Kafka topic<br/>grade.published"]]
+  K --> N["Notification<br/>service"]
+  K --> AU["Audit<br/>service"]
+  K --> RS["Reporting<br/>service"]
+  N --> X["Email / SMS<br/>provider"]
+  N -.->|"after retries fail"| DLQ[["Dead letter<br/>topic"]]
+</diagram>
+
+<h3 class="page-h3" id="stage3">Stage 10 to 12: containers, Kubernetes, cloud</h3>
+<diagram title="CampusHub in production on AWS and Kubernetes" caption="Traffic enters through a load balancer and ingress. Stateless pods run across two availability zones. State lives in managed services outside the cluster. Everything is described as code and deployed by a pipeline.">
+flowchart TB
+  U["Users"] --> LB["Cloud load balancer"]
+  CI["CI/CD pipeline"] -.->|"image + manifests"| K8S
+  OBS["Prometheus, Grafana,<br/>logs, traces"] -.->|"scrapes"| K8S
+  LB --> ING
+  subgraph K8S["Kubernetes cluster, 2 availability zones"]
+    ING["Ingress controller"] --> API["campushub-api<br/>4 pods"]
+    ING --> REP["reporting<br/>2 pods"]
+    ING --> NOT["notifications<br/>2 pods"]
+  end
+  API --> PG[("Managed PostgreSQL<br/>primary + replica")]
+  API --> RDS[("Managed Redis")]
+  REP --> S3[("Object storage<br/>PDF report cards")]
+  NOT --> KF[["Managed Kafka"]]
+  API --> KF
+</diagram>
+
+<h3 class="page-h3" id="stage4">Stage 13 to 15: observable, multi-tenant, multi-region</h3>
+<diagram title="The platform stage" caption="A gateway authenticates and rate-limits every call before routing. Each school is a tenant, with row-level security enforcing isolation in the database. A second region receives replicated data for disaster recovery.">
+flowchart TB
+  U["Users"] --> GW["API gateway<br/>auth, rate limit, routing"]
+  GW --> SVC["Services<br/>tenant id on every request"]
+  SVC --> DB1[("Region A primary<br/>row-level security per tenant")]
+  DB1 -.->|"async replication"| DB2[("Region B replica<br/>disaster recovery")]
+  SVC --> TEL["Telemetry<br/>logs, metrics, traces"]
+  TEL --> DASH["Dashboards and<br/>SLO alerts"]
+</diagram>
+</sec>
+
+<sec id="rules" label="Ground rules" title="How a technology earns its place" toc="Ground rules">
+<p>For every new technology, the lesson that introduces it answers the same five questions about CampusHub. This is the habit that separates an engineer from a collector of buzzwords.</p>
+<ol class="steps">
+<li><strong>What problem does it solve here?</strong> A specific, observable symptom, such as "the timetable endpoint takes 900 ms at 8:00".</li>
+<li><strong>How did the application work before?</strong> And why that was acceptable until now.</li>
+<li><strong>What changes after we add it?</strong> Code, data flow, and failure modes, usually with a before/after diagram.</li>
+<li><strong>Was it actually necessary?</strong> Sometimes the honest answer is "not yet", and we say so.</li>
+<li><strong>What operational complexity does it add?</strong> Something new to deploy, monitor, secure, upgrade and be paged about.</li>
+</ol>
+<callout type="senior" title="Complexity is a cost you pay every day">
+<p>Kafka, Kubernetes and microservices are not wrong choices. They are expensive ones. A senior engineer asks "what is the simplest design that meets the requirement, and what evidence will tell us when it stops?" That discipline is the real subject of this project.</p>
+</callout>
+</sec>
+
+<sec id="stages" label="Roadmap" title="Stage by stage" toc="Stage by stage">
+<p>Each module adds one capability to CampusHub, in recommended study order: what changes, which problem triggers it, and what it costs. The full table lives on the <a href="../roadmap.html#project">roadmap</a>, and every module landing page opens with its own "CampusHub stage" section.</p>
+</sec>

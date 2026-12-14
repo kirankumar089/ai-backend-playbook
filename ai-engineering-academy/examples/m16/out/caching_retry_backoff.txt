@@ -1,0 +1,4 @@
+planned waits before retries 1..4 (seeded random jitter, no clock involved):
+  no Retry-After  : ['0.39s', '0.81s', '1.79s', '3.74s']
+  Retry-After: 2  : ['2.00s', '2.00s', '2.00s', '2.00s'] (the server's own instruction wins every time)
+live run: attempts=3 (server saw 3), waits used=['0.05', '0.05'], took 0.13s of which about 0.10s was waiting per the header

@@ -1,0 +1,33 @@
+
+== one column is a Series ==
+type(df['species']): Series
+species dtype: str | name: species | len: 344
+df.columns.tolist(): ['species', 'island', 'bill_length_mm', 'bill_depth_mm', 'flipper_length_mm', 'body_mass_g', 'sex']
+
+== select rows: loc by label, iloc by position ==
+df.loc[0, 'species']: Adelie | df.iloc[0, 0]: Adelie
+df.loc[10:12, ['species', 'body_mass_g']] (labels 10..12, INCLUSIVE):
+   species  body_mass_g
+10  Adelie       3300.0
+11  Adelie       3700.0
+12  Adelie       3200.0
+df.iloc[10:13, [0, 5]] (positions 10..12, end EXCLUSIVE):
+   species  body_mass_g
+10  Adelie       3300.0
+11  Adelie       3700.0
+12  Adelie       3200.0
+
+== select rows: a boolean mask ==
+mask head: [False, False, False] ... (a Series of True/False, one per row)
+Gentoo rows: 124 of 344
+Gentoo over 5500 g: 28 rows; lightest of them: 5550.0 g
+
+== query(): the same thing in one string ==
+query rows: 28 (same answer as the mask)
+
+== derived column and sort_values ==
+heaviest 3 penguins (species, mass in kg):
+species island  body_mass_kg
+ Gentoo Biscoe          6.30
+ Gentoo Biscoe          6.05
+ Gentoo Biscoe          6.00

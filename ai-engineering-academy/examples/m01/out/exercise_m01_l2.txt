@@ -1,0 +1,21 @@
+Part A: parameters of a fully connected network [inputs, hidden..., outputs]
+  [114, 16, 1]         1857 parameters   (the same count written out: 1857)
+  [114, 64, 32, 1]     9473 parameters   (the same count written out: 9473)
+  [114, 1]              115 parameters   (the same count written out: 115)
+  [114, 1] is a single neuron reading 114 inputs: 114 weights + 1 bias = 115, exactly the size of the Lesson 1 counting model.
+
+Part B: generate 1,000 tickets, then classify them with the model trained in Lesson 1
+  real tickets labelled urgent: 24.0%
+  generated tickets the model calls urgent: 19.1%
+  A generator that only learned which word follows which has mixed phrases from urgent and ordinary tickets.
+  Sample of generated tickets the model calls URGENT:
+    asap payments are failing with errors for the invoice format
+    payments are failing with errors for the invoice format
+    hello, please help immediately, the pro plan
+
+Part C: remember two previous words instead of one
+  table entries: one-word memory 387, two-word memory 645
+  generated tickets that are exact copies of a training ticket: one-word 2.8%, two-word 47.4%
+  generated tickets the model calls urgent: one-word 19.1%, two-word 22.7%
+  A longer memory copies more of what it saw and invents less. Large language models push this idea very far,
+  with a learned function instead of a table, which is why they can both generalise and memorise.

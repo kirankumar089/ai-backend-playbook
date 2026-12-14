@@ -1,0 +1,30 @@
+== standard library: stream the file, one row at a time ==
+  'free': 958
+  'pro': 580
+  'enterprise': 217
+  'FREE': 67
+  'Free': 66
+  'Pro': 50
+  'PRO': 41
+  ' free ': 38
+  ' pro ': 23
+  'Enterprise': 15
+  'ENTERPRISE': 13
+  ' enterprise ': 12
+distinct spellings: 12 | total rows: 2080
+
+== pandas: read the whole file into a frame, then one expression ==
+plan
+free            958
+pro             580
+enterprise      217
+FREE             67
+Free             66
+Pro              50
+PRO              41
+ free            38
+ pro             23
+Enterprise       15
+ENTERPRISE       13
+ enterprise      12
+distinct spellings: 12 | total rows: 2080

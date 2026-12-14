@@ -1,0 +1,10 @@
+same request, two key orders -> same hash: True
+system prompt changed         -> new hash: True
+
+server request log starts at: 0
+ask 1 (client-1): cache_hit: False reply: 'This ticket looks urgent.' | server log: 1
+ask 2 (client-2): cache_hit: True | server log STILL: 1 (no model call was made)
+ask 3 (new text): cache_hit: False | server log: 2
+
+the cache key contains the request, not the caller: two callers, one entry.
+whether that is RIGHT is a product decision (per-tenant isolation vs token savings).

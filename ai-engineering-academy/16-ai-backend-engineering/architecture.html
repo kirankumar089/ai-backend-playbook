@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designing AI-powered backend applications · AI Engineering Academy</title>
+<meta name="description" content="You already know how to design a backend: you have been doing it in Spring for years. This lesson is about the one dependency that changes — the model — and what each of its quirks (seconds of latency, streaming output, free text that can be wrong, billing by the token, history that grows) obliges you to add to a design you otherwise already know how to write. By the end you can name the five responsibilities every AI backend owns and point at where each one lives in the code this module builds.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 16 · AI Backend</a></div><ul class="nav-list"><li class="nav-item current" data-lesson="m16/architecture"><a href="architecture.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Designing AI-powered backend applications<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/fastapi-llm"><a href="fastapi-llm.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>FastAPI for LLM applications: async calls, timeouts and retries<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/streaming"><a href="streaming.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Streaming responses: Server-Sent Events and WebSockets<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/conversations-context"><a href="conversations-context.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Conversation management, chat history and the context window<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/background-ingestion"><a href="background-ingestion.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Background jobs and document ingestion pipelines<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/caching-rate-limits"><a href="caching-rate-limits.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Caching LLM responses, rate limits and retry strategies<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/auth-multitenancy"><a href="auth-multitenancy.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>Authentication, authorisation and multi-tenancy<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/routing-cost"><a href="routing-cost.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>Model routing, token tracking and cost management<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/production-errors"><a href="production-errors.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Production error handling and reliability<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/project-ai-backend"><a href="project-ai-backend.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Project: a production-oriented AI backend<span class="nav-meta">5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 3</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item current"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 16</a></span><span>Lesson 1 of 10</span></p><h1>Designing AI-powered backend applications</h1><p class="lede">You already know how to design a backend: you have been doing it in Spring for years. This lesson is about the one dependency that changes — the model — and what each of its quirks (seconds of latency, streaming output, free text that can be wrong, billing by the token, history that grows) obliges you to add to a design you otherwise already know how to write. By the end you can name the five responsibilities every AI backend owns and point at where each one lives in the code this module builds.</p><div class="meta-row"><span class="pill accent">2.5 h study + practice</span><span class="pill">Module 16 · AI Backend</span><span class="pill green">Phase 3</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Name what is architecturally different when a service's dependency is a language model, and the design obligation each difference creates</li><li>Do the capacity arithmetic for an AI endpoint (Little's law) before writing any code</li><li>Place the five responsibilities — protocol, context, model call, validation, accounting — in one layered design</li><li>Decide when an AI request should be served synchronously, streamed, or queued</li><li>Recognise the AI-backend mistakes that come from reusing CRUD habits unchanged</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> Read <a href="../10-generative-ai/provider-apis.html">provider APIs</a> (the request/response shape this module wraps), <a href="../10-generative-ai/project-llm-chatbot.html">the Module 10 chatbot project</a> (conversation state, budgets and the commit-after-completion rule we build on) and <a href="../03-python-for-ai/async-and-apis.html">async and HTTP APIs</a> (one thread, many waits — the lesson whose ideas this module puts behind HTTP). Everything runs offline against the academy's FakeServer through the real <code>anthropic</code> client: no provider, key, network or GPU.</p></header>
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">A backend whose slowest dependency is a model</h2>
+<p>An AI-powered backend is an ordinary backend with one unusual dependency. It has the same layers you would draw for any Spring service — a controller boundary, a service layer, a remote call, validation, logging — and the same reasons for them. What is new is the character of the remote call: it takes <strong>seconds</strong> instead of milliseconds, it can be <strong>streamed</strong> in pieces, its output is <strong>free text that can be wrong</strong>, it is <strong>billed by the token</strong>, it is <strong>rate-limited</strong>, and the conversation history it consumes <strong>grows with every turn</strong>.</p>
+<div class="callout key"><p class="callout-title">The load-bearing idea of this module</p>
+<p>Each of those quirks is not a nuisance to hide behind a client library. Each one creates a <strong>design obligation</strong> that a CRUD dependency does not:</p>
+<ul>
+<li>seconds of latency &rarr; deadlines on every call, and an async or queued service so waiting does not consume a worker per request;</li>
+<li>streaming &rarr; a response type (Server-Sent Events or WebSockets) and a rule for what happens when the reader leaves;</li>
+<li>free text that can be wrong &rarr; validation gets weaker (shape yes, meaning no) and evaluation moves to the product level;</li>
+<li>billing by the token &rarr; accounting per request and per tenant becomes part of the API's design, not an afterthought;</li>
+<li>rate limits &rarr; backoff and politeness become protocol, not best effort;</li>
+<li>growing history &rarr; the service owns conversation state and a budget for it.</li>
+</ul>
+<p>The five lessons of this module are those six obligations, met one at a time.</p>
+</div>
+<p>This lesson builds no framework and calls no library magic. It walks one user question through the five responsibilities and does the arithmetic you should do <em>before</em> writing the service — because the arithmetic, not the code, is what tells you this is not a CRUD endpoint.</p>
+<div class="callout warn"><p class="callout-title">Not production-ready</p><p>This is an architecture sketch and offline teaching service, not a deployable product. It has no authentication, authorization, tenant isolation, durable history, distributed rate limits, real provider, deployment configuration, incident alerting, output-quality evaluation, or load testing. Capacity figures are arithmetic over explicit assumptions, not measured service limits. The app traces use only FakeServer and a placeholder API key.</p></div>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Why the usual design assumptions break here</h2>
+<p>A backend design quietly assumes its dependencies are fast, correct and cheap. A relational query answers in milliseconds; a cache lookup faster; the answers are structured rows; the cost per call is effectively zero. Every queue, timeout and retry budget you have ever sized was sized against those assumptions.</p>
+<p>With a model dependency, all four assumptions move at once:</p>
+<ul>
+<li><strong>Fast becomes slow.</strong> The one call you do not control becomes the whole latency budget. Profiling your own code cannot fix it; only deadlines, concurrency and queues manage it.</li>
+<li><strong>Correct becomes plausible.</strong> A database returns what is stored. A model generates text that <em>looks</em> right — the shape can be validated in code, the meaning cannot. Your validation layer has to say honestly what it checked.</li>
+<li><strong>Cheap becomes metered.</strong> Every request and reply is counted and billed in tokens. A retry, a re-send of a long conversation, a bug that loops — all cost money. Cost accounting stops being finance's problem and becomes an interface in your design.</li>
+<li><strong>Stateless becomes stateful — in your service.</strong> The model itself holds nothing between calls (each request carries the whole conversation), so <em>someone</em> must own the history: your service does. A CRUD service has no equivalent obligation.</li>
+</ul>
+<p>None of this makes the design hard. It makes it <em>different in specific places</em>, and naming those places up front is cheaper than discovering them in an incident review.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Your Spring experience, mapped — and where the map runs out</h2>
+<p>Most of your instincts transfer unchanged. This is the honest mapping:</p>
+<ul>
+<li><strong>Controller &rarr; FastAPI route.</strong> Same job: validate input, call the service layer, map errors to status codes. The annotation <code>&rarr;</code> decorator difference is cosmetic.</li>
+<li><strong>DTO validation &rarr; Pydantic models.</strong> What Jackson plus <code>@Valid</code> does, Pydantic does at the same boundary, with typed errors.</li>
+<li><strong>WebClient &rarr; <code>anthropic.AsyncAnthropic</code> / <code>httpx.AsyncClient</code>.</strong> An async HTTP client with pooling and timeouts. The mapping is exact; the next lesson measures it.</li>
+<li><strong>Resilience4j retry/circuit breaker &rarr; the SDK's built-in retries</strong> (measured in lesson 2) or a hand-written policy (lesson 5). Same knobs: which errors, how many attempts, what backoff.</li>
+<li><strong>MockMvc &rarr; FastAPI's TestClient.</strong> In-process requests to the app object; no socket, no port.</li>
+</ul>
+<p>Where the map runs out: a Spring service has <strong>one thread per request</strong> (Tomcat's pool), so one slow call blocks one thread and you size the pool. FastAPI's async service has <strong>one event loop</strong>, so one <em>blocking</em> call in the wrong place blocks <em>every</em> request — a failure mode Tomcat never showed you. Lesson 2 measures exactly this. And no Spring habit covers "the dependency bills you per request": the closest analogue is a paid third-party API, and if you have integrated one, multiply that feeling by every request.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">Five responsibilities, one request journey</h2>
+<p>Strip any AI backend to its load-bearing parts and five responsibilities remain. This is the design this whole module builds, one piece per lesson:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  CLIENT[&quot;HTTP client&quot;] --&gt;|&quot;request&quot;| BOUNDARY[&quot;1. Protocol boundary&lt;br/&gt;(validate input, map errors)&quot;]
+  BOUNDARY --&gt;|&quot;clean text&quot;| CONTEXT[&quot;2. Context assembly&lt;br/&gt;(system prompt + history, token budget)&quot;]
+  CONTEXT --&gt;|&quot;messages&quot;| CALL[&quot;3. Model call&lt;br/&gt;(deadline, async client, retries)&quot;]
+  CALL --&gt;|&quot;reply pieces&quot;| VALIDATE[&quot;4. Output validation&lt;br/&gt;(shape yes, meaning no)&quot;]
+  VALIDATE --&gt;|&quot;answer&quot;| ACCOUNT[&quot;5. Cost and log&lt;br/&gt;(tokens, bytes, no secrets)&quot;]
+  ACCOUNT --&gt;|&quot;response&quot;| CLIENT" role="img" aria-label="The five responsibilities around one model call"></div><noscript><pre>flowchart TB
+  CLIENT["HTTP client"] --&gt;|"request"| BOUNDARY["1. Protocol boundary&lt;br/&gt;(validate input, map errors)"]
+  BOUNDARY --&gt;|"clean text"| CONTEXT["2. Context assembly&lt;br/&gt;(system prompt + history, token budget)"]
+  CONTEXT --&gt;|"messages"| CALL["3. Model call&lt;br/&gt;(deadline, async client, retries)"]
+  CALL --&gt;|"reply pieces"| VALIDATE["4. Output validation&lt;br/&gt;(shape yes, meaning no)"]
+  VALIDATE --&gt;|"answer"| ACCOUNT["5. Cost and log&lt;br/&gt;(tokens, bytes, no secrets)"]
+  ACCOUNT --&gt;|"response"| CLIENT</pre></noscript></div><figcaption><strong>The five responsibilities around one model call.</strong> A request enters the protocol boundary (validated, error-mapped), gains assembled context (history plus system prompt, under a token budget), crosses the one remote call that is slow and billed (under a deadline, through an async client), is shape-checked on the way out, and is accounted before the answer is committed. Every arrow carries data in one direction and an obligation in the other: the budget says what may be sent, the deadline says how long we wait, the accounting says what it cost.</figcaption></figure>
+<p>Two facts about this picture decide everything else. First, responsibilities 1, 2, 4 and 5 are pure code you own — they run in microseconds and fail only in ways you can test. Responsibility 3 is a network call you do not own — it fails in ways you can only inject. Keeping them separate is what makes the service testable: the layers can be unit-tested against scripted behaviour while the call is exercised against the offline stand-in server.</p>
+<p>Second, the layers have different <em>commitment</em> semantics. Layers 1 and 2 can reject cheaply, before any money is spent. Layers 4 and 5 run <em>after</em> the tokens were billed; a validation failure there does not refund anything, it just decides whether to show the answer. A senior design keeps the cheap rejections in front of the expensive call — the same reason you validate a form before charging a card.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">Responsibility 2 in code: history plus the new turn, assembled before the call</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def context_assembly(system: str, history: list[dict], user_text: str) -&gt; list[dict]:
+    """Layer 2: what the model actually receives. History is state THIS service owns."""
+    return history + [{"role": "user", "content": user_text}]</code></pre></div>
+<div class="callout warn"><p class="callout-title">What the stand-in does not show</p>
+<p>The scripted FakeChat behind the stand-in server is not a language model: it is fast (milliseconds, not seconds), deterministic, free and never wrong in an interesting way. Every architectural point this lesson makes still holds — the layers, the budget, the deadlines — but the <em>urgency</em> of those points is understated here, because a real model call really does take seconds and really does cost money per request. Latency and token numbers in this module come from the stand-in and are labeled as such.</p>
+</div>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">One turn, end to end — including the ways it dies</h2>
+<ol>
+<li>An HTTP request arrives; the protocol boundary validates it (types, sizes, whatever policy the product sets) and rejects garbage before anything expensive happens.</li>
+<li>Context assembly builds the message list: system prompt, surviving history, the new user turn — all under a token budget, because the endpoint has a context limit and a price.</li>
+<li>The model call goes out under a deadline through an async client. This is the only slow step and the only billed step.</li>
+<li>The reply streams back in pieces or arrives whole (lesson 3 makes that choice explicit), is shape-checked, and is committed to history only after it is complete — the same commit rule the Module 10 chatbot taught.</li>
+<li>Accounting records stand-in token counts and byte sizes — never message bodies or key material.</li>
+<li>The answer returns to the client, and the conversation state is updated for the next turn.</li>
+</ol>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  REQ[&quot;Request&quot;] --&gt;|&quot;fails validation&quot;| REJECT[&quot;reject early: 422&lt;br/&gt;(no tokens billed)&quot;]
+  REQ --&gt;|&quot;valid&quot;| CALL2[&quot;Model call under deadline&quot;]
+  CALL2 --&gt;|&quot;deadline passes&quot;| TIMEOUT[&quot;HTTP 504:&lt;br/&gt;upstream too slow&quot;]
+  CALL2 --&gt;|&quot;cannot connect&quot;| UNREACHABLE[&quot;HTTP 502:&lt;br/&gt;endpoint unreachable&quot;]
+  CALL2 --&gt;|&quot;endpoint rejects prompt&quot;| BADREQUEST[&quot;HTTP 400:&lt;br/&gt;retry cannot help&quot;]
+  CALL2 --&gt;|&quot;reply arrives&quot;| COMMIT[&quot;validate, account,&lt;br/&gt;commit history&quot;]
+  COMMIT --&gt;|&quot;answer complete&quot;| RESP2[&quot;HTTP 200&quot;]" role="img" aria-label="The failure branches of one turn"></div><noscript><pre>flowchart TB
+  REQ["Request"] --&gt;|"fails validation"| REJECT["reject early: 422&lt;br/&gt;(no tokens billed)"]
+  REQ --&gt;|"valid"| CALL2["Model call under deadline"]
+  CALL2 --&gt;|"deadline passes"| TIMEOUT["HTTP 504:&lt;br/&gt;upstream too slow"]
+  CALL2 --&gt;|"cannot connect"| UNREACHABLE["HTTP 502:&lt;br/&gt;endpoint unreachable"]
+  CALL2 --&gt;|"endpoint rejects prompt"| BADREQUEST["HTTP 400:&lt;br/&gt;retry cannot help"]
+  CALL2 --&gt;|"reply arrives"| COMMIT["validate, account,&lt;br/&gt;commit history"]
+  COMMIT --&gt;|"answer complete"| RESP2["HTTP 200"]</pre></noscript></div><figcaption><strong>The failure branches of one turn.</strong> Every failure has a place it belongs: policy rejections happen before money is spent (422/400), deadline and unreachable are the upstream's or the network's story (504/502), and the endpoint rejecting the request itself is a 400 the caller must fix. Deciding which branch maps to which status code is design work, not error handling cosmetics — a client can only behave well if your statuses are honest.</figcaption></figure>
+<p>Notice how much of this diagram runs <em>before</em> the call and <em>after</em> the money: the design goal is that the only reason to reach step 3 is that steps 1 and 2 already promised the call is worth making. Lessons 2 (time), 3 (streaming), 4 (state) and 5 (cost) each take one branch and make it runnable.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">The dependency you know vs the dependency this module is about</h2>
+<p>One picture holds the whole module. Left: the dependency your existing instincts were tuned for. Right: the one this module adds to it. Same service around it; different physics inside the remote box.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg fill="currentColor" viewBox="0 0 920 300" role="img" aria-label="Two panels: left, a request to a database-style dependency returns in 0.003 seconds with structured rows at no per-call cost; right, a request to a model endpoint takes seconds, streams pieces, returns generated text, bills by the token and rate-limits the caller.">
+<rect x="10" y="10" width="440" height="280" fill="none" stroke="currentColor" stroke-width="1.5" rx="8"/>
+<rect x="470" y="10" width="440" height="280" fill="none" stroke="var(--accent)" stroke-width="2" rx="8"/>
+<text x="30" y="38" font-size="17" font-weight="bold" fill="currentColor">The dependency you know</text>
+<text x="490" y="38" font-size="17" font-weight="bold" fill="var(--accent)">The dependency this module adds</text>
+<rect x="30" y="60" width="130" height="44" fill="none" stroke="currentColor" rx="6"/>
+<text x="95" y="87" font-size="14" text-anchor="middle" fill="currentColor">request</text>
+<line x1="160" y1="82" x2="330" y2="82" stroke="currentColor" stroke-width="1.5"/>
+<text x="245" y="74" font-size="12" text-anchor="middle" fill="currentColor">about 0.003 s</text>
+<rect x="330" y="60" width="100" height="44" fill="none" stroke="currentColor" rx="6"/>
+<text x="380" y="87" font-size="13" text-anchor="middle" fill="currentColor">row store</text>
+<rect x="490" y="60" width="130" height="44" fill="none" stroke="var(--accent)" rx="6"/>
+<text x="555" y="87" font-size="14" text-anchor="middle" fill="currentColor">request</text>
+<line x1="620" y1="82" x2="780" y2="82" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="700" y="74" font-size="12" text-anchor="middle" fill="currentColor">seconds, streamed</text>
+<rect x="780" y="60" width="110" height="44" fill="none" stroke="var(--accent)" rx="6"/>
+<text x="835" y="87" font-size="13" text-anchor="middle" fill="currentColor">model call</text>
+<text x="30" y="150" font-size="13" fill="currentColor">- answers in milliseconds</text>
+<text x="30" y="178" font-size="13" fill="currentColor">- returns structured rows</text>
+<text x="30" y="206" font-size="13" fill="currentColor">- effectively free per call</text>
+<text x="30" y="234" font-size="13" fill="currentColor">- one timeout fits all uses</text>
+<text x="490" y="150" font-size="13" fill="currentColor">- holds the worker for seconds</text>
+<text x="490" y="178" font-size="13" fill="currentColor">- generates free text; can be wrong</text>
+<text x="490" y="206" font-size="13" fill="currentColor">- metered by tokens in and out</text>
+<text x="490" y="234" font-size="13" fill="currentColor">- rate-limited, retried, budgeted</text>
+<text x="30" y="268" font-size="12" fill="currentColor">Your Spring instincts were tuned here.</text>
+<text x="490" y="268" font-size="12" fill="var(--accent)">This module: the six obligations this box creates.</text>
+</svg></div><figcaption><strong>A fast, correct, free dependency vs a slow, generative, metered one.</strong> Two remote dependencies compared. A database or internal service answers a request in a few milliseconds, returns structured rows, is effectively free per call, and needs no per-request deadline beyond a connection timeout. A model endpoint holds the request for seconds while it generates, streams the answer in pieces, returns free text that can be wrong, meters every token in and out, and rate-limits the caller. The service around the box is a normal backend; everything this module teaches lives in the obligations the right-hand box creates.</figcaption></figure>
+<p>The left panel is why a thread-per-request server never made you think about event loops: one blocked thread out of 200 is invisible. The right panel is why this module exists.</p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">Like integrating a payment gateway — and where that analogy ends</h2>
+<p>The closest thing you have already designed is a paid third-party API: slow (hundreds of milliseconds), metered, rate-limited, sometimes down, requiring idempotency care and honest status mapping. All of that carries over, including the habits: named timeouts, retries with backoff for server-side trouble only, cost per call tracked, secrets from the environment.</p>
+<p>The analogy ends at what comes back. A gateway returns an <em>authorization code</em>: a short, coded verdict your code can branch on, correct by construction. A model returns <em>generated prose</em>: correct-looking, unbranchable, sometimes confidently wrong. That difference forces the two design elements no payment integration ever needed — weaker, honest validation ("shape yes, meaning no") and an evaluation story at the product level — and it is why the mistakes step of this lesson lists "treating the model as a datasource" first.</p>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Doing it by hand: capacity before code</h2>
+<p>Little's law: in steady state, <strong>workers = arrival rate x service time</strong>. Rearranged, <strong>throughput = workers / service time</strong>. Do the arithmetic for a hypothetical service whose p95 latency is the only unknown:</p>
+<h4>1. The dependency you know</h4>
+<p>8 workers, a 0.003 s dependency (a cached row): <strong>8 / 0.003 = 2,667 requests/s</strong>. Capacity is not the constraint; the network, the client, the database cache all are. Your design review never discussed it.</p>
+<h4>2. The same service around a model</h4>
+<p>Same 8 workers, a 3.0 s model call: <strong>8 / 3.0 = 2.7 requests/s</strong>. The identical code around the call has had its capacity divided by a thousand. Nothing you wrote changed; the physics of the dependency did.</p>
+<h4>3. What a target demand costs</h4>
+<p>Product wants 10 requests/s. Invert the law: <strong>10 x 3.0 = 30 concurrent model calls</strong> must be in flight. If your deployment holds one worker per request, that is 30 worker slots doing nothing but waiting — per instance. This is the arithmetic that says "write it async or put it in a queue" <em>before</em> anyone argues about frameworks: the alternatives step prices those options.</p>
+<h4>4. What waiting accumulates</h4>
+<p>If arrivals are 5/s and capacity is 2.7/s, the queue grows by <strong>5 - 2.7 = 2.3 requests/s</strong>: after one minute, about 138 requests deep. A queue is a decision, not an accident — someone must choose its depth, its timeout and its dead-letter policy, which is why <a href="background-ingestion.html">background jobs</a> is a lesson of its own.</p>
+<p>All four results are recomputed (not recalled) by the capture below, so you can check the arithmetic against running code:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>service_time   workers   throughput   (assumption, not a measurement)
+     0.003s        8       2666.7/s   a cached row lookup
+     0.050s        8        160.0/s   a simple REST call to another service
+     0.500s        8         16.0/s   a fast model answer
+     3.000s        8          2.7/s   a long model answer
+
+target arrival   service_time   workers needed for that rate
+            1/s        3.0s               3 concurrent model calls
+           10/s        3.0s              30 concurrent model calls
+           50/s        3.0s             150 concurrent model calls
+
+what changes when the dependency is a model:
+- the slowest layer is one network call you do not control and cannot speed up by profiling your code
+- each in-flight request HOLDS a connection, memory and (in a real system) money while it waits
+- so an AI endpoint is usually written async (or queued), not because the code is fancy,
+  but because the only resource being spent while waiting is a worker</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>These are <strong>assumptions in, arithmetic out</strong> — no real system was measured. The 3.0 s figure is a stated design assumption, not a provider's number; real latencies must be measured on your provider, and provider limits must be read from the provider's current documentation, never from this lesson.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Running the design</h2>
+<p>The trace script walks one question through the five responsibilities, with a real stand-in model call in the middle — the real <code>anthropic</code> client, pointed at the academy's offline FakeServer:</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run it</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m16
+python arch_shapes.py         # one request, five responsibilities, live trace
+python arch_capacity.py       # the capacity arithmetic, recomputed</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>layer 1 protocol boundary   : accepted text: 'This ticket looks urgent.'
+layer 2 context assembly    : messages sent: 3 (2 history + 1 new)
+layer 3 model call          : reply: 'This ticket looks urgent.'
+layer 3 model call          : stand-in usage: {"input_tokens": 37, "output_tokens": 5}
+layer 4 output validation   : {"length_chars": 25, "non_empty": true}
+layer 5 cost and log        : {"event": "turn_complete", "input_tokens": 37, "output_tokens": 5, "request_bytes": 25, "response_bytes": 25}</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, anthropic 2.20.0, macOS (Apple silicon).</div></div>
+<p>Read the trace against the responsibilities diagram: layer 1 normalised the raw text (stripping whitespace before the model ever saw it), layer 2 sent three messages (two history, one new), layer 3 is where a real system would spend seconds and money — here the stand-in charges 37 input and 5 output stand-in tokens, layer 4 could only check non-emptiness and length, and layer 5 logged bytes and tokens but no message bodies. That last column is a deliberate design rule: logs must be debuggable without containing users' words.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">Responsibility 5: accounting without secrets</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def cost_and_log(user_text: str, reply_text: str, usage: dict) -&gt; dict:
+    """Layer 5: accounting and a secret-safe, content-free log line."""
+    record = {
+        "event": "turn_complete",
+        "request_bytes": len(user_text.encode("utf-8")),
+        "response_bytes": len(reply_text.encode("utf-8")),
+        **usage,   # stand-in token counts, not a real provider's
+    }
+    return record</code></pre></div>
+<p>Every layer in that trace reappears later in the module as a full lesson: the deadline around layer 3 is <a href="fastapi-llm.html">lesson 2</a>, the streaming answer is <a href="streaming.html">lesson 3</a>, the history that layer 2 assembled is <a href="conversations-context.html">lesson 4</a>, and the costs layer 5 recorded are budgeted and saved in <a href="caching-rate-limits.html">lesson 5</a>.</p>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">What real deployments add on top</h2>
+<p>This lesson's five responsibilities are the load-bearing walls. Around them, real deployments add things this module deliberately does not build, so you can recognise them without mistaking them for the design:</p>
+<ul>
+<li><strong>Queues and workers</strong> for anything longer than a request should hold: document processing, batch enrichment, scheduled jobs (<a href="background-ingestion.html">covered separately</a>).</li>
+<li><strong>Authentication, tenants and per-tenant budgets</strong>, because a metered dependency plus multiple customers means someone can spend someone else's money (<a href="auth-multitenancy.html">covered separately</a>).</li>
+<li><strong>Model routing and cost ceilings</strong> — which model answers which request, and what happens when the monthly budget is gone (<a href="routing-cost.html">covered separately</a>).</li>
+<li><strong>Production error policy</strong>: structured errors, alerting, graceful degradation (<a href="production-errors.html">covered separately</a>).</li>
+</ul>
+<p>None of those change the five responsibilities; they are more walls in the same house. And a warning that belongs here because it is architectural: provider-side specifics — real latencies, rate-limit values, context-window sizes, prices — change frequently. Design against <em>configurable</em> values, and read them from the provider's current documentation when you deploy. No number from this offline module should survive into production config.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: the service takes shape</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stages 9 and 10: Meridian becomes a real service</header>
+<p>This module is where Meridian — the support-ticket assistant the course has been building since Module 10 — stops being a script and becomes a FastAPI service: streaming API endpoints, a deadline on every model call, per-request token accounting, and conversation memory that does not overflow. Stage 9 (FastAPI integration) is lessons 2 and 3 of this module; stage 10 (conversation memory) is lesson 4. The five-responsibility design of this lesson is the blueprint both stages follow: protocol boundary in the routes, context and budget in the service layer, one async model call under a deadline, honest validation, and accounting that never logs message bodies.</p>
+</div>
+<p>Two enterprise rules that this lesson fixes early because they are expensive to retrofit:</p>
+<p><strong>Cost is an interface, not a metric.</strong> If the design records what a request cost (in tokens, at minimum) from day one, per-tenant budgets, alerts and chargebacks are additive. Retrofitting accounting into a service that never had it means re-plumbing every code path.</p>
+<p><strong>Log hygiene is cheaper as a habit than as a cleanup.</strong> Message bodies in logs are a data-leak liability once real users arrive; logging sizes and tokens only — as the trace did — makes the service auditable by construction. The stand-in server accepts a dummy key, so no real secret can leak here, but the habit is the point.</p>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Misconceptions and common mistakes</h2>
+<div class="callout misconception"><p class="callout-title">It is just a service that calls an API — wrap the SDK and move on</p>
+<p>Half true, and the wrong half is the expensive one. Wrapping the SDK gives you layer 3 and nothing else: no deadline (hung calls hold workers), no context budget (long chats get rejected or billed double), no accounting (cost is invisible until finance asks), no streaming decision (users stare at spinners for seconds). The wrapper is one line; the obligations are the architecture.</p>
+</div>
+<ul>
+<li><strong>Treating the model as a datasource.</strong> A datasource returns stored truth; the model generates plausible text. If your code branches on parsed model output without an invalid-branch, you have built a parser on quicksand — <a href="../10-generative-ai/structured-outputs.html">structured outputs</a> narrowed this, never removed it.</li>
+<li><strong>Sizing timeouts from one happy run.</strong> The model's latency distribution is wide and provider-dependent. One deadline for all requests is a policy; measure it, name it, and return 504 honestly when it trips (lesson 2).</li>
+<li><strong>Retrying 400s because "retry is resilience."</strong> Retrying an endpoint's rejection re-pays the request to get the same rejection. Retries belong to rate limits, transient server trouble and connection failures — the SDK knows this and so should you (lessons 2 and 5).</li>
+<li><strong>Committing partial answers.</strong> Streaming output is display state, not conversation state. History is committed only after a complete reply — the rule the Module 10 chatbot established and this module keeps.</li>
+<li><strong>Designing for the happy path only.</strong> The failure-branch diagram is not pessimism; each of those branches is one your service WILL take in production, and each maps to a status code your caller depends on.</li>
+<li><strong>Logging full prompts "for debugging."</strong> Prompts contain user data; token and byte counts contain none. The trace logged counts for a reason.</li>
+</ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">What the layered design buys — and what it does not solve</h2>
+<div class="cols-2"><div class="card"><h4>What the five responsibilities buy</h4>
+<ul><li>Cheap rejections in front of the expensive call — no token is spent on garbage.</li>
+<li>Every expensive risk has a named owner: deadline, budget, account.</li>
+<li>Layers are testable in isolation; the remote call is testable against the stand-in.</li>
+<li>Honest status codes: your callers can write correct retry logic.</li>
+<li>A place to add tenants, queues and routing later without moving walls.</li></ul></div>
+<div class="card"><h4>What it leaves unsolved</h4>
+<ul><li>Answer <em>quality</em> — validation here is shape-only; correctness needs evaluation, which is a product activity (<a href="../18-ai-evaluation-and-security/model-llm-evaluation.html">Module 18</a>).</li><li>Capacity under real load — the Little's-law arithmetic used assumptions; real numbers need a real provider and load testing.</li><li>Multi-instance state — the history store in this module is in-memory; more than one instance needs shared storage (design flagged, not built).</li><li>What the model provider's rate limits actually are — configurable, not knowable offline.</li></ul></div></div>
+<p>Cost of the design itself: five small layers instead of one function, and the discipline to keep the model call the only remote hop. That is a few hours of extra work up front, repaid the first time a deadline, budget or account line catches an incident that a monolithic handler would have silently absorbed.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Serving an AI request: synchronous, streamed, or queued</h2>
+<p>The architecture decision this lesson arms you to make is <em>how a request gets its answer</em>. Three honest options, with their prices:</p>
+<ul>
+<li><strong>Synchronous request/response.</strong> Simplest; the caller waits. Works when p95 latency is below the caller's patience (a second or two) and arrivals are modest. Price: every in-flight request holds a worker for the whole model call — the 30-workers arithmetic of the numeric step.</li>
+<li><strong>Streamed (SSE/WebSockets).</strong> The answer's pieces arrive as they are generated, which is the difference between "perceived instant" and "spinner" for a multi-second answer (lesson 3 measures the mechanics). Price: a stateful response lifecycle, reconnect semantics, and a decision about what the server does when the reader leaves mid-answer.</li>
+<li><strong>Queued (accept, process, notify).</strong> The request is accepted instantly and answered later: right for long jobs, batch work, and anything where the user can be told "working on it". Price: queue infrastructure, job state, retries and dead-letter policy (<a href="background-ingestion.html">the ingestion lesson builds this</a>).</li>
+</ul>
+<p>Real systems mix all three — sync for quick lookups, streaming for chat, queued for document work. The honest design review question is not "which is best" but "which does THIS request need, at what arrival rate, and what does each cost per second of user patience". And a framework cannot answer it for you: wrappers like LangServe or provider "chat with your docs" templates bundle this decision invisibly, which is fine for prototypes and a liability the day a queue, a budget or a tenant must change.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What is architecturally different when a service's dependency is a language model?</summary><div class="answer"><p>Five things, each with an obligation: seconds of latency (deadlines and async/queued serving), streaming output (a streaming response type and reader-loss rules), generated text that can be wrong (honest, shape-level validation plus product-level evaluation), token billing (per-request accounting, per-tenant budgets), rate limits (backoff as protocol), and growing conversation history (the service owns state and a context budget). Everything else about the service is ordinary backend design.</p></div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why does the service, not the model, own conversation state?</summary><div class="answer"><p>Because the model is stateless between calls: every request must carry the whole conversation, so someone must store the history between requests. That someone is your service, which means your design owns storage, the token budget over it, and its growth — obligations a stateless dependency never created.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Walk through Little's law for a model-backed endpoint with 8 workers and a 3-second p95.</summary><div class="answer"><p>Throughput = workers / service time = 8 / 3 = about 2.7 requests per second. To serve 10/s you need 10 x 3 = 30 concurrent calls in flight. The point of doing this on paper is that it exposes the worker-per-request cost before deployment, and it argues for async or queued serving on arithmetic, not fashion.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Why do the five layers put cheap validations before the model call and shape checks after it?</summary><div class="answer"><p>The model call is the only step that bills. Validation of input (protocol boundary) and of the assembled context (budget) rejects requests for free; output validation runs after the money is spent and only decides whether to show the answer. Keeping the free rejections in front of the billed call is the same design rule as validating a form before charging a card.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Your logs must be debuggable but your prompts contain user data. What do you log?</summary><div class="answer"><p>Metadata that describes the exchange without containing it: request and response byte sizes, token counts in and out, model id, status, latency, retry count, conversation id. Never message bodies, never key material. That keeps debugging possible and keeps the logs out of the personal-data conversation — the trace script logged exactly this shape.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Which parts of your Spring experience transfer to a FastAPI AI service, and which do not?</summary><div class="answer"><p>Transfer: controller/route boundaries, DTO/Pydantic validation, async HTTP clients (WebClient to AsyncAnthropic is an honest mapping), retry policy thinking (Resilience4j to SDK retries), in-process test clients (MockMvc to TestClient). Does not transfer: thread-per-request sizing — a single event loop makes one blocking call everyone's problem; and no Spring habit covers a dependency whose output is generative prose rather than coded verdicts, which is why validation semantics change.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>When would you refuse to serve a model call synchronously at all?</summary><div class="answer"><p>When the arithmetic or the product says the request is wrong for holding a connection: p95 latency beyond user patience (batch document work, long agentic chains), arrivals exceeding synchronous capacity (queue grows unboundedly, computed in the numeric step), or work that is naturally asynchronous (scheduled enrichment). Then the interface becomes accept-then-notify, and the queue, its depth and its failure policy become part of the design. A request that must be synchronous but cannot meet its deadline should say 504, not lie.</p></div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Exercise: add the policy layer, prove it refuses cheaply</h2>
+<p>The trace script has five responsibilities but no <strong>policy layer</strong>: a check that refuses some requests before the model call. Add one: refuse any message that contains a card-like number (sixteen digits, possibly spaced), with a clear reason string. Then <em>prove</em> the refusal is cheap, using the stand-in server's request log (<code>REQUEST_LOG</code> from <code>offline_llm.server</code>): a refused message must never appear in it, and the log must show exactly one request for one allowed message.</p>
+<p>Stretch: move the policy check after the model call instead and observe that the same user experience costs tokens. One line of accounting output is enough to show why the layer order matters.</p>
+<p>The reference solution runs the policy layer against the stand-in server and prints the request-log proof:</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run the reference solution</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m16
+python solutions/arch_layers_exercise.py</code></pre></div>
+<details class="hint"><summary>Reference solution output</summary><div class="hint-body"><div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>policy allowed : 'This ticket looks urgent.' -&gt; model replied, input_tokens 14
+policy refused : 'My card 4111 1111 1111 1111 was charged ' -&gt; card numbers are not accepted in chat
+model endpoint saw 1 request(s): the refused message never arrived</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, anthropic 2.20.0, macOS (Apple silicon).</div></div></div></details>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">What a senior engineer asks before the first route is written</h2>
+<p>The senior review of an AI backend happens before the code, on four questions:</p>
+<p><strong>What does capacity cost here?</strong> The Little's-law arithmetic with the real p95, and the decision it forces: async, streaming or queue. A team that skips this discovers it as a production outage or a bill.</p>
+<p><strong>Where is the money metered?</strong> If the design cannot answer "what did this request cost, for which tenant", retrofitting it later costs more than building it now — and per-tenant ceilings (<a href="routing-cost.html">lesson 8 of this module</a>) become impossible until it exists.</p>
+<p><strong>What do we promise our caller?</strong> Every failure branch needs a status code that tells the truth. Callers build retry policies on your statuses; a service that returns 500 for a timeout is lying to every client that tries to behave well.</p>
+<p><strong>What is our honesty budget on answers?</strong> Shape validation is automatable; meaning is not. The design should state which is being claimed — "the reply was non-empty JSON" is a checkable promise, "the reply was correct" is an evaluation problem that belongs to the product, not the middleware. Teams that blur this ship "validations" that validate nothing.</p>
+<p>And a question worth asking out loud even though the answer is usually no: <strong>does this feature need a model at all?</strong> An AI backend that is well-designed is still slower and costlier than no model; the cheapest architecture is sometimes a rule.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m16/architecture" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="../11-embeddings-and-rag/interview.html"><span class="dir">Previous</span><span class="ttl">Module review &amp; interview preparation</span></a><a class="next" href="fastapi-llm.html"><span class="dir">Next</span><span class="ttl">FastAPI for LLM applications: async calls, timeouts and retries</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

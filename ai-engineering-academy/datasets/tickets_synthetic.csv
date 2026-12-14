@@ -1,0 +1,1001 @@
+id,text,urgent
+0,question about the invoice format,0
+1,the whole site is down,1
+2,"just curious, the logo on the login page looks blurry",0
+3,"good morning, can I invite a new teammate to our workspace on chrome",1
+4,"hi team, thanks for the quick fix last week on chrome",0
+5,we have an outage and nothing loads,1
+6,"good morning, not urgent but feature request: sort the table by date",0
+7,"hi team, thanks for the quick fix last week since yesterday",0
+8,"no rush, can you explain how the export feature works",0
+9,"hi team, feature request: sort the table by date",0
+10,"hello, just curious, feature request: sort the table by date",0
+11,"good morning, critical: the export deleted our records since yesterday",1
+12,"hello, please add a dark mode option",0
+13,"hello, can I invite a new teammate to our workspace please advise",0
+14,"hi team, just curious, feature request: sort the table by date thanks",0
+15,the logo on the login page looks blurry thank you,0
+16,"hello, just curious, the report page is a little slow today please advise",0
+17,"hello, thanks for the quick fix last week we use the pro plan",0
+18,"no rush, the logo on the login page looks blurry thank you",0
+19,urgent: customers were charged twice on chrome,1
+20,"good morning, feature request: sort the table by date",0
+21,"hello, thanks for the quick fix last week on chrome",0
+22,"hello, no rush, how do I change the colour of my dashboard thanks",0
+23,"good morning, no rush, please add a dark mode option",0
+24,"good morning, please add a dark mode option on chrome",0
+25,"hello, feature request: sort the table by date",0
+26,"hi team, the report page is a little slow today",0
+27,can you explain how the export feature works,0
+28,"could you reply asap, feature request: sort the table by date please advise",0
+29,can you explain how the export feature works we use the pro plan,0
+30,thanks for the quick fix last week thank you,0
+31,"hi team, just curious, the logo on the login page looks blurry",0
+32,"good morning, the report page is a little slow today we use the pro plan",0
+33,"hi team, feature request: sort the table by date",0
+34,"hello, the logo on the login page looks blurry",0
+35,please add a dark mode option on chrome,0
+36,"hello, the report page is a little slow today we use the pro plan",0
+37,how do I reset my password thanks,0
+38,"hello, customers were charged twice thanks",1
+39,"hi team, the report page is a little slow today thanks",0
+40,the whole site is down thanks,1
+41,"hi team, no rush, the logo on the login page looks blurry thank you",0
+42,thanks for the quick fix last week,0
+43,"good morning, the report page is a little slow today on chrome",0
+44,"good morning, question about the invoice format",0
+45,"no rush, can I invite a new teammate to our workspace thanks",0
+46,"good morning, could you reply asap, thanks for the quick fix last week since yesterday",0
+47,critical: the whole site is down,1
+48,"good morning, please add a dark mode option thank you",0
+49,"good morning, thanks for the quick fix last week thank you",0
+50,can you explain how the export feature works since yesterday,0
+51,"hello, asap our data is missing after the update",1
+52,please add a dark mode option we use the pro plan,0
+53,"hello, not urgent but the report page is a little slow today since yesterday",0
+54,"good morning, just curious, the logo on the login page looks blurry on chrome",0
+55,critical: the export deleted our records we use the pro plan,1
+56,"good morning, how do I change the colour of my dashboard please advise",0
+57,payments are failing with errors,1
+58,"hello, asap customers were charged twice please advise",1
+59,"hi team, thanks for the quick fix last week",0
+60,question about the invoice format please advise,0
+61,"no rush, can you explain how the export feature works please advise",0
+62,"hello, feature request: sort the table by date please advise",0
+63,payments are failing with errors please advise,1
+64,"good morning, can you explain how the export feature works thank you",0
+65,question about the invoice format please advise,1
+66,payments are failing with errors since yesterday,1
+67,"good morning, how do I reset my password on chrome",0
+68,"hi team, the logo on the login page looks blurry thank you",0
+69,"hi team, question about the invoice format",0
+70,we have an outage and nothing loads,1
+71,"hi team, thanks for the quick fix last week thank you",0
+72,"please help immediately, customers were charged twice please advise",1
+73,thanks for the quick fix last week please advise,0
+74,"hello, the export deleted our records please advise",1
+75,thanks for the quick fix last week please advise,0
+76,"hi team, the whole site is down please advise",1
+77,"good morning, customers were charged twice on chrome",1
+78,"could you reply asap, the report page is a little slow today",0
+79,"good morning, thanks for the quick fix last week thanks",0
+80,can I invite a new teammate to our workspace thank you,0
+81,"hello, the export deleted our records since yesterday",1
+82,"hello, thanks for the quick fix last week please advise",1
+83,thanks for the quick fix last week,0
+84,please add a dark mode option thank you,0
+85,"hello, the report page is a little slow today",0
+86,how do I change the colour of my dashboard,0
+87,can you explain how the export feature works,0
+88,"hello, please add a dark mode option please advise",0
+89,the report page is a little slow today thank you,0
+90,"please help immediately, our data is missing after the update since yesterday",1
+91,not urgent but the logo on the login page looks blurry please advise,0
+92,"hi team, we have an outage and nothing loads thank you",1
+93,"hello, not urgent but how do I reset my password since yesterday",0
+94,"hi team, how do I reset my password",0
+95,the export deleted our records thank you,1
+96,can you explain how the export feature works on chrome,0
+97,"hello, please add a dark mode option please advise",0
+98,"hi team, how do I change the colour of my dashboard thanks",0
+99,"hi team, thanks for the quick fix last week on chrome",0
+100,"good morning, how do I reset my password thank you",0
+101,the api returns errors for every request please advise,1
+102,"hello, just curious, thanks for the quick fix last week we use the pro plan",0
+103,can you explain how the export feature works please advise,0
+104,"no rush, please add a dark mode option thank you",0
+105,"hello, when you have time, thanks for the quick fix last week on chrome",0
+106,"hi team, urgent: nobody on our team can log in thank you",1
+107,"hello, the logo on the login page looks blurry on chrome",0
+108,how do I reset my password since yesterday,0
+109,"good morning, question about the invoice format thank you",0
+110,"hello, how do I reset my password on chrome",0
+111,"hello, just curious, how do I change the colour of my dashboard since yesterday",1
+112,"hello, thanks for the quick fix last week thank you",0
+113,question about the invoice format since yesterday,0
+114,how do I change the colour of my dashboard,0
+115,"good morning, question about the invoice format on chrome",0
+116,"hello, asap nobody on our team can log in please advise",1
+117,"hello, how do I change the colour of my dashboard please advise",0
+118,the logo on the login page looks blurry thank you,1
+119,"hello, no rush, can you explain how the export feature works on chrome",0
+120,how do I reset my password since yesterday,1
+121,"hello, how do I reset my password thank you",1
+122,"just curious, thanks for the quick fix last week please advise",0
+123,critical: our data is missing after the update since yesterday,1
+124,the report page is a little slow today thanks,0
+125,the whole site is down on chrome,1
+126,"hi team, the api returns errors for every request",1
+127,"hello, could you reply asap, feature request: sort the table by date",0
+128,"hello, feature request: sort the table by date thanks",0
+129,nobody on our team can log in thank you,1
+130,"hello, can you explain how the export feature works",1
+131,"hello, feature request: sort the table by date thank you",0
+132,"just curious, the report page is a little slow today on chrome",1
+133,nobody on our team can log in please advise,1
+134,"hi team, the export deleted our records",1
+135,"hi team, feature request: sort the table by date",0
+136,"no rush, please add a dark mode option since yesterday",0
+137,"hello, how do I reset my password since yesterday",0
+138,"hi team, how do I change the colour of my dashboard thanks",0
+139,"good morning, feature request: sort the table by date",0
+140,not urgent but question about the invoice format since yesterday,0
+141,how do I reset my password please advise,0
+142,"hello, how do I reset my password thanks",0
+143,can I invite a new teammate to our workspace,0
+144,"hi team, can you explain how the export feature works please advise",0
+145,asap payments are failing with errors please advise,1
+146,"when you have time, feature request: sort the table by date thank you",0
+147,our data is missing after the update,1
+148,the report page is a little slow today please advise,0
+149,"hi team, payments are failing with errors thanks",1
+150,"good morning, could you reply asap, how do I change the colour of my dashboard we use the pro plan",0
+151,"when you have time, question about the invoice format thank you",0
+152,how do I reset my password please advise,0
+153,our data is missing after the update on chrome,1
+154,"could you reply asap, thanks for the quick fix last week thanks",0
+155,"hello, can you explain how the export feature works",0
+156,feature request: sort the table by date we use the pro plan,0
+157,"hello, not urgent but how do I reset my password thanks",0
+158,"hi team, how do I reset my password since yesterday",0
+159,"hello, the whole site is down",1
+160,"hi team, when you have time, thanks for the quick fix last week thanks",0
+161,please add a dark mode option please advise,0
+162,"good morning, the report page is a little slow today on chrome",0
+163,question about the invoice format on chrome,0
+164,asap our data is missing after the update on chrome,1
+165,asap the export deleted our records,1
+166,"hi team, how do I change the colour of my dashboard",0
+167,"hi team, can you explain how the export feature works thank you",0
+168,the report page is a little slow today,1
+169,"hello, could you reply asap, the report page is a little slow today thanks",0
+170,"hi team, just curious, please add a dark mode option",0
+171,"no rush, how do I change the colour of my dashboard we use the pro plan",0
+172,"hello, how do I change the colour of my dashboard thanks",1
+173,"hi team, please help immediately, nobody on our team can log in thanks",1
+174,"good morning, when you have time, the logo on the login page looks blurry please advise",0
+175,"hello, can you explain how the export feature works thanks",0
+176,"good morning, when you have time, the report page is a little slow today thank you",0
+177,"hi team, customers were charged twice we use the pro plan",1
+178,"hi team, urgent: we have an outage and nothing loads since yesterday",1
+179,"good morning, please add a dark mode option on chrome",0
+180,"good morning, how do I reset my password thanks",0
+181,"could you reply asap, the report page is a little slow today please advise",0
+182,"hi team, can I invite a new teammate to our workspace",0
+183,"hello, can you explain how the export feature works on chrome",0
+184,"good morning, question about the invoice format",1
+185,"good morning, critical: the export deleted our records thank you",1
+186,"hello, could you reply asap, question about the invoice format thanks",0
+187,"hello, the logo on the login page looks blurry",0
+188,"hi team, we have an outage and nothing loads",1
+189,"good morning, feature request: sort the table by date since yesterday",0
+190,not urgent but the report page is a little slow today,0
+191,not urgent but the logo on the login page looks blurry thank you,0
+192,the api returns errors for every request please advise,1
+193,the report page is a little slow today on chrome,0
+194,"just curious, the report page is a little slow today thank you",0
+195,"when you have time, how do I change the colour of my dashboard please advise",0
+196,"hi team, thanks for the quick fix last week thank you",0
+197,question about the invoice format thank you,0
+198,"hi team, just curious, feature request: sort the table by date thank you",0
+199,"good morning, thanks for the quick fix last week",0
+200,"hi team, the logo on the login page looks blurry thank you",0
+201,can I invite a new teammate to our workspace,1
+202,asap customers were charged twice,0
+203,how do I change the colour of my dashboard,0
+204,"good morning, the logo on the login page looks blurry",0
+205,"no rush, how do I reset my password",1
+206,"hi team, please add a dark mode option since yesterday",0
+207,"hello, critical: payments are failing with errors please advise",0
+208,"hi team, when you have time, can you explain how the export feature works since yesterday",0
+209,how do I change the colour of my dashboard on chrome,0
+210,"good morning, our data is missing after the update thank you",1
+211,can I invite a new teammate to our workspace on chrome,1
+212,"just curious, how do I change the colour of my dashboard since yesterday",0
+213,"good morning, the report page is a little slow today please advise",0
+214,payments are failing with errors since yesterday,1
+215,"good morning, please add a dark mode option",0
+216,how do I reset my password on chrome,0
+217,"good morning, please help immediately, payments are failing with errors thanks",1
+218,the logo on the login page looks blurry,0
+219,"hello, question about the invoice format we use the pro plan",0
+220,can you explain how the export feature works we use the pro plan,0
+221,"hi team, the logo on the login page looks blurry please advise",0
+222,"no rush, can I invite a new teammate to our workspace we use the pro plan",0
+223,the logo on the login page looks blurry please advise,0
+224,not urgent but please add a dark mode option on chrome,0
+225,"hello, we have an outage and nothing loads please advise",1
+226,"hello, please add a dark mode option since yesterday",1
+227,"good morning, how do I reset my password please advise",0
+228,"hello, asap the api returns errors for every request on chrome",1
+229,can I invite a new teammate to our workspace,0
+230,please add a dark mode option on chrome,0
+231,"hello, can you explain how the export feature works since yesterday",1
+232,thanks for the quick fix last week we use the pro plan,0
+233,the report page is a little slow today,0
+234,the logo on the login page looks blurry since yesterday,0
+235,"good morning, when you have time, thanks for the quick fix last week we use the pro plan",0
+236,the logo on the login page looks blurry on chrome,0
+237,can I invite a new teammate to our workspace please advise,0
+238,"hi team, just curious, how do I change the colour of my dashboard please advise",0
+239,"good morning, how do I reset my password thank you",0
+240,"no rush, the report page is a little slow today thank you",0
+241,the logo on the login page looks blurry we use the pro plan,0
+242,"hi team, how do I reset my password thanks",0
+243,"hello, the logo on the login page looks blurry please advise",0
+244,"hi team, when you have time, the report page is a little slow today thank you",0
+245,the report page is a little slow today we use the pro plan,0
+246,"hi team, could you reply asap, how do I reset my password thanks",0
+247,not urgent but can I invite a new teammate to our workspace,0
+248,please add a dark mode option thanks,0
+249,"good morning, just curious, question about the invoice format thanks",0
+250,"good morning, please add a dark mode option please advise",0
+251,"just curious, thanks for the quick fix last week",0
+252,"good morning, question about the invoice format",0
+253,"good morning, no rush, the report page is a little slow today",0
+254,"hi team, can I invite a new teammate to our workspace since yesterday",0
+255,"when you have time, please add a dark mode option",0
+256,feature request: sort the table by date since yesterday,0
+257,"just curious, how do I change the colour of my dashboard we use the pro plan",0
+258,"good morning, feature request: sort the table by date thank you",0
+259,"hi team, can you explain how the export feature works please advise",0
+260,"hi team, feature request: sort the table by date we use the pro plan",0
+261,"hi team, please add a dark mode option please advise",0
+262,please add a dark mode option on chrome,0
+263,"hello, thanks for the quick fix last week please advise",0
+264,our data is missing after the update on chrome,1
+265,can I invite a new teammate to our workspace thank you,1
+266,"no rush, question about the invoice format on chrome",0
+267,how do I change the colour of my dashboard please advise,0
+268,"hi team, not urgent but can you explain how the export feature works",0
+269,"good morning, how do I change the colour of my dashboard",0
+270,"hello, how do I reset my password since yesterday",0
+271,can I invite a new teammate to our workspace since yesterday,0
+272,please add a dark mode option thanks,0
+273,how do I change the colour of my dashboard,0
+274,"hello, asap our data is missing after the update thanks",1
+275,question about the invoice format please advise,0
+276,"hi team, the report page is a little slow today",0
+277,"good morning, the whole site is down",1
+278,"good morning, just curious, can I invite a new teammate to our workspace",0
+279,the report page is a little slow today thanks,0
+280,"hello, customers were charged twice since yesterday",1
+281,"good morning, can you explain how the export feature works we use the pro plan",0
+282,the export deleted our records thanks,1
+283,how do I reset my password on chrome,0
+284,"hi team, the logo on the login page looks blurry",0
+285,question about the invoice format please advise,0
+286,"hello, could you reply asap, can I invite a new teammate to our workspace we use the pro plan",0
+287,the report page is a little slow today thank you,0
+288,the api returns errors for every request please advise,1
+289,the api returns errors for every request we use the pro plan,1
+290,"hi team, can I invite a new teammate to our workspace we use the pro plan",0
+291,not urgent but the logo on the login page looks blurry please advise,0
+292,how do I reset my password thank you,1
+293,"hi team, feature request: sort the table by date since yesterday",0
+294,urgent: the whole site is down,1
+295,"good morning, can I invite a new teammate to our workspace thank you",0
+296,"good morning, just curious, how do I reset my password thanks",0
+297,"hello, payments are failing with errors",0
+298,"hello, the export deleted our records since yesterday",1
+299,"hello, please add a dark mode option",0
+300,the export deleted our records on chrome,1
+301,feature request: sort the table by date thanks,1
+302,"could you reply asap, feature request: sort the table by date",0
+303,"hi team, no rush, the report page is a little slow today",0
+304,"hello, can you explain how the export feature works",0
+305,"hello, just curious, how do I reset my password thanks",0
+306,how do I change the colour of my dashboard,0
+307,"hi team, please add a dark mode option thanks",0
+308,how do I reset my password since yesterday,0
+309,"hi team, the logo on the login page looks blurry thanks",0
+310,"good morning, question about the invoice format thanks",0
+311,the api returns errors for every request,1
+312,"hi team, feature request: sort the table by date since yesterday",0
+313,"could you reply asap, the report page is a little slow today thank you",0
+314,please add a dark mode option we use the pro plan,0
+315,the logo on the login page looks blurry on chrome,0
+316,"hi team, how do I change the colour of my dashboard thanks",0
+317,"hello, the export deleted our records",1
+318,"just curious, can you explain how the export feature works on chrome",0
+319,"good morning, question about the invoice format thank you",0
+320,"good morning, nobody on our team can log in since yesterday",1
+321,customers were charged twice please advise,1
+322,the api returns errors for every request we use the pro plan,1
+323,"hello, just curious, the report page is a little slow today thanks",0
+324,"hi team, question about the invoice format",0
+325,"hi team, can I invite a new teammate to our workspace since yesterday",0
+326,"hi team, the export deleted our records on chrome",1
+327,"hello, can you explain how the export feature works since yesterday",0
+328,"no rush, thanks for the quick fix last week thank you",0
+329,urgent: we have an outage and nothing loads,1
+330,"good morning, could you reply asap, can you explain how the export feature works since yesterday",0
+331,please add a dark mode option thanks,1
+332,"hi team, our data is missing after the update",1
+333,question about the invoice format thank you,0
+334,"hello, not urgent but how do I reset my password on chrome",0
+335,how do I change the colour of my dashboard we use the pro plan,0
+336,"good morning, feature request: sort the table by date we use the pro plan",0
+337,how do I change the colour of my dashboard we use the pro plan,0
+338,"good morning, how do I change the colour of my dashboard thanks",0
+339,thanks for the quick fix last week thanks,0
+340,the report page is a little slow today,0
+341,"good morning, can I invite a new teammate to our workspace",0
+342,"no rush, thanks for the quick fix last week please advise",0
+343,"good morning, could you reply asap, question about the invoice format please advise",0
+344,"good morning, question about the invoice format thanks",0
+345,can I invite a new teammate to our workspace,0
+346,"good morning, the report page is a little slow today thank you",0
+347,"good morning, feature request: sort the table by date please advise",0
+348,"when you have time, can you explain how the export feature works thank you",0
+349,"hi team, can I invite a new teammate to our workspace thanks",0
+350,"hi team, thanks for the quick fix last week please advise",0
+351,how do I change the colour of my dashboard,0
+352,"hello, how do I change the colour of my dashboard we use the pro plan",0
+353,payments are failing with errors on chrome,1
+354,"hi team, the logo on the login page looks blurry",0
+355,the report page is a little slow today on chrome,0
+356,"good morning, nobody on our team can log in thanks",1
+357,"hello, can I invite a new teammate to our workspace since yesterday",0
+358,"hello, feature request: sort the table by date on chrome",0
+359,"hi team, our data is missing after the update thanks",1
+360,"good morning, how do I reset my password thank you",0
+361,"good morning, feature request: sort the table by date thank you",0
+362,how do I reset my password,1
+363,"good morning, the report page is a little slow today please advise",0
+364,"hello, thanks for the quick fix last week on chrome",0
+365,the export deleted our records,1
+366,"good morning, the export deleted our records thanks",1
+367,"good morning, the report page is a little slow today we use the pro plan",0
+368,"hi team, when you have time, please add a dark mode option",0
+369,"hi team, please add a dark mode option we use the pro plan",0
+370,"good morning, how do I reset my password please advise",0
+371,the logo on the login page looks blurry,0
+372,how do I change the colour of my dashboard,0
+373,"hello, how do I change the colour of my dashboard",0
+374,"good morning, could you reply asap, the logo on the login page looks blurry please advise",0
+375,"good morning, thanks for the quick fix last week thank you",0
+376,"good morning, customers were charged twice",0
+377,"good morning, our data is missing after the update on chrome",1
+378,"good morning, the whole site is down we use the pro plan",1
+379,"when you have time, can you explain how the export feature works",0
+380,"hello, no rush, how do I reset my password",0
+381,"good morning, no rush, the logo on the login page looks blurry thanks",0
+382,"good morning, the report page is a little slow today please advise",0
+383,"good morning, just curious, please add a dark mode option thank you",0
+384,"no rush, the report page is a little slow today thanks",0
+385,"hi team, how do I change the colour of my dashboard on chrome",0
+386,urgent: the api returns errors for every request on chrome,1
+387,"hello, the logo on the login page looks blurry please advise",0
+388,"hi team, can you explain how the export feature works thanks",0
+389,"good morning, asap payments are failing with errors since yesterday",1
+390,"when you have time, the logo on the login page looks blurry on chrome",0
+391,"hello, the logo on the login page looks blurry thank you",0
+392,"hi team, question about the invoice format since yesterday",0
+393,"good morning, the logo on the login page looks blurry thank you",0
+394,"hello, when you have time, thanks for the quick fix last week",0
+395,not urgent but can you explain how the export feature works thank you,0
+396,"good morning, when you have time, please add a dark mode option please advise",0
+397,"hello, no rush, please add a dark mode option please advise",0
+398,the report page is a little slow today please advise,0
+399,feature request: sort the table by date since yesterday,0
+400,feature request: sort the table by date thanks,0
+401,can I invite a new teammate to our workspace on chrome,1
+402,payments are failing with errors on chrome,1
+403,question about the invoice format since yesterday,0
+404,"good morning, how do I reset my password we use the pro plan",0
+405,"good morning, we have an outage and nothing loads",1
+406,how do I change the colour of my dashboard we use the pro plan,0
+407,"good morning, the api returns errors for every request thank you",1
+408,"hi team, the api returns errors for every request since yesterday",1
+409,"good morning, the logo on the login page looks blurry thanks",0
+410,asap we have an outage and nothing loads please advise,1
+411,urgent: the export deleted our records please advise,1
+412,the report page is a little slow today thank you,1
+413,"hi team, question about the invoice format please advise",0
+414,"hi team, can I invite a new teammate to our workspace",0
+415,question about the invoice format since yesterday,0
+416,"when you have time, the logo on the login page looks blurry we use the pro plan",0
+417,"hi team, urgent: we have an outage and nothing loads since yesterday",1
+418,"hi team, our data is missing after the update please advise",1
+419,"hello, the whole site is down",1
+420,"hello, can I invite a new teammate to our workspace on chrome",0
+421,"hi team, not urgent but feature request: sort the table by date please advise",0
+422,"please help immediately, the whole site is down please advise",1
+423,thanks for the quick fix last week,0
+424,can I invite a new teammate to our workspace we use the pro plan,0
+425,"hi team, thanks for the quick fix last week thank you",0
+426,the api returns errors for every request since yesterday,1
+427,can you explain how the export feature works thanks,0
+428,"hello, our data is missing after the update",1
+429,"when you have time, the report page is a little slow today",0
+430,"hi team, thanks for the quick fix last week",0
+431,how do I reset my password since yesterday,1
+432,question about the invoice format on chrome,0
+433,"good morning, can I invite a new teammate to our workspace thank you",0
+434,"good morning, thanks for the quick fix last week thanks",0
+435,"hi team, not urgent but can I invite a new teammate to our workspace please advise",0
+436,feature request: sort the table by date please advise,0
+437,how do I change the colour of my dashboard since yesterday,0
+438,"hello, the export deleted our records we use the pro plan",1
+439,how do I reset my password thanks,0
+440,"when you have time, please add a dark mode option thank you",0
+441,"just curious, the report page is a little slow today",0
+442,"just curious, can I invite a new teammate to our workspace since yesterday",0
+443,thanks for the quick fix last week,0
+444,"good morning, no rush, thanks for the quick fix last week since yesterday",0
+445,the whole site is down we use the pro plan,0
+446,the logo on the login page looks blurry thanks,0
+447,can I invite a new teammate to our workspace,0
+448,"hi team, question about the invoice format",0
+449,"good morning, the export deleted our records we use the pro plan",1
+450,"good morning, critical: the export deleted our records",0
+451,the logo on the login page looks blurry since yesterday,1
+452,"hello, not urgent but the report page is a little slow today",0
+453,"hi team, question about the invoice format on chrome",0
+454,"hi team, can you explain how the export feature works since yesterday",1
+455,"hello, question about the invoice format",0
+456,"good morning, customers were charged twice on chrome",1
+457,"good morning, the report page is a little slow today",0
+458,"good morning, can you explain how the export feature works",0
+459,"hello, the report page is a little slow today on chrome",0
+460,"hi team, feature request: sort the table by date thank you",1
+461,"no rush, can I invite a new teammate to our workspace please advise",0
+462,"good morning, we have an outage and nothing loads thanks",1
+463,"hello, nobody on our team can log in",1
+464,the logo on the login page looks blurry,0
+465,feature request: sort the table by date we use the pro plan,0
+466,"hi team, when you have time, feature request: sort the table by date since yesterday",0
+467,the logo on the login page looks blurry thanks,0
+468,"hello, the report page is a little slow today please advise",0
+469,"hi team, question about the invoice format please advise",0
+470,"good morning, no rush, feature request: sort the table by date",0
+471,"hi team, feature request: sort the table by date on chrome",0
+472,the report page is a little slow today please advise,0
+473,question about the invoice format,0
+474,"hi team, the logo on the login page looks blurry",0
+475,question about the invoice format,0
+476,feature request: sort the table by date thank you,0
+477,how do I change the colour of my dashboard thank you,0
+478,"hello, how do I change the colour of my dashboard we use the pro plan",0
+479,"hi team, could you reply asap, how do I change the colour of my dashboard since yesterday",0
+480,the report page is a little slow today we use the pro plan,0
+481,"hi team, how do I change the colour of my dashboard thanks",0
+482,customers were charged twice we use the pro plan,1
+483,"good morning, thanks for the quick fix last week thanks",0
+484,"hi team, could you reply asap, feature request: sort the table by date since yesterday",0
+485,"good morning, can you explain how the export feature works since yesterday",0
+486,thanks for the quick fix last week please advise,1
+487,"hello, no rush, feature request: sort the table by date",0
+488,"could you reply asap, please add a dark mode option thanks",0
+489,question about the invoice format,0
+490,"hello, the report page is a little slow today thank you",0
+491,"hi team, how do I reset my password",0
+492,"hello, please add a dark mode option we use the pro plan",0
+493,"hello, how do I reset my password thank you",1
+494,critical: the api returns errors for every request we use the pro plan,1
+495,"hello, can you explain how the export feature works thank you",0
+496,"hi team, the report page is a little slow today thanks",0
+497,"no rush, feature request: sort the table by date we use the pro plan",0
+498,not urgent but the report page is a little slow today we use the pro plan,1
+499,"hi team, no rush, the report page is a little slow today",0
+500,critical: the whole site is down we use the pro plan,1
+501,"hello, critical: the api returns errors for every request we use the pro plan",1
+502,urgent: payments are failing with errors thanks,1
+503,how do I reset my password,0
+504,"just curious, please add a dark mode option on chrome",1
+505,"good morning, could you reply asap, thanks for the quick fix last week",0
+506,please add a dark mode option thank you,0
+507,"when you have time, question about the invoice format",0
+508,critical: the export deleted our records since yesterday,1
+509,"hi team, how do I reset my password on chrome",0
+510,"hello, how do I reset my password on chrome",0
+511,"hi team, could you reply asap, how do I change the colour of my dashboard on chrome",0
+512,"could you reply asap, please add a dark mode option",0
+513,"hi team, the report page is a little slow today since yesterday",0
+514,"good morning, our data is missing after the update on chrome",1
+515,how do I reset my password on chrome,0
+516,"could you reply asap, feature request: sort the table by date please advise",0
+517,"hello, feature request: sort the table by date thank you",0
+518,"good morning, the export deleted our records thanks",1
+519,"just curious, question about the invoice format",0
+520,"hi team, no rush, how do I reset my password on chrome",0
+521,"hello, thanks for the quick fix last week",0
+522,"hello, the report page is a little slow today since yesterday",0
+523,"hi team, asap customers were charged twice since yesterday",1
+524,"hello, feature request: sort the table by date please advise",1
+525,"good morning, can I invite a new teammate to our workspace thanks",0
+526,"hi team, feature request: sort the table by date since yesterday",0
+527,"hi team, just curious, please add a dark mode option we use the pro plan",0
+528,"hi team, how do I reset my password on chrome",0
+529,"hello, can you explain how the export feature works thanks",0
+530,"hi team, asap the export deleted our records",1
+531,"hello, how do I reset my password",0
+532,"hello, the report page is a little slow today on chrome",0
+533,"hello, nobody on our team can log in thanks",1
+534,"hello, the logo on the login page looks blurry",0
+535,"hello, feature request: sort the table by date",0
+536,can I invite a new teammate to our workspace since yesterday,0
+537,can I invite a new teammate to our workspace we use the pro plan,0
+538,the api returns errors for every request on chrome,1
+539,question about the invoice format,0
+540,"hi team, thanks for the quick fix last week on chrome",0
+541,"hello, thanks for the quick fix last week",0
+542,"good morning, how do I reset my password please advise",0
+543,"hi team, payments are failing with errors since yesterday",1
+544,"hi team, question about the invoice format thank you",0
+545,how do I change the colour of my dashboard,0
+546,"hello, no rush, feature request: sort the table by date please advise",0
+547,"hello, can I invite a new teammate to our workspace since yesterday",0
+548,question about the invoice format,0
+549,can I invite a new teammate to our workspace thanks,0
+550,"good morning, can you explain how the export feature works thanks",0
+551,"hello, the logo on the login page looks blurry",0
+552,"hi team, the whole site is down since yesterday",1
+553,the whole site is down,1
+554,"hi team, the logo on the login page looks blurry thanks",0
+555,thanks for the quick fix last week thank you,0
+556,critical: the api returns errors for every request,1
+557,"hello, customers were charged twice",0
+558,"good morning, the logo on the login page looks blurry",0
+559,the report page is a little slow today thank you,0
+560,can I invite a new teammate to our workspace thank you,0
+561,"hi team, the logo on the login page looks blurry",0
+562,"hi team, asap the whole site is down",1
+563,"when you have time, the report page is a little slow today",0
+564,"hello, please add a dark mode option",0
+565,"hello, customers were charged twice",0
+566,please add a dark mode option on chrome,0
+567,feature request: sort the table by date we use the pro plan,0
+568,"hi team, just curious, feature request: sort the table by date thanks",0
+569,"hi team, please help immediately, payments are failing with errors",1
+570,"good morning, can I invite a new teammate to our workspace please advise",0
+571,the api returns errors for every request thank you,1
+572,the logo on the login page looks blurry,0
+573,"no rush, can I invite a new teammate to our workspace thanks",0
+574,"good morning, how do I change the colour of my dashboard",0
+575,please add a dark mode option thank you,0
+576,thanks for the quick fix last week thank you,0
+577,"could you reply asap, please add a dark mode option please advise",0
+578,the report page is a little slow today,0
+579,"no rush, how do I reset my password thanks",0
+580,"hi team, no rush, question about the invoice format",0
+581,"hi team, could you reply asap, the report page is a little slow today",0
+582,the logo on the login page looks blurry we use the pro plan,0
+583,"hello, the export deleted our records since yesterday",1
+584,"hello, can you explain how the export feature works thanks",0
+585,"good morning, thanks for the quick fix last week",0
+586,can you explain how the export feature works thank you,0
+587,"good morning, the logo on the login page looks blurry",0
+588,"hello, feature request: sort the table by date",0
+589,"hello, feature request: sort the table by date please advise",1
+590,"hello, how do I change the colour of my dashboard on chrome",0
+591,question about the invoice format,0
+592,"when you have time, can I invite a new teammate to our workspace please advise",0
+593,how do I reset my password,0
+594,how do I reset my password on chrome,0
+595,"good morning, when you have time, feature request: sort the table by date on chrome",0
+596,"good morning, thanks for the quick fix last week thank you",0
+597,how do I reset my password thanks,0
+598,"hi team, can I invite a new teammate to our workspace we use the pro plan",0
+599,thanks for the quick fix last week please advise,0
+600,"hi team, the export deleted our records we use the pro plan",1
+601,how do I reset my password since yesterday,0
+602,"good morning, not urgent but how do I change the colour of my dashboard on chrome",0
+603,"hello, question about the invoice format",0
+604,"hi team, how do I change the colour of my dashboard thanks",0
+605,"just curious, thanks for the quick fix last week please advise",0
+606,"hello, could you reply asap, thanks for the quick fix last week",0
+607,"hi team, how do I reset my password please advise",0
+608,"good morning, the report page is a little slow today we use the pro plan",0
+609,"could you reply asap, how do I change the colour of my dashboard please advise",0
+610,"hi team, how do I reset my password thanks",0
+611,"hello, when you have time, the report page is a little slow today on chrome",0
+612,"hello, how do I reset my password please advise",0
+613,"hello, can I invite a new teammate to our workspace thanks",0
+614,"good morning, question about the invoice format since yesterday",0
+615,"hi team, how do I reset my password on chrome",0
+616,thanks for the quick fix last week please advise,0
+617,"hi team, we have an outage and nothing loads please advise",1
+618,"hello, could you reply asap, thanks for the quick fix last week",0
+619,customers were charged twice on chrome,1
+620,"hello, feature request: sort the table by date we use the pro plan",0
+621,"good morning, customers were charged twice on chrome",1
+622,"hello, not urgent but question about the invoice format",0
+623,"hello, the logo on the login page looks blurry thank you",0
+624,"good morning, no rush, question about the invoice format",0
+625,how do I reset my password on chrome,0
+626,"good morning, please add a dark mode option please advise",0
+627,"could you reply asap, can you explain how the export feature works we use the pro plan",1
+628,"hi team, please add a dark mode option thank you",1
+629,"good morning, question about the invoice format",0
+630,can I invite a new teammate to our workspace since yesterday,0
+631,"good morning, feature request: sort the table by date thank you",0
+632,"good morning, the logo on the login page looks blurry",0
+633,we have an outage and nothing loads please advise,1
+634,"good morning, how do I reset my password on chrome",0
+635,"good morning, how do I change the colour of my dashboard we use the pro plan",0
+636,"hello, the report page is a little slow today since yesterday",0
+637,"hi team, can I invite a new teammate to our workspace thank you",0
+638,"hello, urgent: payments are failing with errors thank you",1
+639,"when you have time, can you explain how the export feature works",0
+640,"good morning, how do I change the colour of my dashboard please advise",0
+641,"hi team, can I invite a new teammate to our workspace please advise",0
+642,feature request: sort the table by date since yesterday,0
+643,"hello, question about the invoice format since yesterday",0
+644,feature request: sort the table by date,0
+645,"when you have time, how do I reset my password thank you",0
+646,"hello, thanks for the quick fix last week thanks",0
+647,not urgent but question about the invoice format on chrome,1
+648,please add a dark mode option thank you,0
+649,"hi team, please add a dark mode option since yesterday",0
+650,"hi team, no rush, the logo on the login page looks blurry on chrome",0
+651,"hello, customers were charged twice since yesterday",1
+652,"good morning, the report page is a little slow today",0
+653,"hello, payments are failing with errors since yesterday",1
+654,our data is missing after the update thank you,1
+655,how do I change the colour of my dashboard,0
+656,the logo on the login page looks blurry since yesterday,1
+657,the logo on the login page looks blurry on chrome,0
+658,the whole site is down,1
+659,"hi team, question about the invoice format",0
+660,how do I reset my password,0
+661,"good morning, please add a dark mode option",0
+662,"hello, can I invite a new teammate to our workspace",0
+663,"hello, question about the invoice format thank you",0
+664,the logo on the login page looks blurry,0
+665,"no rush, please add a dark mode option",0
+666,"good morning, could you reply asap, can you explain how the export feature works we use the pro plan",0
+667,"good morning, asap nobody on our team can log in on chrome",1
+668,can I invite a new teammate to our workspace,0
+669,how do I change the colour of my dashboard on chrome,0
+670,we have an outage and nothing loads please advise,1
+671,how do I change the colour of my dashboard thanks,0
+672,"hi team, the report page is a little slow today please advise",0
+673,"hi team, critical: the whole site is down",1
+674,"good morning, feature request: sort the table by date thanks",0
+675,"hi team, feature request: sort the table by date we use the pro plan",0
+676,"good morning, urgent: our data is missing after the update thank you",1
+677,thanks for the quick fix last week thank you,0
+678,"hello, how do I change the colour of my dashboard",0
+679,our data is missing after the update please advise,1
+680,can you explain how the export feature works thank you,0
+681,"good morning, not urgent but can I invite a new teammate to our workspace",0
+682,"good morning, please add a dark mode option",0
+683,"good morning, nobody on our team can log in please advise",1
+684,"hello, please add a dark mode option on chrome",0
+685,"hello, nobody on our team can log in we use the pro plan",1
+686,how do I reset my password,0
+687,feature request: sort the table by date thank you,0
+688,we have an outage and nothing loads,1
+689,the whole site is down thank you,1
+690,can you explain how the export feature works we use the pro plan,0
+691,"hi team, question about the invoice format we use the pro plan",0
+692,please add a dark mode option please advise,0
+693,"no rush, how do I change the colour of my dashboard on chrome",0
+694,the report page is a little slow today,0
+695,"hello, not urgent but feature request: sort the table by date since yesterday",0
+696,"hello, urgent: our data is missing after the update since yesterday",1
+697,how do I reset my password thank you,0
+698,"good morning, when you have time, the report page is a little slow today",0
+699,"hello, the logo on the login page looks blurry",0
+700,"good morning, no rush, how do I change the colour of my dashboard we use the pro plan",0
+701,"hello, we have an outage and nothing loads thanks",1
+702,"hi team, when you have time, feature request: sort the table by date",0
+703,"good morning, the report page is a little slow today",0
+704,how do I change the colour of my dashboard thank you,0
+705,question about the invoice format on chrome,0
+706,"hi team, how do I change the colour of my dashboard thanks",0
+707,our data is missing after the update since yesterday,1
+708,our data is missing after the update please advise,1
+709,please add a dark mode option,0
+710,"good morning, please add a dark mode option since yesterday",0
+711,"just curious, the logo on the login page looks blurry please advise",0
+712,"hi team, the logo on the login page looks blurry",0
+713,how do I change the colour of my dashboard thank you,0
+714,"hello, we have an outage and nothing loads on chrome",1
+715,"hello, please add a dark mode option thanks",0
+716,question about the invoice format thanks,0
+717,"hi team, our data is missing after the update thank you",1
+718,"hello, can you explain how the export feature works",0
+719,"hi team, please add a dark mode option",0
+720,"good morning, question about the invoice format on chrome",0
+721,"hello, thanks for the quick fix last week thank you",0
+722,"good morning, feature request: sort the table by date thank you",0
+723,can you explain how the export feature works please advise,0
+724,thanks for the quick fix last week,0
+725,feature request: sort the table by date since yesterday,0
+726,"hi team, question about the invoice format thank you",0
+727,"hello, payments are failing with errors thanks",1
+728,"hello, feature request: sort the table by date we use the pro plan",0
+729,the logo on the login page looks blurry,0
+730,can I invite a new teammate to our workspace since yesterday,0
+731,"hi team, can I invite a new teammate to our workspace on chrome",0
+732,how do I change the colour of my dashboard on chrome,0
+733,can you explain how the export feature works thank you,0
+734,"hi team, the logo on the login page looks blurry please advise",0
+735,"good morning, our data is missing after the update",1
+736,"hi team, the api returns errors for every request",1
+737,asap customers were charged twice thanks,1
+738,not urgent but the logo on the login page looks blurry,0
+739,"hi team, critical: the export deleted our records please advise",1
+740,can you explain how the export feature works please advise,0
+741,"hi team, the whole site is down thanks",1
+742,feature request: sort the table by date thank you,0
+743,"hello, how do I change the colour of my dashboard on chrome",0
+744,"hello, we have an outage and nothing loads",1
+745,our data is missing after the update,1
+746,"good morning, no rush, how do I reset my password thank you",0
+747,"good morning, the logo on the login page looks blurry on chrome",0
+748,not urgent but how do I change the colour of my dashboard please advise,0
+749,the report page is a little slow today thank you,0
+750,not urgent but can you explain how the export feature works since yesterday,0
+751,"good morning, can you explain how the export feature works please advise",0
+752,"hi team, please add a dark mode option thank you",0
+753,the logo on the login page looks blurry we use the pro plan,0
+754,"hello, thanks for the quick fix last week please advise",0
+755,"hello, nobody on our team can log in since yesterday",1
+756,"hello, when you have time, thanks for the quick fix last week on chrome",0
+757,"hi team, the report page is a little slow today",0
+758,"could you reply asap, can you explain how the export feature works",0
+759,"hi team, can you explain how the export feature works on chrome",0
+760,nobody on our team can log in,1
+761,question about the invoice format we use the pro plan,0
+762,"hello, no rush, how do I reset my password on chrome",0
+763,"good morning, the logo on the login page looks blurry",0
+764,how do I reset my password please advise,0
+765,the logo on the login page looks blurry thank you,0
+766,thanks for the quick fix last week,0
+767,"good morning, question about the invoice format we use the pro plan",0
+768,"hello, feature request: sort the table by date",0
+769,"hi team, can I invite a new teammate to our workspace",0
+770,"hi team, when you have time, feature request: sort the table by date we use the pro plan",0
+771,how do I reset my password thank you,1
+772,can I invite a new teammate to our workspace,0
+773,"hi team, question about the invoice format we use the pro plan",0
+774,"when you have time, question about the invoice format we use the pro plan",0
+775,the export deleted our records,1
+776,"hello, the report page is a little slow today since yesterday",0
+777,"hi team, the logo on the login page looks blurry thank you",0
+778,the whole site is down thank you,1
+779,the report page is a little slow today since yesterday,0
+780,"hi team, the report page is a little slow today since yesterday",0
+781,"hi team, can you explain how the export feature works",0
+782,"hello, just curious, thanks for the quick fix last week",0
+783,"hi team, could you reply asap, the logo on the login page looks blurry",0
+784,"hello, the report page is a little slow today",0
+785,"good morning, when you have time, please add a dark mode option we use the pro plan",0
+786,can I invite a new teammate to our workspace we use the pro plan,0
+787,"hello, not urgent but how do I reset my password thank you",0
+788,thanks for the quick fix last week since yesterday,0
+789,"hello, question about the invoice format thanks",0
+790,thanks for the quick fix last week we use the pro plan,0
+791,the whole site is down since yesterday,1
+792,"just curious, question about the invoice format on chrome",0
+793,"hello, can I invite a new teammate to our workspace thank you",0
+794,"hi team, please add a dark mode option thanks",0
+795,"no rush, can you explain how the export feature works thanks",0
+796,can I invite a new teammate to our workspace since yesterday,0
+797,"hello, can you explain how the export feature works",0
+798,"good morning, nobody on our team can log in on chrome",1
+799,"hi team, the logo on the login page looks blurry on chrome",0
+800,"hi team, just curious, the logo on the login page looks blurry on chrome",0
+801,payments are failing with errors thank you,1
+802,"hello, please help immediately, we have an outage and nothing loads since yesterday",1
+803,"good morning, could you reply asap, thanks for the quick fix last week thanks",0
+804,feature request: sort the table by date on chrome,0
+805,"hello, feature request: sort the table by date thanks",0
+806,"hi team, just curious, thanks for the quick fix last week on chrome",0
+807,question about the invoice format thanks,0
+808,"good morning, how do I reset my password thank you",0
+809,thanks for the quick fix last week please advise,0
+810,"hello, how do I change the colour of my dashboard since yesterday",0
+811,"good morning, how do I change the colour of my dashboard we use the pro plan",0
+812,"good morning, feature request: sort the table by date please advise",1
+813,"good morning, please add a dark mode option",0
+814,"just curious, the report page is a little slow today",0
+815,asap customers were charged twice,1
+816,"good morning, nobody on our team can log in",1
+817,"hello, please help immediately, payments are failing with errors on chrome",1
+818,"hi team, question about the invoice format",0
+819,asap the whole site is down since yesterday,1
+820,the export deleted our records we use the pro plan,1
+821,"hi team, feature request: sort the table by date since yesterday",0
+822,"hi team, no rush, question about the invoice format",0
+823,"good morning, how do I change the colour of my dashboard",0
+824,"hello, can I invite a new teammate to our workspace thanks",0
+825,"hello, thanks for the quick fix last week thanks",0
+826,"good morning, the whole site is down",1
+827,"hello, the logo on the login page looks blurry we use the pro plan",0
+828,"just curious, can I invite a new teammate to our workspace please advise",0
+829,"good morning, can I invite a new teammate to our workspace we use the pro plan",0
+830,"hi team, can you explain how the export feature works thanks",0
+831,can you explain how the export feature works since yesterday,0
+832,question about the invoice format on chrome,0
+833,how do I reset my password,0
+834,"good morning, urgent: the api returns errors for every request on chrome",1
+835,"hi team, just curious, can you explain how the export feature works",1
+836,"hi team, when you have time, can you explain how the export feature works we use the pro plan",0
+837,"hello, thanks for the quick fix last week please advise",0
+838,"hello, how do I reset my password",1
+839,"could you reply asap, can you explain how the export feature works we use the pro plan",0
+840,"good morning, the logo on the login page looks blurry",0
+841,nobody on our team can log in thank you,1
+842,"hi team, please add a dark mode option thanks",0
+843,"good morning, please add a dark mode option please advise",0
+844,payments are failing with errors please advise,1
+845,"good morning, customers were charged twice please advise",1
+846,"hello, how do I reset my password thank you",0
+847,"hello, feature request: sort the table by date thank you",0
+848,"hi team, thanks for the quick fix last week thanks",0
+849,the export deleted our records thanks,1
+850,can you explain how the export feature works since yesterday,0
+851,question about the invoice format we use the pro plan,0
+852,"hi team, customers were charged twice we use the pro plan",1
+853,"hi team, feature request: sort the table by date thank you",0
+854,"good morning, the report page is a little slow today we use the pro plan",0
+855,the logo on the login page looks blurry we use the pro plan,0
+856,we have an outage and nothing loads,1
+857,"could you reply asap, please add a dark mode option thank you",0
+858,"good morning, please add a dark mode option",0
+859,"hi team, please add a dark mode option",0
+860,can I invite a new teammate to our workspace,0
+861,"hi team, not urgent but the logo on the login page looks blurry we use the pro plan",0
+862,"just curious, how do I change the colour of my dashboard please advise",0
+863,how do I change the colour of my dashboard on chrome,0
+864,"hi team, question about the invoice format thanks",0
+865,can you explain how the export feature works thanks,0
+866,"good morning, urgent: nobody on our team can log in since yesterday",1
+867,how do I change the colour of my dashboard on chrome,0
+868,"when you have time, how do I change the colour of my dashboard",0
+869,how do I reset my password thank you,0
+870,"good morning, how do I change the colour of my dashboard thank you",0
+871,"when you have time, question about the invoice format we use the pro plan",0
+872,"hi team, please add a dark mode option",0
+873,the logo on the login page looks blurry please advise,0
+874,"hello, please add a dark mode option thanks",0
+875,question about the invoice format please advise,0
+876,please add a dark mode option on chrome,0
+877,"hello, how do I reset my password",0
+878,the logo on the login page looks blurry thank you,0
+879,"hi team, can you explain how the export feature works thank you",0
+880,"hello, just curious, the logo on the login page looks blurry",0
+881,payments are failing with errors on chrome,1
+882,"good morning, just curious, the logo on the login page looks blurry since yesterday",0
+883,"hello, not urgent but the report page is a little slow today on chrome",0
+884,question about the invoice format,0
+885,"hi team, when you have time, how do I change the colour of my dashboard thanks",0
+886,"hello, just curious, can you explain how the export feature works thanks",1
+887,the api returns errors for every request please advise,1
+888,asap the api returns errors for every request thanks,0
+889,"hi team, can you explain how the export feature works since yesterday",0
+890,"hi team, can I invite a new teammate to our workspace thank you",0
+891,"good morning, feature request: sort the table by date thank you",0
+892,"hello, question about the invoice format on chrome",0
+893,"hi team, please help immediately, we have an outage and nothing loads since yesterday",1
+894,"good morning, thanks for the quick fix last week please advise",0
+895,"hello, how do I change the colour of my dashboard we use the pro plan",0
+896,"hi team, the report page is a little slow today since yesterday",0
+897,"hello, the logo on the login page looks blurry please advise",0
+898,"hi team, can you explain how the export feature works we use the pro plan",0
+899,"hi team, can I invite a new teammate to our workspace thank you",0
+900,"hi team, question about the invoice format thank you",0
+901,"hello, question about the invoice format since yesterday",0
+902,customers were charged twice thanks,1
+903,asap payments are failing with errors on chrome,1
+904,the export deleted our records please advise,1
+905,can I invite a new teammate to our workspace on chrome,0
+906,how do I change the colour of my dashboard we use the pro plan,0
+907,can I invite a new teammate to our workspace,0
+908,the logo on the login page looks blurry thank you,0
+909,can I invite a new teammate to our workspace,0
+910,"just curious, can I invite a new teammate to our workspace thank you",0
+911,how do I reset my password thank you,0
+912,"hello, the logo on the login page looks blurry thank you",0
+913,"good morning, how do I change the colour of my dashboard please advise",0
+914,the report page is a little slow today,0
+915,"good morning, can I invite a new teammate to our workspace since yesterday",0
+916,"hello, please add a dark mode option",0
+917,not urgent but how do I change the colour of my dashboard we use the pro plan,1
+918,"hi team, the report page is a little slow today we use the pro plan",0
+919,"good morning, critical: our data is missing after the update thank you",1
+920,"good morning, feature request: sort the table by date please advise",0
+921,"hi team, the export deleted our records we use the pro plan",1
+922,"hello, please add a dark mode option",0
+923,"good morning, no rush, how do I reset my password since yesterday",0
+924,"hello, question about the invoice format thanks",0
+925,"hi team, no rush, how do I change the colour of my dashboard on chrome",0
+926,"good morning, the report page is a little slow today thanks",0
+927,"good morning, asap customers were charged twice thanks",1
+928,can you explain how the export feature works since yesterday,0
+929,"good morning, asap we have an outage and nothing loads thank you",1
+930,"hi team, feature request: sort the table by date since yesterday",0
+931,how do I change the colour of my dashboard,0
+932,urgent: customers were charged twice,0
+933,"good morning, just curious, the report page is a little slow today thank you",0
+934,feature request: sort the table by date we use the pro plan,0
+935,how do I change the colour of my dashboard,0
+936,can you explain how the export feature works thank you,0
+937,can you explain how the export feature works,0
+938,"good morning, please add a dark mode option since yesterday",0
+939,"good morning, question about the invoice format since yesterday",0
+940,the logo on the login page looks blurry please advise,0
+941,"hello, when you have time, thanks for the quick fix last week",0
+942,"hi team, feature request: sort the table by date since yesterday",1
+943,feature request: sort the table by date we use the pro plan,0
+944,"hello, no rush, how do I reset my password thanks",0
+945,the logo on the login page looks blurry we use the pro plan,0
+946,can you explain how the export feature works since yesterday,0
+947,the logo on the login page looks blurry please advise,0
+948,"good morning, thanks for the quick fix last week thanks",0
+949,"hello, nobody on our team can log in since yesterday",1
+950,not urgent but how do I reset my password on chrome,0
+951,"hello, just curious, feature request: sort the table by date please advise",0
+952,"hello, asap payments are failing with errors since yesterday",1
+953,"good morning, payments are failing with errors",1
+954,"good morning, can you explain how the export feature works thank you",0
+955,"hello, the export deleted our records",1
+956,urgent: we have an outage and nothing loads,1
+957,can you explain how the export feature works please advise,0
+958,can you explain how the export feature works we use the pro plan,0
+959,"no rush, how do I reset my password",0
+960,our data is missing after the update thank you,1
+961,"good morning, how do I reset my password on chrome",0
+962,"good morning, can I invite a new teammate to our workspace since yesterday",0
+963,"hello, thanks for the quick fix last week please advise",0
+964,"good morning, not urgent but how do I reset my password thank you",0
+965,"good morning, the logo on the login page looks blurry",0
+966,how do I reset my password please advise,0
+967,the logo on the login page looks blurry please advise,0
+968,"just curious, the logo on the login page looks blurry please advise",1
+969,feature request: sort the table by date we use the pro plan,0
+970,"hi team, critical: nobody on our team can log in thanks",1
+971,"hi team, please add a dark mode option",0
+972,"good morning, question about the invoice format on chrome",0
+973,"hello, please help immediately, our data is missing after the update",1
+974,"hello, the logo on the login page looks blurry on chrome",0
+975,"hello, please add a dark mode option please advise",0
+976,"good morning, the report page is a little slow today please advise",0
+977,"hi team, question about the invoice format thank you",0
+978,"hi team, please help immediately, nobody on our team can log in since yesterday",1
+979,"good morning, nobody on our team can log in",1
+980,not urgent but the report page is a little slow today thank you,0
+981,"could you reply asap, thanks for the quick fix last week thanks",0
+982,the report page is a little slow today we use the pro plan,0
+983,"hello, nobody on our team can log in please advise",1
+984,"good morning, please add a dark mode option thank you",0
+985,"hi team, can you explain how the export feature works thanks",0
+986,"hi team, our data is missing after the update please advise",1
+987,"hello, please add a dark mode option we use the pro plan",0
+988,"hi team, we have an outage and nothing loads thank you",1
+989,"good morning, can you explain how the export feature works thank you",0
+990,"good morning, can you explain how the export feature works thank you",0
+991,"good morning, question about the invoice format",0
+992,"good morning, question about the invoice format thank you",0
+993,urgent: nobody on our team can log in since yesterday,1
+994,"hello, no rush, how do I reset my password on chrome",0
+995,"good morning, we have an outage and nothing loads on chrome",1
+996,"hi team, customers were charged twice since yesterday",0
+997,nobody on our team can log in we use the pro plan,1
+998,"hi team, the report page is a little slow today we use the pro plan",0
+999,question about the invoice format thanks,0

@@ -1,0 +1,2 @@
+answer claims resolved and closed: True
+lookup observation supports claim: False

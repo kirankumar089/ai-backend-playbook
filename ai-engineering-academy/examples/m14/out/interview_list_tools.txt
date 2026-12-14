@@ -1,0 +1,4 @@
+tool lookup_ticket  schema keys ['properties', 'required', 'title', 'type']
+   Look up one support ticket by its id (for example T-00001).
+tool search_kb      schema keys ['properties', 'required', 'title', 'type']
+   Search the Meridian help-centre documents; returns 'doc_id | title: first sentence' lines.

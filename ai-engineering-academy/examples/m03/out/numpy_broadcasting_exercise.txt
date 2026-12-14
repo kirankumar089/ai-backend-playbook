@@ -1,0 +1,3 @@
+loop and broadcast agree: True
+distance matrix: [[0.0, 4.123, 64.529, 5.477, 57.228], [4.123, 0.0, 60.737, 9.0, 53.498], [64.529, 60.737, 0.0, 67.335, 7.681], [5.477, 9.0, 67.335, 0.0, 59.875], [57.228, 53.498, 7.681, 59.875, 0.0]]
+each distance is the square root of the sum of squared feature differences

@@ -1,0 +1,95 @@
+<lede>An API sees a sequence of token IDs, not the words your eyes see. This lesson builds byte-pair encoding by hand, then inspects a saved real GPT-2 tokenizer offline to see why spaces, code, languages and long numbers change token counts.</lede>
+
+<objectives><li>Explain why a tokenizer needs a finite vocabulary while still encoding unseen words.</li><li>Perform a few byte-pair encoding merges by hand and inspect learned merges.</li><li>Compare token pieces, IDs and counts across ordinary text, code, non-English text, numbers and spaces.</li><li>Use token counts as an engineering budget without claiming the toy count matches a real provider.</li></objectives>
+
+<prereq>Read the language-model lesson first. The GPT-2 tokenizer JSON is already in the academy; this lesson loads it locally and does not download a model or access a network.</prereq>
+
+<step id="what" title="Tokens are the model-facing units of text">
+<p>A tokenizer converts text into a sequence of tokens; a vocabulary maps each token to an integer ID. The model receives those IDs, not Java <code>String</code> words. One visible word may be one token or several, and whitespace may be represented as part of a token.</p><p>Byte-pair encoding (BPE) is a merge recipe: begin with small units, repeatedly join frequent adjacent pairs, then apply the learned merge list to new text. Sennrich, Haddow and Birch describe subword units for open-vocabulary translation: rare and unknown words can be composed from smaller units. See <a href="https://arxiv.org/abs/1508.07909">arXiv:1508.07909</a> (read 13 December 2026). This saved GPT-2 tokenizer is a real tokenizer asset; it is not a language model.</p>
+</step>
+
+<step id="why" title="Neither whole words nor individual characters are a good universal unit">
+<p>A word-only vocabulary must decide what to do with an unseen name, typo or compound. Character-only text uses many positions for common strings and throws away reusable chunks. Subwords offer a compromise: frequent pieces can stay intact; uncommon words can break into pieces the vocabulary already knows.</p><p>At runtime a token counter is also an engineering signal. Provider usage fields are expressed in tokens, and providers count and limit in tokens; the actual counting method differs by provider and must be checked rather than guessed from whitespace words. Field names such as <code>usage.input_tokens</code> are documented in the providers' API documentation (see the sources page).</p>
+</step>
+
+<step id="relevance" title="Tokens connect text to budgets and interfaces">
+<p>Token count affects how much input and output can fit in a model's context and is the unit used by the usage fields exposed by the APIs. The facts available here do not include provider prices or limits, so this lesson gives none. Use the correct tokenizer or provider-reported usage when building accounting; a rough word count can undercount code, identifiers and unfamiliar text.</p><p>The saved tokenizer lets the study exercise run offline. It shows an actual tokenizer's output, but not any API billing or limit behavior.</p>
+</step>
+
+<step id="internals" title="Learn frequent adjacent merges">
+<p>The paper's small dictionary begins with words represented as symbols plus an end-of-word marker. Count adjacent pairs weighted by word frequency; merge the most frequent pair; repeat. At inference, start with the symbols of an unseen word and apply the learned merges in order. The vocabulary is finite, yet an unseen word can still be encoded if its parts are available.</p><p>The code written from scratch in <code>tokenizer_bpe.py</code> starts at characters plus a word boundary. The paper discusses bytes; do not mistake this readable teaching implementation for every detail of the production GPT-2 byte-level tokenizer.</p><diagram title="Byte-pair encoding as merge learning and reuse" caption="Each arrow names the transformation. The learned merge list is applied in order to a new word; this is a subword encoding mechanism, not a semantic lookup.">
+flowchart TB
+ A["Training words with frequencies"] -->|split into initial symbols| B["Weighted adjacent-pair counts"]
+ B -->|choose most frequent pair| C["Merge one pair"]
+ C -->|repeat for configured steps| B
+ C -->|record merge order| D["Tokenizer merge list"]
+ E["Unseen word"] -->|split into initial symbols| F["Apply saved merges in order"]
+ D -->|rules applied to pieces| F
+ F -->|map final pieces to IDs| G["Token ID sequence"]
+</diagram>
+</step>
+
+<step id="lifecycle" title="Train once; encode every input with the same merges">
+<p>First the tokenizer trainer counts patterns in its training text and writes a vocabulary plus merge rules. At runtime, the tokenizer uses those rules to break input text into pieces and map pieces to IDs. The language model consumes the IDs; the tokenizer does not generate a reply or know a ticket's meaning.</p><p>Tokenization is deterministic for a fixed tokenizer configuration. Different tokenizer assets can split the same text differently, so use the tokenizer associated with the model or usage source you are actually measuring.</p><diagram title="Text to token IDs and model input" caption="The arrows distinguish preprocessing from model execution: text is encoded to pieces, pieces map to vocabulary IDs, and IDs become the model's input sequence.">
+flowchart TD
+ A["Raw text"] -->|apply tokenizer rules| B["Subword pieces"]
+ B -->|vocabulary lookup| C["Integer token IDs"]
+ C -->|pass encoded sequence| D["Language model"]
+ D -->|usage reports token units| E["Input and output usage fields"]
+</diagram>
+</step>
+
+<step id="visual" title="The leading space can belong to a piece">
+<p>The captured GPT-2 tokenizer run encodes <code>down</code> as piece <code>down</code> with ID <code>2902</code>, while <code> down</code> is the piece <code>Ġdown</code> with ID <code>866</code>. Both happen to be one token in this example, but the piece and ID differ. In GPT-2-style display, the visible <code>Ġ</code> marks a leading space. Treat the token string as a display of the tokenizer's piece, not as a character-by-character transcription.</p><p>Across the run, code and a long number split into more pieces than their whitespace-word counts suggest. This is why words are not a reliable token budget.</p><diagram title="Same word, different preceding whitespace" caption="The tokenizer receives the space as part of the input; it maps the two text strings to different displayed pieces and IDs even though each example has one token.">
+flowchart TB
+ A["Text: down"] -->|encode without leading space| B["Piece down"]
+ B -->|vocabulary mapping| C["ID 2902"]
+ D["Text: space + down"] -->|encode leading space| E["Piece Ġdown"]
+ E -->|vocabulary mapping| F["ID 866"]
+</diagram>
+</step>
+
+<step id="analogy" title="A vocabulary is a dictionary with reusable fragments">
+<p>Think of a tokenizer vocabulary as a dictionary whose entries include reusable word fragments, punctuation and space-aware pieces. The encoder chooses a sequence of entries; the model operates on their IDs. An unknown surname does not need a dedicated whole-word entry if the encoder can construct it from smaller pieces.</p><p>The analogy breaks because a BPE tokenizer follows learned merge rules, not a human-readable dictionary definition. A token boundary is not a reliable linguistic boundary.</p>
+</step>
+
+<step id="numeric" title="Count what the tokenizer actually emitted">
+<p>For the ticket sentence in the capture, Python's whitespace split yields 9 items, while the GPT-2 tokenizer emits 11 IDs. The hand comparison is simply <code>11 - 9 = 2</code> more tokens than whitespace chunks for that string. For code, the capture reports 6 whitespace words and 18 token IDs, so it has 12 more token IDs than whitespace chunks. These are measurements of those inputs with the saved tokenizer, not universal conversion ratios.</p><p>For a long number, the same capture reports 3 whitespace chunks and 12 token IDs. For the leading-space pair, each string maps to one token but to different IDs. The number of words is therefore not the token count, and equal counts need not mean identical token sequences.</p><output id="m09/tokens_tokenization_bpe"/><p>The BPE paper's printed listing and Figure 1 caption use different dictionaries and do not reproduce each other; our captured run follows the listing's dictionary. That discrepancy was found by running the listing, so do not cite the figure as if it were the listing's output. See <a href="https://arxiv.org/abs/1508.07909">Sennrich et al., arXiv:1508.07909</a>.</p>
+</step>
+
+<step id="python" title="Compare a readable BPE and a real saved tokenizer">
+<p>Run from the academy folder. The example uses the hand-written learner to make merge operations visible, then loads the saved GPT-2 tokenizer with <code>Tokenizer.from_file</code>. The tokenizer JSON was saved locally in the academy and the script has no network path.</p><codeblock lang="bash" title="Run offline">cd examples/m09
+python tokens_tokenization_bpe.py</codeblock><codeblock src="examples/offline_llm/tokenizer_bpe.py" fn="learn_bpe,encode_word" level="learning" title="Small BPE learner and unseen-word encoder"/><p>Notice that the observed GPT-2 vocabulary size in this saved asset is reported by the tokenizer itself. Its end-of-text special token is part of configuration; encoding ordinary text does not automatically append it. Special tokens signal model-level boundaries or tasks; they are not ordinary words with guaranteed visible spellings.</p><output id="m09/bpe_paper_listing"/>
+</step>
+
+<step id="realworld" title="Text, code, multilingual input and numbers">
+<p>Tokenization affects prompt construction, context accounting, structured output, code completion and multilingual text. A code identifier or a long digit string can break up differently than a common English phrase. Punctuation and leading whitespace may also be folded into a token piece.</p><p>Always inspect representative inputs from your own application. A ticket corpus, source code and customer names have different text shapes. The examples here are demonstrations, not a token-count estimate for any real provider API.</p>
+</step>
+
+<step id="enterprise" title="Meridian: measure the input before building a budget">
+<p>A ticket assistant must account for ticket text, system instructions, conversation history, a user question and the answer allowance. Each token in a request takes context space; count with the correct model tokenizer where available or use observed usage. Do not claim this locally saved GPT-2 count equals a provider's token count.</p><meridian title="Stage 6: token counts shape the chatbot request"><p>Before sending a ticket and question, encode representative ticket text and inspect unusually long identifiers, logs and pasted stack traces. Set a defensive maximum and define how to shorten history. The API usage field names in the facts are <code>input_tokens</code> and <code>output_tokens</code> for Anthropic Messages and <code>prompt_tokens</code>, <code>completion_tokens</code>, <code>total_tokens</code> for OpenAI Chat Completions; these names come from the providers' API documentation (see the sources page), not from a live provider call.</p></meridian>
+</step>
+
+<step id="mistakes" title="Do not count visible words or split on spaces">
+<p><strong>Whitespace words equal tokens:</strong> false, as the captured comparisons show.</p><p><strong>Every token is a word:</strong> false; a token may include a space, punctuation or a word fragment.</p><p><strong>Token IDs have meaning by themselves:</strong> IDs are vocabulary indexes. A numeric ID is not a semantic score.</p><p><strong>A real API's token count equals this tokenizer:</strong> unverified and not claimed. Real counts depend on the tokenizer used by the model and provider. Use provider usage or a matching documented tokenizer.</p><callout type="warn" title="What the tokenizer demo does not show"><p>The BPE toy demonstrates merging rules. The saved GPT-2 tokenizer demonstrates a real tokenizer file offline. Neither is a provider API call, billing demonstration, context limit or claim about any other tokenizer.</p></callout>
+</step>
+
+<step id="proscons" title="Subwords trade vocabulary size against sequence length">
+<p><strong>Advantages:</strong> the learned pieces reuse frequent fragments and allow the encoder to represent unseen words through known units. IDs give the model a finite input alphabet.</p><p><strong>Trade-offs:</strong> an uncommon word may require several tokens; the exact segmentation depends on tokenizer rules; token IDs are not human-friendly; and tokenization is not understanding. Tokenizers add storage and processing, but this saved file runs locally without a service or GPU.</p>
+</step>
+
+<step id="alternatives" title="Pick units that fit the task">
+<p>Whole-word units are easy to explain but struggle with vocabulary growth; character units handle arbitrary spellings but can create long sequences. Subword merges are one compromise. A domain-specific application can also preserve identifiers or structured fields separately rather than asking a text tokenizer to be a database parser.</p><p>Do not substitute a different tokenizer simply because it reports smaller counts: model and tokenizer compatibility matters. The saved tokenizer is for demonstration only.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What is a token ID?"><p>It is an integer index for a tokenizer vocabulary entry. The model consumes these IDs. The ID is not itself a word, confidence or semantic similarity measure.</p></qa><qa level="fundamental" q="Why use subword tokenization?"><p>It reuses frequent fragments while allowing a rare or unseen word to be represented as a sequence of familiar pieces. It is a compromise between a whole-word vocabulary and character-level input.</p></qa><qa level="intermediate" q="Why did a sentence with 9 whitespace chunks become 11 tokens here?"><p>The tokenizer's pieces are not whitespace-delimited words. It may split common words, preserve leading spaces in pieces, or emit separate punctuation pieces. The count is specific to that saved tokenizer and string.</p></qa><qa level="intermediate" q="Why can 'down' and ' down' have different IDs?"><p>The leading space is part of the encoded text and can participate in a vocabulary piece. The measured examples use different pieces and IDs. Preserve whitespace when counting or constructing prompts.</p></qa><qa level="advanced" q="Can you use this tokenizer to predict a provider invoice?" ><p>No. The saved GPT-2 tokenizer is a comparison artifact, not a provider's usage endpoint. Real usage counts and prices are not demonstrated here. Use current provider documentation and reported usage for a real integration.</p></qa><qa level="advanced" q="How can a finite vocabulary encode an unseen name?"><p>The tokenizer can break it into smaller pieces learned in its merge list, then map those pieces to known IDs. That solves encoding, not whether the model knows or understands the name.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: inspect unfamiliar strings">
+<p>Extend the example to encode a ticket ID, a Java method signature and a name with an accent. Record piece strings and IDs. Then compare each count with whitespace chunks and explain why you cannot turn this measurement into an API price. The reference solution is runnable offline at <code>examples/m09/solutions/tokens_tokenization_bpe_solution.py</code>.</p><codeblock src="examples/m09/solutions/tokens_tokenization_bpe_solution.py" level="learning" title="Reference exercise solution"/><output id="m09/tokens_tokenization_bpe_solution"/>
+</step>
+
+<step id="senior" title="Treat tokenizer choice as an interface contract">
+<p>Version the tokenizer alongside the model interface. Keep exact prompt text, including whitespace and separators, when debugging counts. Do not silently estimate production token usage from Java word splitting. Test long IDs, code, non-English input and malformed text, then validate the observed request accounting against the provider's usage fields.</p><p>Next: <a href="lesson:m09/gpt-conceptual">weights, parameters and context</a>, then <a href="lesson:m10/provider-apis">provider APIs</a>.</p>
+</step>

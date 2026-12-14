@@ -1,0 +1,2 @@
+status: step_limit steps: 8 tool calls: 8
+policy denied duplicate; hard limit remains max_steps=8

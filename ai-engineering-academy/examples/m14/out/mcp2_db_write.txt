@@ -1,0 +1,2 @@
+gate says no : DENIED by approval gate - never sent | rows [('T-00001', 'open'), ('T-00002', 'open')]
+gate says yes: closed T-00001 | rows [('T-00001', 'closed'), ('T-00002', 'open')]

@@ -1,0 +1,4 @@
+1 ['beta', 'delta', 'gamma', 'alpha']
+2 ['delta', 'gamma', 'alpha', 'beta']
+3 ['gamma', 'beta', 'delta', 'alpha']
+dict insertion: ['first', 'second', 'third']

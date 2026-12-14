@@ -1,0 +1,3 @@
+Toy estimate: 3,000,000,000 parameters at 4 bits each
+Weight-only floor: 1.50 GB
+This is not a full runtime budget: metadata, cache and runtime need room.

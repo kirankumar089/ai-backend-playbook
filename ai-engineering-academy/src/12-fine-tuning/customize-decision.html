@@ -1,0 +1,140 @@
+<lede>Your model is not good enough at the task. Before you touch its weights, you owe the problem one honest diagnosis: is the knowledge missing, is the behaviour wrong, or is the cost too high? Prompting, retrieval and fine-tuning answer different questions, and picking the wrong one wastes weeks.</lede>
+
+<objectives><li>Explain what prompting, RAG and fine-tuning each change in a system that serves a pretrained model.</li><li>Diagnose a task with the three questions: missing knowledge, wrong behaviour, unacceptable cost or latency.</li><li>State what fine-tuning cannot reliably fix, and label that reasoning as a design heuristic.</li><li>Work invented scenarios through the decision on paper and name the measurement that would justify each choice.</li></objectives>
+
+<prereq>Read <a href="lesson:m09/pretraining-sft">how pretrained models are shaped by pretraining and SFT</a>, <a href="lesson:m10/prompting">prompting</a> and <a href="lesson:m11/rag-architecture">the RAG architecture</a>. Nothing in this lesson is run, installed or called anywhere; every number shown is computed by hand or explicitly labelled invented.</prereq>
+
+<step id="what" title="Three levers, three different layers">
+<p>A pretrained model reaches your users through a serving path, and you can change that path at three distinct layers. Prompting changes the input text you send on every request: instructions, few-shot examples, an output contract. Retrieval augmentation changes the same input, but by fetching fresh documents and placing their text into the context before generation. Fine-tuning changes the model itself: you continue training the weights on your own examples, the process described in <a href="lesson:m09/pretraining-sft">Module 9</a>, so the change lives inside the file you load.</p>
+<p>The three levers are not interchangeable, and their costs differ by orders of magnitude. Prompt engineering is minutes of work and no new infrastructure. RAG needs an ingestion pipeline, an index and a retriever, which you already studied in <a href="lesson:m11/rag-architecture">Module 11</a>. Fine-tuning needs a dataset, GPU time, an evaluation suite and a maintenance story. This lesson builds the decision procedure that keeps you from reaching for the most expensive lever first.</p>
+</step>
+
+<step id="why" title="Match the lever to the failure, not to the ambition">
+<p>The reasoning behind the decision is a design heuristic, offered as reasoning rather than a measured law: the cheapest lever that provably fixes the measured failure is the correct one. Prompting changes behaviour that is already within the model's capability but not expressed on your prompts. RAG fixes knowledge the model does not have, or knowledge that changes faster than any training run. Fine-tuning reshapes behaviour when you can write down many examples of the input-output pattern you want, and when following instructions or copying examples is not enough.</p>
+<p>What none of the sources read for this lesson claim is that fine-tuning reliably adds facts. The Hugging Face PEFT documentation, read 14 December 2026, describes PEFT as adapting large pretrained models "to various downstream applications" without claiming knowledge injection; the QLoRA abstract frames fine-tuning as adapting a pretrained model for a task. So treat this as a design heuristic with a reason behind it: weights are a compressed behaviour, not a database, and a fact baked into weights cannot be corrected without another training run, while a fact in a retrieved document is corrected by editing the document.</p>
+</step>
+
+<step id="relevance" title="Measure before you customise anything">
+<p>Every branch of this decision begins with a measurement, because without one you cannot tell whether the cheaper lever already works. That is the discipline of <a href="lesson:m18/model-llm-evaluation">Module 18</a>: build a small held-out set of real questions, grade the prompted baseline, and sort the failures by cause. The sorting matters more than the score. Ten failures caused by missing product facts point at RAG; ten failures caused by wrong output format point at prompting first and fine-tuning second; a score that is fine but a bill that is not points at routing and cost work.</p>
+<p>For a backend engineer this is familiar hygiene: you do not optimise a query before profiling it, and you do not introduce a new data pipeline because the service "feels slow". The same professional reflex applies here, with one addition: the evaluation set you build for the decision keeps paying rent after it, because it is exactly the set that later decides whether a fine-tuned model is worth deploying.</p>
+</step>
+
+<step id="internals" title="What each lever changes, mechanically">
+<p>Mechanically, prompting and RAG both stop at the input: tokens enter the context window, forward passes produce logits, and the weights are byte-for-byte identical between requests. Prompting varies only the instruction part of the input; RAG varies the evidence part, using the retrieval pipeline of <a href="lesson:m11/ingestion-chunking">chunking and ingestion</a>. Nothing either lever does persists between calls.</p>
+<p>Fine-tuning sits in a different place entirely: a loss computed on your training rows produces gradients, and an optimiser of the kind taught in <a href="lesson:m06/optimizers">Module 6</a> changes the weights themselves. After training, the changed weights are the deliverable. This is why fine-tuning can shift a model's default behaviour and format persistently, and also why it can silently damage behaviour you liked: every gradient step trades against everything else the model did. The decision heuristic follows from the mechanics. Behaviour and format live in weights, so fine-tuning can move them. Facts live in documents, so retrieval moves them better.</p>
+</step>
+
+<step id="lifecycle" title="The decision runs in a loop, not once">
+<p>The decision procedure is a loop, not a one-time gate. First, define success numerically: pass rate on the held-out set, latency target, cost per request. Second, run the prompted baseline and record it. Third, do error analysis and classify failures as knowledge gaps, behaviour gaps or cost problems. Fourth, apply the cheapest lever that matches the class of failure. Fifth, re-measure on the same questions so the comparison is paired, in the sense of <a href="lesson:m02/hypothesis-testing">Module 2</a>. Sixth, if the lever worked, ship it and monitor; the distribution of real requests drifts, and what drifted may change the answer, a problem covered in <a href="lesson:m17/monitoring-drift">Module 17</a>.</p>
+<p>Notice that the loop may visit fine-tuning more than once: a first run may reveal that the dataset was too small or unrepresentative. The loop also exits early most of the time, which is the point. Most tasks are fixed by the prompt, the retrieval, or a router, and never need a training run at all.</p>
+</step>
+
+<step id="visual" title="Read the decision in three pictures">
+<p>Diagram A is the decision tree in order of asking. The first question separates knowledge problems from behaviour problems, because they route to different levers: a missing fact goes to retrieval, a wrong format or style goes to prompting first and fine-tuning second, and a cost complaint routes to shortening, routing or a smaller model. Diagram B shows which layer each lever touches: instructions and retrieved documents both end at the input tokens, while only training data reaches the weights through gradients, which is the single structural difference the whole lesson rests on. Diagram C is the loop: the baseline feeds error analysis, error analysis chooses a lever, the change is compared back against the baseline on the same questions (the two-way arrow), and only a measured improvement ships. Each arrow carries the action that happens along it; each box is a state you could put a date and a number on.</p>
+<diagram title="The decision tree: ask in this order" caption="Knowledge failures route to retrieval, behaviour failures try the cheap lever first, cost failures route to prompt length, routing or model size. No branch reaches fine-tuning without a behaviour failure that prompting failed to fix on the measured set.">
+flowchart TD
+  P["A task fails the acceptance check"] --> Q1{"Is the needed fact missing from the model or the prompt?"}
+  Q1 -->|"yes: a knowledge problem"| RAG["Retrieval: put the fact in the context"]
+  Q1 -->|"no"| Q2{"Is the output style or format wrong?"}
+  Q2 -->|"yes: try the cheap lever first"| PR["Prompting: instructions and few-shot examples"]
+  PR -->|"still wrong after re-measuring"| FT["Fine-tuning: train the behaviour on examples"]
+  Q2 -->|"no: cost or latency is the complaint"| C["Shorten the prompt, route requests, or use a smaller model"]
+</diagram>
+<diagram title="Which layer each lever changes" caption="Prompting and retrieval both modify only the input tokens; only fine-tuning sends gradients into the weights. This is the structural fact behind the whole decision.">
+flowchart TD
+  U["Your request"] --> M["Pretrained model (weights frozen at serving time)"]
+  D["Retrieved documents (RAG)"] -->|"extra context tokens"| M
+  I["Instructions and examples (prompting)"] -->|"instruction tokens"| M
+  T["Your training data"] -->|"loss, gradients, optimiser steps"| W["Model weights (changed by fine-tuning only)"]
+  M --> W
+</diagram>
+<diagram title="The decision loop" caption="The two-way arrow is the paired comparison: every candidate lever is measured against the baseline on the same held-out questions before anything ships.">
+flowchart TD
+  B["Baseline: measure the prompted model"] --> E["Error analysis: sort failures by cause"]
+  E -->|"knowledge gap, behaviour gap or cost gap"| L["Choose the cheapest lever that matches the cause"]
+  L --> C["Apply one change and record it"]
+  C <-->|"compare on the same questions"| B
+  C --> S["Ship only if it beats the baseline, then monitor for drift"]
+</diagram>
+</step>
+
+<step id="analogy" title="Onboarding a new support agent">
+<p>Think of the model as a new support agent with strong general training. Prompting is what you type into the ticket each time: "answer in this format, here is an example of a good answer". It works instantly, and you would try it before anything else. RAG is the handbook you keep on their desk: they do not memorise the refund policy, they look it up, and when the policy changes you swap the page instead of re-training the person. Fine-tuning is the weeks of supervised practice that shape their habits: after it, they answer in the house style without being told each time.</p>
+<p>The analogy also marks what breaks. You would not put this quarter's price list into someone's habits through drills, because next quarter it would be wrong and habits are expensive to rebuild. You also would not drill someone for weeks to fix a formatting quirk a sticky note would fix. Habits are for stable, repeated patterns; lookups are for facts that change.</p>
+</step>
+
+<step id="numeric" title="Cost arithmetic on invented prices">
+<p>All prices in this step are invented and labelled so; nothing was priced or run anywhere. Suppose an API charges an invented $2 per million input tokens, and Meridian answers 1,000 tickets a day, 30 days a month.</p>
+<p>Prompted baseline: the prompt and ticket total 800 tokens per request. Daily tokens: 1,000 requests x 800 tokens = 800,000 tokens. Monthly: 800,000 x 30 = 24,000,000 tokens. Cost: 24,000,000 / 1,000,000 = 24 million-token units, x $2 = $48 per month.</p>
+<p>With retrieval, suppose the injected context adds 2,200 tokens: 3,000 tokens per request. Daily: 1,000 x 3,000 = 3,000,000 tokens. Monthly: 3,000,000 x 30 = 90,000,000 tokens. Cost: 90 x $2 = $180 per month. The knowledge costs $132 more per month than the baseline, invented numbers throughout.</p>
+<p>Fine-tuning, one invented training plan: a rented GPU at an invented $1.50 per hour for 6 hours = $9 one-off, plus a serving path whose cost depends on deployment. Now the deliberate variation: change traffic to 10 tickets a day. Baseline: 10 x 800 = 8,000 tokens daily, x 30 = 240,000 tokens monthly, x $2 / 1,000,000 = $0.48 per month. At that volume no lever justifies any project; the prompted baseline simply wins, and the arithmetic, not opinion, says so.</p>
+</step>
+
+<step id="python" title="Read a decision record, not code">
+<p>Nothing was run, installed or called for this lesson, and no program appears here. What a real team writes down instead of code is a short decision record, shown as plain text below, because the value of this step is the discipline of recording the choice and its evidence. The second block is the scenario template used in the exercise. Both are pseudo-configuration: they are not a real file format from any tool, and they contain no library syntax.</p>
+<p>Read the record the way you would read a pull-request description. The failure class line carries the diagnosis from the tree; the two scores carry the paired measurement; the rollback line names the artefact that makes the whole choice reversible. If any of those lines is missing, the record describes a hope rather than a decision, and the cheapest fix is to write the missing line before any further work happens.</p>
+<codeblock lang="text" title="Not run here: a decision record as plain text">decision-record: ticket-routing v1
+failure_class: behaviour (wrong label format), not knowledge
+baseline: prompted model, 61 of 100 held-out tickets correct
+lever_tried_first: stricter prompt with 2 worked examples
+result_after_remeasure: 63 of 100
+decision: prompt plateaued, examples exist, fine-tune on the same
+  held-out questions after building a 500-row training set
+rollback: serve the base model with the best prompt; keep the adapter
+  file separate so reverting is one config change</codeblock>
+<codeblock lang="text" title="Not run here: the scenario template used on paper">scenario: <name>
+observed_failure: <what the model actually did>
+knowledge_needed: <facts that were missing, or "none">
+baseline_score: <measured on the held-out set>
+cheapest_matching_lever: <prompt / retrieve / route / tune>
+evidence_that_the_cheap_lever_failed: <measurement or "not yet tried"></codeblock>
+</step>
+
+<step id="realworld" title="Where each lever earns its keep">
+<p>Fine-tuning earns its keep in the narrow cases the tree reserves for it: a stable, repetitive input-output pattern where you can collect hundreds of examples, where prompting has measurably plateaued, and where the result is checked against the baseline on the same questions. A frequent shape is a small model tuned for one task so that it beats a much larger prompted model on that task's narrow distribution, or a tuned model that cuts output tokens by emitting the target format first time. Those are claims to verify with your own evaluation, not promises; the sources read for this lesson make none of them.</p>
+<p>Patterns offered as design heuristics, not measurements: format problems are usually prompting problems, with structured outputs closing most of them; questions over private or fast-changing documents are retrieval problems. Fine-tuning is the exit only after both have been measured.</p>
+</step>
+
+<step id="enterprise" title="The costs of owning a custom model">
+<p>An organisation that fine-tunes takes on a new artefact with a lifecycle. The training data needs provenance and licence answers, and the base model's licence must permit tuned derivatives, the considerations of <a href="lesson:m09/open-vs-proprietary">Module 9</a>. The tuned model needs a version, an owner, a rollout and a rollback plan, the discipline of <a href="lesson:m17/cicd-for-ml">Module 17</a>, and re-evaluation whenever the base model or the task drifts.</p>
+<p>There is also a privacy consequence: training on user data concentrates that data into an artefact that must then be treated as sensitive. Before fine-tuning, an enterprise asks whether the same result is reachable with retrieval plus a prompt, both of which leave the knowledge in documents with ordinary retention rules. The honest answer to "should we fine-tune" is often "not this quarter", and the reason is the same: the measured failure had a cheaper matching lever.</p>
+<meridian title="Meridian: the supporting-stage question"><p>Meridian's curriculum stage is a small model tuned on ticket routing, compared with prompting and with the earlier classifier on the same held-out set. The correct order of work, and the order the later fine-tuning lessons follow, is: build the evaluation set and the prompted baseline first, then attempt the tune, then let the paired comparison decide. No code is written for this stage in the current study-guide phase; this lesson only fixes the decision procedure the stage will follow.</p></meridian>
+</step>
+
+<step id="mistakes" title="Five ways to choose the wrong lever">
+<p><strong>Fine-tuning to add facts.</strong> The design heuristic of this lesson: facts belong in retrievable documents; a tuned model is not a database and cannot be corrected between runs.</p>
+<p><strong>Tuning before measuring.</strong> Without a baseline score on a held-out set you cannot demonstrate improvement later, and you may spend a training run on a problem a prompt would have fixed.</p>
+<p><strong>Tuning on unrepresentative data.</strong> If the training rows are cleaner, shorter or older than real traffic, the tuned model gets better at the dataset and worse at the job.</p>
+<p><strong>Ignoring template parity.</strong> If training rows are rendered with one chat format and serving uses another, the tuned model sees unfamiliar inputs; format parity is a real failure mode and reappears in the next lesson.</p>
+<p><strong>Assuming "tuned" beats "prompted".</strong> The comparison is empirical, on the same questions, in the sense of <a href="lesson:m18/rag-agent-evaluation">Module 18</a>. A bigger prompted model often wins, and only the measurement knows.</p>
+<callout type="warn" title="Not run here"><p>Nothing in this lesson was run, installed or called on any machine, including the learner's Windows laptop. All prices, request counts and traffic figures are invented and labelled as such, and all arithmetic was done by hand. No claim here was measured on the 6 GB RTX 4050; any statement about what fits that card is arithmetic plus "not tested here".</p></callout>
+</step>
+
+<step id="proscons" title="The three levers side by side">
+<p>Prompting: cheapest to try, minutes to change, dies with the request; cannot fix missing knowledge and competes for context space with everything else. Retrieval: fixes missing and changing knowledge, moderate pipeline cost, depends on index quality as <a href="lesson:m11/rag-evaluation-failures">Module 11</a> showed; adds latency and cannot change stable output behaviour. Fine-tuning: persists behaviour and format without per-request instructions and can enable a smaller, cheaper model; needs a dataset, training infrastructure, evaluation, versioning and ongoing ownership, and it degrades the base behaviour you did not measure.</p>
+<p>The asymmetry to hold onto: the first two levers are reversible in seconds, because they live outside the weights. Fine-tuning is reversible only as a rollback discipline: keep the adapter separate, keep the base model servable, and keep the evaluation that licenses the switch. That asymmetry, not capability, is why the tree always tries the cheap lever first.</p>
+</step>
+
+<step id="alternatives" title="Four roads that avoid fine-tuning entirely">
+<p>Before leaving the decision tree at the fine-tuning exit, check four alternatives that often close the same gap. First, structured outputs: if the failure is malformed JSON or a schema violation, forcing the output shape, as taught in <a href="lesson:m10/structured-outputs">Module 10</a>, is usually enough. Second, routing: if only some requests are hard, send only those to the expensive model, the pattern of <a href="lesson:m16/routing-cost">Module 16</a>. Third, a classical classifier: if the task is really "put each ticket in one of six buckets", a gradient-boosted model from <a href="lesson:m05/evaluation-metrics">Module 5</a> on text features is deterministic, cheap and easy to monitor, and it may be what the tuned model would secretly be doing anyway.</p>
+<p>Fourth, few-shot prompting: it is the cheapest possible approximation of fine-tuning, because it moves examples from a training set into the context window. If few-shot prompting fixes the measured gap, no training run is justified; if it almost fixes it, that is the honest signal that a dataset worth tuning on exists.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What do prompting, RAG and fine-tuning each change?"><p>Prompting and RAG both change only the input tokens on each request; the weights stay frozen at serving time. Fine-tuning changes the weights themselves through continued training, so the change persists inside the loaded model.</p></qa>
+<qa level="fundamental" q="Why does the decision tree check for missing knowledge before anything else?"><p>Because knowledge problems and behaviour problems route to different levers. A missing fact is fixed by retrieval or a document update; fine-tuning is a poor fix, since the fact would be frozen into weights and uncorrectable without another training run. That routing is a design heuristic, not a measured law.</p></qa>
+<qa level="intermediate" q="Fine-tuning does not reliably add facts. Why, and where does that claim come from?"><p>The reasoning: weights encode a compressed behaviour, not a lookup table, so facts baked into weights cannot be edited between runs and may be recalled unreliably. The sources read for this lesson make no claim that fine-tuning injects knowledge: the PEFT documentation describes adapting models to downstream applications, and the QLoRA abstract frames fine-tuning as task adaptation. The statement is therefore labelled a design heuristic.</p></qa>
+<qa level="intermediate" q="Why must every lever be compared against the baseline on the same questions?"><p>Because unpaired comparisons let prompt difficulty hide real regressions. Measuring a candidate on new questions lets you confuse "easier set" with "better model". A paired comparison on identical held-out questions, in the sense of Module 2's hypothesis testing, is what turns an impression into evidence.</p></qa>
+<qa level="advanced" q="A team wants a tuned model to cut token cost on a high-volume format task. What must be measured before and after?"><p>Before: baseline correctness on a held-out set, plus cost per 1,000 requests from real token counts. After: the same set and the same cost arithmetic, plus a regression check on behaviours the model already handled. If correctness holds and cost falls, the tune is justified; otherwise the rollback is serving the base model with the best prompt.</p></qa>
+<qa level="advanced" q="When is fine-tuning the correct lever even though retrieval exists?"><p>When the failure is stable behaviour or format that prompting measurably failed to fix, the pattern repeats across hundreds of collectable examples, and the knowledge involved changes slowly. Retrieval still owns anything that changes fast; the two levers are often combined.</p></qa>
+</step>
+
+<step id="exercise" title="Paper exercise: six invented scenarios">
+<p>Work each scenario through the tree on paper; the worked answers follow. Scenario 1: the model cites a refund policy that changed last week. Knowledge problem: retrieval and a document update. Scenario 2: answers are correct but arrive as prose when the API needs JSON. Behaviour problem: structured-output prompting first. Scenario 3: 1,000 tickets a day each spend 900 tokens on few-shot examples, and cost is the complaint. Cost problem: shorten the prompt, route, or tune a smaller model, decided by arithmetic on the real volume. Scenario 4: the model must answer in Meridian's six fixed routing categories and misses 30% after prompt iteration. Behaviour problem where the cheap lever was tried and measured: fine-tuning is next, on a collected dataset.</p>
+<p>Worked answers, continued: Scenario 5: support answers must quote the current price list, which changes monthly. Knowledge problem that changes faster than any training run: retrieval; tuning would freeze a stale price list into weights. Scenario 6: the model is fine at 10 requests a day but the team proposes fine-tuning "to be modern". No measured failure: no lever; the baseline wins and the arithmetic of the numeric step, at 10 requests a day, shows the prompted baseline costs an invented $0.48 a month. In every scenario the answer names the measurement that would change it.</p>
+</step>
+
+<step id="senior" title="What a senior engineer adds to the decision">
+<p>A senior contribution to this decision is mostly governance and falsification. Insist that every fine-tuning proposal carries: a baseline score, a failure classification, evidence the cheap lever was tried, a dataset plan with provenance, and a rollback. Reject proposals whose evidence is an anecdote, and be specific that the rejection is about evidence, not about fine-tuning. Write the decision record from the earlier step and store it beside the model; in six months the question "why is this model tuned" has no other answer.</p>
+<p>Also track the decision's half-life: routing thresholds, retrieval corpora and task distributions drift, so schedule re-running the baseline and the paired comparison, and treat an unexplained score change as an incident in the sense of <a href="lesson:m17/monitoring-drift">Module 17</a>. Finally, keep the exit open: the moment a cheaper lever measures equal, the expensive artefact is a liability. The strongest senior position is not "never fine-tune" but "fine-tune only on evidence, and re-earn the decision every quarter".</p><callout type="key" title="The load-bearing idea"><p>Prompting and retrieval change what the model is given; fine-tuning changes what the model is. Diagnose the failure as knowledge, behaviour or cost, try the cheapest lever that matches, and let a paired measurement on the same held-out questions license every move. Fine-tuning is for stable behaviour that prompting measurably failed to fix, never the first tool out of the box.</p></callout>
+</step>

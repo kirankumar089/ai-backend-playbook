@@ -1,0 +1,14 @@
+stored question: 'how do i reset my password'
+query                            similarity at threshold 0.85 / at 0.90
+how can i reset my password      1.000      HIT -> cached password answer    HIT   (paraphrase of the stored question)
+how do i reset my router         0.862      HIT -> cached password answer    miss   (different question, similar words)
+how do i change my username      0.315      miss -> model called             miss   (different question, different words)
+
+'how can i reset my password': served from cache: 'Use the forgot-password link to reset your password.'
+'how do i reset my router': served from cache: 'Use the forgot-password link to reset your password.'
+'how do i change my username': model called, reply: 'Usernames are changed in account settings.'
+
+at threshold 0.85 the ROUTER question was served the PASSWORD answer: a wrong answer,
+delivered faster and cheaper than a correct one. The trade-off IS the threshold, and
+this stand-in embedder (bag of word vectors, order ignored) only shows the MECHANISM;
+real thresholds are chosen by validating against your own traffic, not by copying a number.

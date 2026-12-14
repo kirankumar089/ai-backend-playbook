@@ -1,0 +1,21 @@
+== the two formats, told apart by the separator ==
+rows with '-' (ISO style): 1915 | rows with '/' (day-first): 165
+an ISO row:     2026-03-03 17:33:00
+a day-first row: 09/03/2026 14:59
+
+== correct parse: decide by separator (what the finished pipeline does) ==
+parsed rows: 2080 of 2080 | runs from 2026-01-05 08:14:00 to 2026-05-04 17:58:00
+
+== the trap: parse every '/' row as month-first and measure the damage ==
+rows with day > 12 (cannot be a month) -> parse ERROR: 99 rows became NaT
+rows that parsed but silently became a DIFFERENT date: 65
+rows where day == month so the swap happens to give the same date: 1
+
+== one row, by hand ==
+text        09/03/2026 14:59  means  9 March 2026 (day-first, how the file was written)
+read as %m/%d       09/03  =  3 September 2026  <- six months wrong, no error anywhere
+
+== .dt: once parsed, dates are columns of numbers ==
+ok.dt.month.value_counts().sort_index().to_dict(): {1: 498, 2: 469, 3: 527, 4: 518, 5: 68}
+ok.dt.day_name().value_counts().to_dict(): {'Monday': 429, 'Friday': 401, 'Thursday': 369, 'Tuesday': 354, 'Wednesday': 343, 'Saturday': 92, 'Sunday': 92}
+min-to-max span: 119 days

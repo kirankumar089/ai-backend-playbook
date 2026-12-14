@@ -1,0 +1,10 @@
+# Phase 2 (first LLM application, studied offline). Install into the same activated virtual environment as phase 1:
+#     python -m pip install -r requirements/phase2.txt
+# Nothing here needs an API key or a GPU. The real anthropic and openai client libraries are installed so that you run the REAL client
+# code against the local stand-in server in examples/offline_llm/ (the lessons explain exactly what that does and does not show).
+-r phase1.txt
+pydantic==2.14.4
+tokenizers==0.23.3
+safetensors==0.8.0
+anthropic==2.20.0
+openai==3.68.0

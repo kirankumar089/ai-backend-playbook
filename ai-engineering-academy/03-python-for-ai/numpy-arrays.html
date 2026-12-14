@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NumPy I: arrays, shapes and vectorisation · AI Engineering Academy</title>
+<meta name="description" content="NumPy arrays make repeated numeric work compact and explicit: one shape tells you how values are arranged, and one expression can operate on them together. Start with the storage and arithmetic, then connect them to the response-time data in Meridian.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 3 · Python</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m03/python-core-review"><a href="python-core-review.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Python fundamentals you must be fluent in<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/oop-dataclasses-typehints"><a href="oop-dataclasses-typehints.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>Classes, dataclasses and type hints for AI codebases<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/iterators-generators-comprehensions"><a href="iterators-generators-comprehensions.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Iterators, generators and comprehensions<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/decorators-exceptions-files-json"><a href="decorators-exceptions-files-json.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Decorators, exceptions, file handling and JSON<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/packaging-project-layout"><a href="packaging-project-layout.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Dependencies, packaging and project layout<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/async-and-apis"><a href="async-and-apis.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Async programming and calling HTTP APIs<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item current" data-lesson="m03/numpy-arrays"><a href="numpy-arrays.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>NumPy I: arrays, shapes and vectorisation<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/numpy-broadcasting"><a href="numpy-broadcasting.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>NumPy II: broadcasting, indexing and linear-algebra operations<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/pandas-basics"><a href="pandas-basics.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Pandas I: Series, DataFrames and selection<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/pandas-cleaning"><a href="pandas-cleaning.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Pandas II: grouping, merging and cleaning<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/matplotlib-seaborn"><a href="matplotlib-seaborn.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">11</span><span>Matplotlib and Seaborn: seeing your data<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/scipy-sklearn-map"><a href="scipy-sklearn-map.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">12</span><span>SciPy and scikit-learn: what each library is for<span class="nav-meta">2 h · backfill</span></span></a></li><li class="nav-item" data-lesson="m03/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 1</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item current"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 3</a></span><span>Lesson 7 of 12</span></p><h1>NumPy I: arrays, shapes and vectorisation</h1><p class="lede">NumPy arrays make repeated numeric work compact and explicit: one shape tells you how values are arranged, and one expression can operate on them together. Start with the storage and arithmetic, then connect them to the response-time data in Meridian.</p><div class="meta-row"><span class="pill accent">2.5 h study + practice</span><span class="pill">Module 3 · Python</span><span class="pill green">Phase 1</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Explain what a NumPy array stores and read its dtype, shape, strides and byte count.</li>
+<li>Create, reshape and flatten arrays, checking when a result shares memory.</li>
+<li>Use array expressions, universal functions, reductions, masks and missing-value operations.</li>
+<li>Compare a loop with a NumPy expression without treating one machine's timing as a universal benchmark.</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> Use the course Python 3.13 environment with NumPy 2.5.5. Know Python lists, loops and functions; no artificial intelligence or advanced mathematics is needed. Run commands from <code>examples/m03</code>. With the course virtual environment activated, use <code>python</code>; outside a virtual environment on Windows use <code>py</code>.</p></header>
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">A list of numbers is not yet a numeric workspace</h2>
+<p>Suppose a service records response times for many support tickets. A Python list can hold these values, but arithmetic such as adding ten minutes to every value needs a loop. NumPy's central object, an <strong>array</strong> (also called an <code>ndarray</code>), stores values as a regular rectangular sequence and lets one operation apply to the whole sequence.</p>
+<p>An array has a <strong>shape</strong> (the number of entries along each direction), a <strong>dtype</strong> (the kind of value each entry uses), and a fixed number of dimensions. A shape like <code>(2, 3)</code> means two rows and three columns, or six values arranged as a grid. This is enough to read the grids used later in AI; the formal mathematics is taught in <a href="../02-mathematics/scalars-vectors-matrices.html">Scalars, vectors, matrices and tensors</a>.</p>
+<p>In Java terms, an array is more like a primitive numeric buffer than a <code>List&lt;Double&gt;</code> of references: the values share a numeric type. Python lists remain useful for mixed values and growing collections; arrays are useful when the data is numeric and regular.</p>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">The array exists to make numeric work regular</h2>
+<p>A Python list is flexible: each slot points to a Python object, and its entries can have different types. That flexibility is helpful for application data, but every arithmetic loop has to visit the entries and ask Python to do the operation. A NumPy array commits to a numeric representation and can apply a compiled operation to the sequence.</p>
+<p>This does not mean the array always uses less total memory than a short list. A list owns its pointer slots and references separate objects; <code>sys.getsizeof</code> reports only the list container, not all referenced objects. An array's <code>nbytes</code> reports the element buffer, while <code>sys.getsizeof</code> also includes array-object overhead. Compare like with like and do not turn one small example into a general memory ratio.</p>
+<div class="callout note"><p class="callout-title">Storage evidence, not a universal benchmark</p><p>The following run measures one short Python list and one NumPy array on the author's machine. It shows the array's contiguous numeric buffer, not a fair total-memory comparison for every possible input.</p></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>NumPy version: 2.5.5
+list values: [1, 2, 3, 4]
+array: [1, 2, 3, 4] dtype: int64 itemsize: 8 nbytes: 32
+list getsizeof: 88 array getsizeof: 144
+array C-contiguous: True strides: (8,)
+shape: (4,) ndim: 1 size: 4
+int8 addition: [-126, -126]
+float32 values: [1.0, 1.000100016593933]
+converted float16: [1.0, 1.0]
+float16 max: 65504.0 epsilon: 0.0009765625
+float32 max: 3.4028234663852886e+38 epsilon: 1.1920928955078125e-07
+bool dtype: bool string dtype: &lt;U4
+zeros: [[0, 0, 0], [0, 0, 0]]
+ones: [1.0, 1.0, 1.0]
+arange: [0, 2, 4]
+linspace: [0.0, 0.25, 0.5, 0.75, 1.0]
+seeded random: [9, 6, 6, 8]
+reshaped: [[0, 1, 2], [3, 4, 5]] shape: (2, 3) strides: (24, 8)
+ravel shares memory: True base exists: True
+transposed ravel shares memory: False base exists: False
+sum all: 21.0 mean: 3.5 std: 1.707825127659933
+min: 1.0 argmax flat: 5
+sum axis 0: [5.0, 7.0, 9.0] sum axis 1: [6.0, 15.0]
+mask: [False, True, False, True] selected: [5.0, 5.0]
+where: ['review', 'keep', 'review', 'keep']
+0.1 + 0.2: 0.30000000000000004 isclose to 0.3: True
+nan propagates through mean: True
+nan count: 1 nanmean: 0.15000000000000002
+Meridian clean-ticket rows: 2000
+missing first-response values: 106
+ordinary mean is NaN: True
+available-response mean minutes: 180.312
+available-response std minutes: 143.462
+available-response minimum minutes: 2.1
+available-response maximum minutes: 1160.7
+response values at least 60 minutes: 1522</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, numpy 2.5.5, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">AI code passes numbers around in arrays</h2>
+<p>Before a model can use ticket measurements or image pixels, an engineer must load the values into a consistent numeric layout. An array gives the code a practical contract: the dtype says which kind of values are present, while the shape says how they are grouped. Shape mistakes are among the most visible early errors in machine-learning code.</p>
+<p>In this course, arrays are the small, concrete bridge from ordinary Python into AI: NumPy can summarize data, and later systems accept arrays or similarly shaped numeric blocks. You do not need to know why those later systems use grids yet. In <a href="../02-mathematics/dot-product-matmul.html">dot product and matrix multiplication</a>, the multiply-and-add operations used throughout AI are explained properly.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">One dtype, a shape and steps through memory</h2>
+<p>For a one-dimensional <code>int64</code> array in the captured run, each element takes eight bytes, and four entries occupy a 32-byte element buffer. The array reports C-contiguous storage and a stride of eight bytes: advancing one element advances eight bytes in memory. For a two-dimensional array, a stride is the number of bytes needed to move one step along a given dimension; it need not be a guess about layout.</p>
+<p>Unlike a list, one ordinary numeric array has one dtype. Integer addition can wrap within a small integer dtype, as the <code>int8</code> example demonstrates. Floating point stores approximations: converting the nearby <code>float32</code> value to <code>float16</code> loses its small difference from 1.0. Choose precision based on the job, not just the shortest dtype name.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 900 310" role="img" aria-label="At left, a Python list pointer box with three slots points by arrows labelled reference to separate integer objects. At right, an ndarray object with dtype int64 and shape 3 points by an arrow labelled element buffer to three adjacent numeric cells." fill="currentColor" font-size="14" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="arrN1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text x="40" y="34" font-weight="700">Python list: object references</text>
+<rect x="40" y="60" width="235" height="65" rx="8" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/>
+<text x="157" y="84" text-anchor="middle">List container</text><text x="157" y="106" text-anchor="middle" font-size="12">three reference slots</text>
+<rect x="420" y="55" width="115" height="48" rx="7" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/><text x="477" y="84" text-anchor="middle">Integer 1</text>
+<rect x="420" y="128" width="115" height="48" rx="7" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/><text x="477" y="157" text-anchor="middle">Integer 2</text>
+<rect x="420" y="201" width="115" height="48" rx="7" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/><text x="477" y="230" text-anchor="middle">Integer 3</text>
+<line x1="275" y1="78" x2="418" y2="78" stroke="currentColor" marker-end="url(#arrN1)"/><text x="344" y="68" text-anchor="middle" font-size="12">reference</text>
+<line x1="275" y1="91" x2="418" y2="151" stroke="currentColor" marker-end="url(#arrN1)"/><text x="372" y="128" text-anchor="middle" font-size="12">reference</text>
+<line x1="275" y1="108" x2="418" y2="224" stroke="currentColor" marker-end="url(#arrN1)"/><text x="300" y="206" text-anchor="middle" font-size="12">reference</text>
+<line x1="585" y1="42" x2="585" y2="270" stroke="currentColor" stroke-opacity=".25"/>
+<text x="620" y="34" font-weight="700">NumPy array: typed contiguous values</text>
+<rect x="610" y="60" width="245" height="65" rx="8" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/><text x="732" y="84" text-anchor="middle">ndarray descriptor</text><text x="732" y="106" text-anchor="middle" font-size="12">dtype int64, shape (3,)</text>
+<line x1="732" y1="125" x2="732" y2="170" stroke="currentColor" marker-end="url(#arrN1)"/><text x="775" y="151" font-size="12">element buffer</text>
+<rect x="620" y="181" width="210" height="60" rx="7" fill="none" stroke="var(--accent)" stroke-width="2"/><line x1="690" y1="181" x2="690" y2="241" stroke="currentColor" stroke-opacity=".5"/><line x1="760" y1="181" x2="760" y2="241" stroke="currentColor" stroke-opacity=".5"/><text x="655" y="217" text-anchor="middle">4</text><text x="725" y="217" text-anchor="middle">8</text><text x="795" y="217" text-anchor="middle">12</text><text x="725" y="266" text-anchor="middle" font-size="12">adjacent slots, one dtype</text>
+</svg></div><figcaption><strong>List references and an array's numeric buffer.</strong> The list owns pointer slots that lead to separate Python integer objects. The array object describes one dtype and shape and points to a contiguous element buffer. Arrows name what each connection represents; the picture is conceptual rather than an exact address map.</figcaption></figure>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">From values to a measured result</h2>
+<p>Using an array in a data task has a repeatable sequence. First choose numeric columns and decide what missing values mean. Then make an array with an intentional dtype, inspect its shape, perform operations, and check the result against a small hand-computable case. Only after those checks should a measurement feed a decision.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  CSV[&quot;Ticket CSV&lt;br/&gt;text fields&quot;] --&gt;|&quot;select response column&quot;| PARSE[&quot;Parse numbers&lt;br/&gt;blank becomes NaN&quot;]
+  PARSE --&gt;|&quot;construct float array&quot;| ARR[&quot;ndarray&lt;br/&gt;shape (rows,)&quot;]
+  ARR --&gt;|&quot;mask or nan-aware reduction&quot;| STAT[&quot;summary values&quot;]
+  STAT --&gt;|&quot;check units and interpretation&quot;| DECIDE[&quot;engineering decision&quot;]" role="img" aria-label="A small numeric-array workflow"></div><noscript><pre>flowchart TB
+  CSV["Ticket CSV&lt;br/&gt;text fields"] --&gt;|"select response column"| PARSE["Parse numbers&lt;br/&gt;blank becomes NaN"]
+  PARSE --&gt;|"construct float array"| ARR["ndarray&lt;br/&gt;shape (rows,)"]
+  ARR --&gt;|"mask or nan-aware reduction"| STAT["summary values"]
+  STAT --&gt;|"check units and interpretation"| DECIDE["engineering decision"]</pre></noscript></div><figcaption><strong>A small numeric-array workflow.</strong> Each arrow names the transformation; inspect the shape and missing-value policy before computing a summary.</figcaption></figure>
+<p>The arrows are not automatic guarantees. Parsing can fail, missingness can be meaningful, and a summary can hide a long tail. Arrays make numeric operations convenient; they do not make input quality decisions for you.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">The array's shape is a map of its entries</h2>
+<p>Read a shape from left to right. In <code>(2, 3)</code>, the first dimension selects one of two rows and the second selects one of three values within that row. The <code>axis</code> argument names the dimension an operation works along or removes. Summing axis 0 combines rows and leaves one total per column; summing axis 1 combines columns and leaves one total per row.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 850 300" role="img" aria-label="A two-row, three-column grid with entries 1 2 3 and 4 5 6. Vertical arrows labelled reduce axis 0 lead to column totals 5 7 9. Horizontal arrows labelled reduce axis 1 lead to row totals 6 and 15." fill="currentColor" font-size="14" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:850px">
+<defs><marker id="arrN2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text x="50" y="28" font-weight="700">Array, shape (2, 3)</text>
+<rect x="50" y="58" width="270" height="118" rx="6" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="140" y1="58" x2="140" y2="176" stroke="currentColor" stroke-opacity=".5"/><line x1="230" y1="58" x2="230" y2="176" stroke="currentColor" stroke-opacity=".5"/><line x1="50" y1="117" x2="320" y2="117" stroke="currentColor" stroke-opacity=".5"/>
+<text x="95" y="94" text-anchor="middle">1</text><text x="185" y="94" text-anchor="middle">2</text><text x="275" y="94" text-anchor="middle">3</text><text x="95" y="153" text-anchor="middle">4</text><text x="185" y="153" text-anchor="middle">5</text><text x="275" y="153" text-anchor="middle">6</text>
+<text x="185" y="50" text-anchor="middle" font-size="12">axis 1 runs across the columns</text><text x="28" y="122" text-anchor="middle" font-size="12" transform="rotate(-90 28 122)">axis 0 runs down the rows</text>
+<line x1="95" y1="178" x2="95" y2="230" stroke="currentColor" marker-end="url(#arrN2)"/><line x1="185" y1="178" x2="185" y2="230" stroke="currentColor" marker-end="url(#arrN2)"/><line x1="275" y1="178" x2="275" y2="230" stroke="currentColor" marker-end="url(#arrN2)"/><text x="185" y="258" text-anchor="middle" font-size="12">sum over axis 0 (down each column) gives [5, 7, 9]</text>
+<line x1="325" y1="87" x2="400" y2="87" stroke="currentColor" marker-end="url(#arrN2)"/><line x1="325" y1="147" x2="400" y2="147" stroke="currentColor" marker-end="url(#arrN2)"/><text x="415" y="94">6</text><text x="415" y="154">15</text><text x="470" y="124" font-size="12">sum over axis 1 (across each row)</text><text x="470" y="142" font-size="12">gives [6, 15]</text>
+</svg></div><figcaption><strong>A 2 by 3 array and what each axis sum keeps.</strong> The labelled axis-0 arrows combine values vertically and leave three column totals. The labelled axis-1 arrows combine values horizontally and leave two row totals. These are the captured sums for the example grid.</figcaption></figure>
+<p>Look at the printed reductions before trusting your intuition: axis 0 gives <code>[5.0, 7.0, 9.0]</code>; axis 1 gives <code>[6.0, 15.0]</code>. If you keep mixing these up, label your dimensions with words such as rows and features while learning.</p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">A spreadsheet with a strict column contract</h2>
+<p>Think of an array as a spreadsheet column that has to obey one contract. Every cell has the same type, and shape tells you how many cells lie in each direction. Adding a number to the column applies the same instruction to all its cells, rather than asking you to write a row-by-row formula.</p>
+<p>The analogy ends where the storage matters: an array can be a view onto another array's buffer, and a slice may therefore change when its source changes. A spreadsheet normally hides that sharing. Check <code>np.shares_memory</code> when copy-versus-view behaviour matters.</p>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Work one reduction and one array size by hand</h2>
+<p>Take the grid <code>[[1, 2, 3], [4, 5, 6]]</code>. Its total is <code>1+2+3+4+5+6 = 21</code>. The mean is <code>21 / 6 = 3.5</code>. For axis 0, add down columns: <code>1+4=5</code>, <code>2+5=7</code>, <code>3+6=9</code>. For axis 1, add across rows: <code>1+2+3=6</code> and <code>4+5+6=15</code>.</p>
+<p>For the four-element <code>int64</code> example, <code>4 elements * 8 bytes per element = 32 bytes</code> of array element storage. This arithmetic says nothing by itself about process memory: the array object has overhead, and the list's integer objects are not included by the list container's reported size.</p>
+<p>Floating point also has finite precision. The exact binary representation of decimal tenths is not generally available, so the captured run gets <code>0.1 + 0.2 = 0.30000000000000004</code>. Compare approximate results with <code>np.isclose</code> when the tolerance is appropriate. The setup lesson's fp16/fp32 measurements give another concrete reminder that a dtype's range and precision are finite; see <a href="../00-setup/memory-arithmetic.html">memory and arithmetic</a>.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Create, inspect and operate on arrays</h2>
+<p>Use an explicit dtype when it communicates intent. <code>zeros</code> and <code>ones</code> make filled arrays; <code>arange</code> steps through values; <code>linspace</code> makes a requested count including endpoints. For repeatable random data, use a local generator from <code>np.random.default_rng(seed)</code>, not shared global random state.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">Construct and inspect</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>import numpy as np
+
+values = np.array([1, 2, 3, 4], dtype=np.float64)
+grid = np.arange(6).reshape(2, 3)
+print(values.shape, values.ndim, values.size, values.dtype)
+print(grid.sum(axis=0))</code></pre></div>
+<p><code>reshape</code> changes the shape without changing the element count. <code>ravel</code> returns a flattened result that may share memory when the layout permits; it may need a copy otherwise. The captured run proves both cases with <code>np.shares_memory</code>, rather than guessing from the method name. A <code>.base</code> reference can give a clue about ownership, but the direct memory-sharing check answers the question of interest.</p>
+<p>Array operators and universal functions apply elementwise. <code>a + b</code>, <code>np.sqrt(a)</code>, and <code>np.isnan(a)</code> create results by applying an operation across entries. A reduction such as <code>sum</code>, <code>mean</code>, <code>std</code>, <code>min</code> or <code>argmax</code> summarizes values, optionally along an axis. A Boolean mask selects entries; <code>np.where(condition, yes, no)</code> selects between values element by element.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">A mask and a missing-aware mean</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>import numpy as np
+
+responses = np.array([12.0, np.nan, 30.0])
+slow = responses[responses &gt;= 20]
+print(slow)
+print(np.nanmean(responses))</code></pre></div>
+<p>Ordinary arithmetic with <code>NaN</code> (a marker for a missing or invalid numeric value) often propagates it. <code>np.isnan</code> finds those entries; <code>np.nanmean</code> ignores them for this mean. Ignoring missing values is a policy, not a universal truth: record what was missing and why.</p>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">The loop is clear; the array expression is compact</h2>
+<p>Vectorisation means expressing work over a collection as array operations instead of writing an explicit Python loop over each item. NumPy can execute the elementwise work in compiled code. This can reduce Python-level overhead, but it is not a promise that every tiny operation runs faster: allocation, data size and the amount of work all matter.</p>
+<p>The timing figure uses the same seeded values for a Python loop and an array expression at several sizes. The measured times are machine-specific, the plotted axes are logarithmic, and the array path includes creation of an intermediate expression. The capture prints its seconds; do not carry the values to a different laptop as a speed promise.</p>
+<figure class="diagram"><div class="diagram-body"><img src="../assets/img/m03/numpy_loop_vector_time.png" alt="Log-log line chart comparing measured seconds per call for a Python loop and a NumPy expression over several input sizes; points use different markers and line styles." loading="lazy"></div><figcaption><strong>Loop and vectorised expression timing.</strong> Measured by the script on the author's machine; the NumPy expression includes allocation. Treat the curve as a local observation, not a Windows laptop benchmark.</figcaption></figure>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>timing machine: author environment; each point is mean seconds per call
+n=10: loop=0.00000062 s; array=0.00000064 s
+n=100: loop=0.00000448 s; array=0.00000066 s
+n=1000: loop=0.00004254 s; array=0.00000096 s
+n=10000: loop=0.00043114 s; array=0.00000360 s
+n=100000: loop=0.00463306 s; array=0.00004247 s
+figure: assets/img/m03/numpy_loop_vector_time.png</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, matplotlib 3.11.2, numpy 2.5.5, seaborn 0.13.2, macOS (Apple silicon). The timings are specific to that machine; yours will differ, and the pattern is what matters.</div></div>
+<p>The built-in reductions and elementwise operations are often called universal functions (ufuncs), where available: compiled operations that accept arrays and produce array results. They are convenient for numeric workloads, not a reason to convert arbitrary mixed application objects into arrays.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: response-time statistics without hiding missingness</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stage 1: measure response times honestly</header><p>Meridian's cleaned synthetic ticket file stores first-response minutes as text in a comma-separated values (CSV) file. The example uses Python's built-in CSV reader to avoid teaching Pandas before its module, then converts present entries to a float array and blanks to <code>NaN</code>. It reports the missing count and uses NaN-aware statistics; the ordinary mean becomes NaN because missing values propagate. This is a demonstration on the supplied synthetic project data, not a service-performance claim.</p></div>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">numpy_arrays_demo.py: main</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def main():
+    print("NumPy version:", np.__version__)
+    values = [1, 2, 3, 4]
+    a = np.array(values, dtype=np.int64)
+    print("list values:", values)
+    print("array:", a.tolist(), "dtype:", a.dtype, "itemsize:", a.itemsize, "nbytes:", a.nbytes)
+    print("list getsizeof:", sys.getsizeof(values), "array getsizeof:", sys.getsizeof(a))
+    print("array C-contiguous:", bool(a.flags.c_contiguous), "strides:", a.strides)
+    print("shape:", a.shape, "ndim:", a.ndim, "size:", a.size)
+
+    small = np.array([120, 120], dtype=np.int8)
+    print("int8 addition:", (small + np.array([10, 10], dtype=np.int8)).tolist())
+    precise = np.array([1.0, 1.0001], dtype=np.float32)
+    half = precise.astype(np.float16)
+    print("float32 values:", [float(x) for x in precise])
+    print("converted float16:", [float(x) for x in half])
+    print("float16 max:", float(np.finfo(np.float16).max), "epsilon:", float(np.finfo(np.float16).eps))
+    print("float32 max:", float(np.finfo(np.float32).max), "epsilon:", float(np.finfo(np.float32).eps))
+    print("bool dtype:", np.array([True, False]).dtype, "string dtype:", np.array(["low", "high"]).dtype)
+
+    print("zeros:", np.zeros((2, 3), dtype=np.int64).tolist())
+    print("ones:", np.ones(3, dtype=np.float32).tolist())
+    print("arange:", np.arange(0, 6, 2).tolist())
+    print("linspace:", np.linspace(0.0, 1.0, 5).tolist())
+    print("seeded random:", np.random.default_rng(7).integers(0, 10, size=4).tolist())
+
+    grid = np.arange(6).reshape(2, 3)
+    flat = grid.ravel()
+    print("reshaped:", grid.tolist(), "shape:", grid.shape, "strides:", grid.strides)
+    print("ravel shares memory:", bool(np.shares_memory(grid, flat)), "base exists:", flat.base is not None)
+    copied = np.arange(6).reshape(2, 3).T.ravel()
+    transposed = np.arange(6).reshape(2, 3).T
+    print("transposed ravel shares memory:", bool(np.shares_memory(transposed, copied)), "base exists:", copied.base is not None)
+
+    matrix = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+    print("sum all:", float(matrix.sum()), "mean:", float(matrix.mean()), "std:", float(matrix.std()))
+    print("min:", float(matrix.min()), "argmax flat:", int(matrix.argmax()))
+    print("sum axis 0:", matrix.sum(axis=0).tolist(), "sum axis 1:", matrix.sum(axis=1).tolist())
+    scores = np.array([2.0, 5.0, 1.0, 5.0])
+    mask = scores &gt;= 3
+    print("mask:", mask.tolist(), "selected:", scores[mask].tolist())
+    print("where:", np.where(mask, "keep", "review").tolist())
+
+    floats = np.array([0.1, 0.2, np.nan])
+    print("0.1 + 0.2:", repr(float(0.1 + 0.2)), "isclose to 0.3:", bool(np.isclose(0.1 + 0.2, 0.3)))
+    print("nan propagates through mean:", bool(np.isnan(floats.mean())))
+    print("nan count:", int(np.isnan(floats).sum()), "nanmean:", float(np.nanmean(floats)))
+
+    path = ROOT / "datasets" / "tickets_clean.csv"
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    response = np.array([
+        float(row["first_response_min"]) if row["first_response_min"] else np.nan
+        for row in rows
+    ], dtype=np.float64)
+    missing = np.isnan(response)
+    print("Meridian clean-ticket rows:", len(rows))
+    print("missing first-response values:", int(missing.sum()))
+    print("ordinary mean is NaN:", bool(np.isnan(response.mean())))
+    print("available-response mean minutes:", round(float(np.nanmean(response)), 3))
+    print("available-response std minutes:", round(float(np.nanstd(response)), 3))
+    print("available-response minimum minutes:", round(float(np.nanmin(response)), 3))
+    print("available-response maximum minutes:", round(float(np.nanmax(response)), 3))
+    print("response values at least 60 minutes:", int((response[~missing] &gt;= 60).sum()))</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>NumPy version: 2.5.5
+list values: [1, 2, 3, 4]
+array: [1, 2, 3, 4] dtype: int64 itemsize: 8 nbytes: 32
+list getsizeof: 88 array getsizeof: 144
+array C-contiguous: True strides: (8,)
+shape: (4,) ndim: 1 size: 4
+int8 addition: [-126, -126]
+float32 values: [1.0, 1.000100016593933]
+converted float16: [1.0, 1.0]
+float16 max: 65504.0 epsilon: 0.0009765625
+float32 max: 3.4028234663852886e+38 epsilon: 1.1920928955078125e-07
+bool dtype: bool string dtype: &lt;U4
+zeros: [[0, 0, 0], [0, 0, 0]]
+ones: [1.0, 1.0, 1.0]
+arange: [0, 2, 4]
+linspace: [0.0, 0.25, 0.5, 0.75, 1.0]
+seeded random: [9, 6, 6, 8]
+reshaped: [[0, 1, 2], [3, 4, 5]] shape: (2, 3) strides: (24, 8)
+ravel shares memory: True base exists: True
+transposed ravel shares memory: False base exists: False
+sum all: 21.0 mean: 3.5 std: 1.707825127659933
+min: 1.0 argmax flat: 5
+sum axis 0: [5.0, 7.0, 9.0] sum axis 1: [6.0, 15.0]
+mask: [False, True, False, True] selected: [5.0, 5.0]
+where: ['review', 'keep', 'review', 'keep']
+0.1 + 0.2: 0.30000000000000004 isclose to 0.3: True
+nan propagates through mean: True
+nan count: 1 nanmean: 0.15000000000000002
+Meridian clean-ticket rows: 2000
+missing first-response values: 106
+ordinary mean is NaN: True
+available-response mean minutes: 180.312
+available-response std minutes: 143.462
+available-response minimum minutes: 2.1
+available-response maximum minutes: 1160.7
+response values at least 60 minutes: 1522</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, numpy 2.5.5, macOS (Apple silicon).</div></div>
+<p>Read the captured output as a connected argument: the ordinary mean is not usable as a summary in the presence of NaN, but <code>nanmean</code> gives a mean over present values. That does not mean missing responses are random or irrelevant. The statistic excludes them; use the missing count and the ticket lifecycle to explain the limitation.</p>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Common array mistakes are often shape or policy mistakes</h2>
+<ul>
+<li><strong>Assuming a list and an array have comparable memory numbers.</strong> <code>sys.getsizeof(list)</code> omits the referenced objects. <code>array.nbytes</code> is the element buffer, not process memory.</li>
+<li><strong>Assuming integer arithmetic cannot overflow.</strong> Small integer dtypes have bounded ranges; inspect dtype and choose a suitable representation.</li>
+<li><strong>Assuming reshape or flatten always copies.</strong> Inspect memory sharing if mutation or memory use matters.</li>
+<li><strong>Summing the wrong axis.</strong> State which dimension should disappear and check the output shape before interpreting the totals.</li>
+<li><strong>Letting NaN disappear silently.</strong> A missing value is not zero. Count it and choose an explicit statistic or filter.</li>
+<li><strong>Comparing floating-point values with exact equality.</strong> Use a tolerance-based comparison when approximate numeric answers are expected.</li>
+</ul>
+<div class="callout warn"><p class="callout-title">Casting can discard information</p><p><code>astype</code> converts values to a requested dtype. It can round or overflow, so retain the source if you need to compare the converted values or choose a lower-precision representation deliberately.</p></div>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">A fast numeric tool has a contract to maintain</h2>
+<div class="cols-2"><div class="card"><h4>Advantages</h4><ul><li>One array expression describes work over many numeric values.</li><li>Shape and dtype make important input assumptions visible.</li><li>Reductions and masks make common summaries and filters concise.</li><li>Array operations connect naturally to later numeric AI tools.</li></ul></div><div class="card"><h4>Costs and limitations</h4><ul><li>Arrays require a regular dtype and shape; mixed records need another representation.</li><li>Array buffers consume memory, and intermediate expressions may allocate additional buffers.</li><li>Conversions can copy data or lose precision; views can share mutations.</li><li>Missing-value meaning and units remain the engineer's responsibility.</li></ul></div></div>
+<p>For a handful of values, a Python list and loop may be easier to read and need no extra library. NumPy becomes valuable when the numeric data is regular or operations apply repeatedly over it.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Choose a representation for the work</h2>
+<p>Use a Python list when entries are heterogeneous, the collection changes shape often, or the task is ordinary application control flow. Use a NumPy array when numeric entries share a dtype and regular layout and you want array operations or reductions. A Pandas table is more useful when columns have names and mixed types; it is taught later, not used as a shortcut here.</p>
+<p>The follow-on <a href="numpy-broadcasting.html">NumPy II</a> covers how differently shaped arrays can combine, and the later mathematics lessons explain the meaning of vector and matrix products. If the data fits comfortably in plain Python and the loop is clearer, there is no prize for introducing NumPy.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does an array's shape tell you?</summary><div class="answer"><p>It gives the size along each dimension. A shape of <code>(2, 3)</code> has two rows and three columns, so it contains six entries. Shape tells you arrangement, not the meaning or units of those entries.</p></div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why does a NumPy array have one dtype?</summary><div class="answer"><p>The array is a regular numeric buffer whose entries use the same representation. This makes numeric operations and storage regular, but it means mixed values are not a good fit. Convert deliberately and check whether the chosen dtype can represent the needed range and precision.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span></summary><div class="answer">nbytes</code> and <code>sys.getsizeof(array)</code>?"><p><code>nbytes</code> reports the bytes occupied by the elements' data buffer. <code>sys.getsizeof</code> measures the array object as Python reports it, including its own overhead. Neither should be compared with a list's shallow size as though that included every referenced Python object.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>How do you know whether a reshaped or flattened result shares memory?</summary><div class="answer"><p>Use <code>np.shares_memory(source, result)</code> for the direct test. Some layouts permit a view and some require a copy. Do not infer the answer only from the method name or the <code>.base</code> attribute.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span></summary><div class="answer">np.mean(values)</code> return NaN when only one entry is missing, and what does <code>np.nanmean</code> change?"><p>Ordinary floating-point operations propagate NaN, so the missing entry makes an ordinary mean NaN. <code>np.nanmean</code> excludes NaN entries from the mean. That is a deliberate choice to summarize present observations, not proof that missingness is harmless; report how much was excluded and why.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>A NumPy expression ran faster than a loop on one measurement. What can you conclude?</summary><div class="answer"><p>Only that the measured implementations took those times on that machine, input and run. Repetition and timing methods matter, as do allocation and data size. Run the same comparison in the target environment before making a performance claim, and do not describe a synthetic microbenchmark as application throughput.</p></div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Hands-on exercise: summarize ticket responses</h2>
+<p>Before running the reference solution, inspect <code>datasets/tickets_clean.csv</code> and predict how a blank first-response value should affect an ordinary mean. Write a script that reads the column with the CSV module, uses <code>encoding="utf-8"</code> and <code>newline=""</code>, converts blanks to <code>np.nan</code>, and reports the row count, missing count, mean and median among present values, and the number at least 60 minutes. Explain in a comment why zero is not a suitable replacement for a blank.</p>
+<p>Run the reference with <code>python solutions/numpy_arrays_exercise.py</code> from <code>examples/m03</code>. The captured result is a check of this synthetic file, not an expected property of real support operations.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">numpy_arrays_exercise.py: main</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def main():
+    path = ROOT / "datasets" / "tickets_clean.csv"
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    values = np.array([
+        float(row["first_response_min"]) if row["first_response_min"] else np.nan
+        for row in rows
+    ])
+    present = values[~np.isnan(values)]
+    print("rows:", len(values))
+    print("missing:", int(np.isnan(values).sum()))
+    print("mean of present values:", round(float(np.mean(present)), 3))
+    print("median of present values:", round(float(np.median(present)), 3))
+    print("slow responses (at least 60 minutes):", int((present &gt;= 60).sum()))</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>rows: 2000
+missing: 106
+mean of present values: 180.312
+median of present values: 146.45
+slow responses (at least 60 minutes): 1522</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, numpy 2.5.5, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">Senior perspective: make the numeric contract explicit</h2>
+<p>Before allowing array summaries into a production decision, write down the unit, expected shape, dtype range, and missing-value policy. Validate the input at the boundary; otherwise a malformed row can become a plausible-looking float or an unexpected shape.</p>
+<p>NumPy vectorisation can reduce Python loop overhead, but intermediate arrays can raise peak memory and a microbenchmark can misrepresent the end-to-end pipeline. Profile the real workload and include parsing, conversion and allocation. In Meridian, the missing count belongs beside the summary because a statistic without its coverage can imply more certainty than the data supports.</p>
+<p>Next, learn to combine shapes without accidental outer operations in <a href="numpy-broadcasting.html">NumPy II</a>. The multiply-and-add interpretation of <code>@</code> is deferred to <a href="../02-mathematics/dot-product-matmul.html">the later dot-product lesson</a>.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m03/numpy-arrays" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="async-and-apis.html"><span class="dir">Previous</span><span class="ttl">Async programming and calling HTTP APIs</span></a><a class="next" href="numpy-broadcasting.html"><span class="dir">Next</span><span class="ttl">NumPy II: broadcasting, indexing and linear-algebra operations</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<lede>Claude Code is not a chat window glued to a terminal - it is a full agent harness: tools, a permission system, hooks, subagents, skills and context management. You built a small version of each of these in the agents modules; this lesson reads the official documentation and shows you where your hand-built ideas became product features.</lede>
+<objectives><li>Quote what the Claude Code documentation says it is, and name its surfaces</li><li>Map CLAUDE.md, skills, hooks, permissions, subagents, MCP and context management onto the agent-loop ideas from m13</li><li>Explain the permission and hook models as security architecture, not settings trivia</li><li>Describe how context is managed in a long session, and cost the mechanism with invented numbers</li></objectives>
+<prereq><a href="lesson:m13/agent-loop">The agent loop</a>, <a href="lesson:m13/tools-in-agents">Tools in agents</a>, <a href="lesson:m13/agent-security">Agent security</a>, <a href="lesson:m14/why-mcp">Why MCP</a>.</prereq>
+
+<step id="what" title="What Claude Code is, per its own documentation">
+The overview page, read 13 December 2026, describes Claude Code as "an agentic coding tool that reads your codebase, edits files, runs commands, and integrates with your development tools", and says it is "available in your terminal, IDE, desktop app, and browser". Two words in that sentence deserve a highlight: *agentic* and *integrates*. Agentic means it does not just answer - it plans, calls tools, observes results and iterates, which is exactly the loop you built in <a href="lesson:m13/agent-loop">the agent loop</a>. Integrates means the tool surface is extensible by design: the same overview page lists MCP (an "open standard for connecting AI tools to external data sources"), hooks ("run shell commands before or after Claude Code actions"), skills (packaged "repeatable workflows"), subagents ("specialized AI assistants" that "work on different parts of a task simultaneously"), and CLAUDE.md files that give "persistent instructions". The architecture lesson of this ecosystem module is simply: every one of those features is a productised version of a mechanism you already understand, and the rest of this lesson walks them one at a time with the docs' own words.
+</step>
+
+<step id="why" title="Why the harness matters more than the model here">
+By this point in the course you know the uncomfortable truth from <a href="lesson:m13/reliability-cost">reliability and cost</a>: an agent's quality is dominated by its harness - the tools it can reach, what the harness does with their output, how failures and approvals are handled - at least as much as by the model weights. Claude Code is the best-documented worked example of that claim you will read, because its documentation is organised almost entirely around harness concerns: what context the model starts with (CLAUDE.md, auto memory), what tools exist (Read, Edit, Bash, Grep and friends, plus MCP servers), who approves what (the permission system), what runs between turns (hooks), what runs out-of-context (subagents), and what happens when the window fills (compaction). If you ever doubted that a coding agent is "an LLM plus a lot of disciplined plumbing", read this documentation set top to bottom and count how little of it is about prompting. That is the lesson: the prompt is the small part.
+</step>
+
+<step id="relevance" title="How this lesson reads the documentation">
+This is a study-guide lesson, not a tutorial: nothing here was run, installed or configured on any machine, and every product fact is quoted from a page read on 13 December 2026. The method is the one you should keep for any fast-moving tool: read the vendor's own architecture pages, in the order the vendor suggests (overview, then memory, permissions, hooks, skills, subagents, MCP), extract the *mechanism* of each feature, and connect it to the version you built by hand - <a href="lesson:m13/tools-in-agents">tools in agents</a>, <a href="lesson:m13/state-checkpointing-hitl">state, checkpointing and human-in-the-loop</a>, <a href="lesson:m13/agent-security">agent security</a>, and <a href="lesson:m14/mcp-architecture">MCP architecture</a>. When you eventually install such a tool for real, the concepts below are the parts worth reading *before* the install command, because they determine what the agent is allowed to do on day one.
+</step>
+
+<step id="internals" title="CLAUDE.md, auto memory and the per-session context model">
+The memory page, read 13 December 2026, opens with the constraint that explains everything else: "Each Claude Code session begins with a fresh context window." Persistence is therefore layered on top of a stateless loop, exactly as you did in <a href="lesson:m13/state-checkpointing-hitl">state and checkpointing</a>. The page splits the layers into: **CLAUDE.md files** - "instructions you write to give Claude persistent context", scoped at project, user or organisation level, with rules optionally scoped by file type under `.claude/rules/`; **AGENTS.md** - a repository's existing agent-instruction file that "Claude Code can read in place of a CLAUDE.md"; and **auto memory** - notes the agent itself writes, described as learning "from your corrections and preferences" so it "takes notes automatically". The distinction the page draws in a comparison table: CLAUDE.md is written by you and contains instructions and rules; auto memory is written by the agent and contains learnings and patterns. In agent-loop terms, CLAUDE.md is the system prompt assembled per session and auto memory is a write-back store consulted at session start - a two-way channel between sessions, not magic memory.
+<diagram title="Knowledge carried across sessions" caption="A session starts with a fresh window; CLAUDE.md and auto memory are how knowledge crosses the boundary.">
+flowchart TD
+    S["Session: fresh context window"] -->|"loads at start"| C["CLAUDE.md: instructions you write"]
+    S -->|"loads at start"| M["Auto memory: notes the agent wrote"]
+    S -->|"you correct it"| L["Learnings saved back to memory"]
+    L --> M
+    C --> P["System context for the loop"]
+    M --> P
+</diagram>
+</step>
+
+<step id="lifecycle" title="Lifecycle of a task inside the tool, and the surfaces it runs on"
+>Inside one task, the lifecycle the documentation describes is the one you built by hand: explore the codebase, propose a plan (the overview names plan review in the IDE surfaces), execute it with tools, and verify by running tests. Around that, the docs describe a session lifecycle worth knowing: you open a session on one surface - the docs list terminal, IDE extensions, a desktop app, the web, and JetBrains - and the overview states that "each surface connects to the same underlying Claude Code engine, so your repo's CLAUDE.md files, settings, and MCP servers work across all of them". Sessions can also move between surfaces, and for recurring work the docs name scheduled tasks (cloud tasks that "keep running even when your computer is off", and desktop tasks "on your machine"), plus headless/CLI use where you pipe data in ("Claude Code is composable and follows the Unix philosophy"). For your later evaluation work, note that this lifecycle is observable: the docs mention a `/usage` command reporting token usage per session - the same observability muscle as <a href="lesson:m13/agent-eval-observability">agent evaluation and observability</a>.
+</step>
+
+<step id="visual" title="The harness at a glance">
+The diagram below is the architecture as the documentation organises it - the loop in the middle, with each named feature as a layer around it. Every arrow is something the docs explicitly describe.
+<diagram title="Claude Code harness layers" caption="The agent loop you know from m13, wrapped in instruction, permission, extension and context layers.">
+flowchart TD
+    U["You: task or prompt"] --> L["Agent loop: plan, call tools, observe"]
+    C["CLAUDE.md and auto memory"] -->|"system context"| L
+    P["Permission system"] -->|"approve or block each tool call"| L
+    L --> T["Tools: read, edit, bash, search, MCP"]
+    T -->|"results"| L
+    L -->|"summary"| U
+    H["Hooks: run before or after actions"] <-->|"gate or transform"| P
+</diagram>
+Read the diagram from the outside in. The instruction layer (CLAUDE.md and auto memory) is decided once per repository and loaded every session; the permission layer touches the loop on every single tool call, which is why it is drawn attached to the loop rather than to the tools; the tool layer is where execution happens; and the hook layer gates or transforms around the permission decision. If you can redraw this from memory, you understand the harness; if you can name which layer each vendor setting belongs to, you can audit any coding agent's configuration quickly, not just this one.
+<callout type="tip" title="Products change quickly">Every feature description in this lesson was read from the Claude Code documentation on 13 December 2026. Names, events and settings change - check the vendor's pages before relying on details.</callout>
+</step>
+
+<step id="analogy" title="A Spring analogy: hooks and permissions are middleware">
+Two of the mechanisms here map almost perfectly onto middleware patterns you know from Spring. **Hooks are interceptors.** The hooks page, read 13 December 2026, describes hooks as shell commands, HTTP endpoints, MCP tool calls or prompts that run automatically at lifecycle points such as `PreToolUse` (before a tool runs) and `PostToolUse` (after it) - and it shows a `PreToolUse` hook returning a JSON decision that can deny a call with a reason string. That is a `HandlerInterceptor` around every tool invocation: inspect the request context (the docs say hooks "inspect JSON context"), short-circuit with a denial, or let it through - the same design as the approval gate you built in <a href="lesson:m13/agent-security">agent security</a>. **Permissions are a security-config layer, not runtime magic.** The permissions page describes a "tiered permission system" with rule types that pre-approve, deny, or require approval for actions, and a table of tool types: read-only operations such as file reads and search run without approval inside the working directory, while shell commands and file modifications ask, subject to allow-lists of read-only commands. That is declarative authorisation - your `SecurityFilterChain` with path matchers - applied to tool calls instead of HTTP routes.
+</step>
+
+<step id="numeric" title="Cost a session by hand (invented numbers, real mechanism)"
+>Nothing was run here, so the numbers below are **invented** and labelled as such; the *mechanism* is what the documentation describes. The cost page, read 13 December 2026, states the principle plainly: "Token costs scale with context size: the more context Claude processes, the more tokens you use", and that the session "sends your full conversation with every request", with repeated content reduced by prompt caching and older history summarised by auto-compaction near the "auto-compact window".
+Hand arithmetic with invented values: a session where each request re-sends 40,000 tokens of history, plus 2,000 new tokens of tool results and prompt; the loop runs 30 model calls; invented price $4 per million input tokens; invented cache-read rate of one-tenth of that.
+Without caching: 30 calls x 42,000 tokens = 1,260,000 tokens = 1.26M; at $4 per million = 1.26 x 4 = **$5.04**.
+With caching on the 40,000-token repeated prefix: cached = 30 x 40,000 = 1.20M at $0.40 per million = **$0.48**; fresh tokens = 30 x 2,000 = 0.06M at $4 = **$0.24**; total **$0.72**.
+The compaction effect is the same lever applied to history: summarise the old 40k tokens into (say) 4k and every later call carries 36k fewer tokens. The transferable idea is from <a href="lesson:m16/conversations-context">conversations and context</a>: in an agent loop, cost per *call* is nearly constant and total cost grows with *calls times context* - so the harness, not the prompt, is the budget.
+</step>
+
+<step id="python" title="Read the real configuration (nothing run here)"
+>Nothing in this phase was run, installed or built. The documentation shows configuration as files; two short excerpts, quoted from pages fetched on 13 December 2026, let you recognise the shapes. A subagent is a Markdown file with YAML frontmatter (from the subagents page):
+<codeblock lang="text" level="conceptual" title="Not run here: subagent definition shape from the Claude Code subagents page, read 13 December 2026">
+---
+name: code-reviewer
+description: Reviews code for quality and best practices
+tools: Read, Glob, Grep
+model: sonnet
+---
+
+Analyze code and provide actionable feedback.
+</codeblock>
+A hook is a settings entry (from the hooks page):
+<codeblock lang="text" level="conceptual" title="Not run here: hook decision shape from the hooks page, read 13 December 2026">
+{
+  "hookSpecificOutput": {
+    "hookEventName": "PreToolUse",
+    "permissionDecision": "deny",
+    "permissionDecisionReason": "Destructive command blocked"
+  }
+}
+</codeblock>
+The first shape shows the isolation boundary precisely: the frontmatter is configuration (name, description, tools, model) and the Markdown body below it becomes the subagent's system prompt - the same division you used when you gave a stand-in agent a role card in m13. The second shape shows the hook contract: hooks receive tool context as JSON and return a decision object, so a hook is testable, reviewable code rather than an invisible side effect, which is why the docs can show it as a deny with a reason. To read the originals in order: the overview page first (what the tool is), then the memory page (context model), then permissions, then hooks, then skills and subagents. Each page states its own precedence and scoping rules; those, not the syntax, are the parts to internalise.
+</step>
+
+<step id="realworld" title="Skills, subagents and MCP as real workflows"
+>The remaining extension mechanisms, again in the docs' own words. **Skills** are defined by an `SKILL.md` file that bundles "instructions, workflows, and knowledge", and - the key difference from CLAUDE.md - a skill's content "loads only when it's used"; the skills page says they live at project level (`.claude/skills/<name>/`), user level (`~/.claude/skills/`), or are provided by plugins and enterprise policy. **Subagents** are the page-described mechanism for isolation: they run "in their own context, returning summaries", which "preserve context" in the main thread while confining "verbose work such as tests, logs, or research" - the same context-isolation trade you analysed in <a href="lesson:m13/tools-in-agents">tools in agents</a>. **MCP** connects the agent to outside systems: the MCP page, read 13 December 2026, says MCP lets Claude "read and act on that system directly" instead of working from pasted data, and that servers can contribute "tools, prompts, resources", with scopes named local (current project, private), project (a checked-in `.mcp.json`, shared) and user (all projects), and transports including HTTP (recommended), stdio for local processes, and WebSocket. That is <a href="lesson:m14/mcp-architecture">MCP architecture</a> exactly as you studied it: one protocol, many servers, scopes controlling blast radius.
+<diagram title="Why subagents exist: context isolation" caption="Verbose output stays in the subagent's window; only the summary crosses back - the cost decision from the numeric step.">
+flowchart TD
+    M["Main session context"] -->|"delegated task"| S["Subagent with its own context window"]
+    S --> T["Tools: tests, logs, research"]
+    T -->|"verbose output stays here"| S
+    S -->|"summary only"| M
+    M --> N["Cheaper, longer-lived session"]
+</diagram>
+</step>
+
+<step id="enterprise" title="Enterprise concerns: policy, spend and provenance"
+>Three enterprise threads run through the documentation. **Policy control**: the authentication and permissions pages describe organisation-level controls - managed settings files, login restrictions to a specific organisation, and the permissions page's managed policies for what may be pre-approved. **Spend**: the cost page describes `/usage` for per-session token accounting, organisation spend reports, and - importantly for your <a href="lesson:m16/auth-multitenancy">multi-tenancy</a> instincts - per-user rate-limit recommendations that an admin sets on the provider side. **Review of generated code**: the docs repeatedly frame the human as reviewer - plan review in the IDE, visual diff review in the desktop app, and code review automation in CI - which is the right enterprise posture for the risks in <a href="lesson:m13/agent-security">agent security</a>: an agent with file-write and shell access is a privileged account, and its changes should flow through the same pull-request gates any other contributor faces. For adoption, the questions in the sibling <a href="lesson:m20/comparisons">comparisons</a> lesson apply: where does your code and telemetry go, who pays, and who reviews.
+</step>
+
+<step id="mistakes" title="Mistakes to avoid, as visible in the docs' own design"
+>Because the features are mechanisms you already know, the classic mistakes are the ones you have made in miniature. **Treating the agent as a chatbot**: the overview's description - it "edits files, runs commands" - means every session starts privileged; running it in a repo with secrets, with no permission rules, is the antipattern. The permissions page's tiered design exists precisely because read-only tool calls and shell execution have different blast radii. **Dumping everything into CLAUDE.md**: the memory page scopes instructions at several levels for a reason - a 2,000-line CLAUDE.md re-bills as context on every turn of every session (the numeric step shows why); skills exist so rarely-used instructions load on demand. **Ignoring the loop's context economics**: subagents exist because verbose tool output in the main context is expensive; if you never delegate, your session context fills with test logs, which is the same failure you diagnosed in <a href="lesson:m16/conversations-context">conversations and context</a>. **Approving-by-habit**: a permission system only works if "yes" is a decision; the docs' "don't ask again" behaviour trades convenience for a standing grant, which is fine for `ls` and dangerous for `rm`.
+</step>
+
+<step id="proscons" title="What a full harness buys you, and what it costs"
+>Stated as method, not endorsement. What the harness buys: a curated tool set with a permission tier between every action and the machine; context management (per-session memory files, skills that load on demand, compaction) so long tasks stay coherent; extension points (MCP, hooks, subagents, skills) that let you add capability without forking the product; and observability commands for usage. What it costs: a complex, fast-moving configuration surface (multiple settings scopes, precedence rules, event names) that is effectively a small platform to learn and review at upgrade time; a security review obligation - hooks are executable code with the user's privileges, MCP servers are third-party dependencies, so both belong in the supply-chain thinking of <a href="lesson:m18/privacy-supply-chain">privacy and supply chain</a>; and token spend that scales with context per call, as the numeric step showed. None of these decide the tool for you; they are the review checklist any such harness must pass.
+</step>
+
+<step id="alternatives" title="Alternatives, and the comparison that matters"
+>The fair comparison is not "Claude Code versus a raw API" - a raw API has no harness at all, as <a href="lesson:m20/anthropic-claude">the Anthropic platform lesson</a> shows. The comparison that matters is between harnesses: the vendor-run CLI described here, the editor-integrated agents in <a href="lesson:m20/developer-tools">GitHub Copilot, Cursor and Windsurf</a>, the agent-swap standard A2A from <a href="lesson:m14/a2a-protocol">A2A protocol</a>, or the self-built loop from <a href="lesson:m13/agent-loop">m13</a> which you own end to end. A self-built loop trades convenience for total control of permissions and context; a product harness trades some control for maintenance you do not do. If you want the reasoning without the vendor lock, the harness ideas - instruction file, permission tiers, hooks-as-interceptors, context compaction - are all implementable in your own loop, and you have already implemented the core of each.
+</step>
+
+<step id="interview" title="Interview questions on agent harnesses"
+>These questions transfer to any agentic coding tool, which is exactly why interviewers like them.
+<qa level="fundamental" q="What is Claude Code, in one sentence, and what makes it agentic rather than a chat assistant?">Per its overview page (read 13 December 2026), it is "an agentic coding tool that reads your codebase, edits files, runs commands, and integrates with your development tools". It is agentic because it runs a tool loop - plan, call tools, observe, iterate - rather than only producing text.</qa>
+<qa level="fundamental" q="What problem does CLAUDE.md solve, given how sessions start?">Each session starts with a fresh context window; CLAUDE.md is the instruction file loaded at session start so coding standards, architecture notes and rules persist across sessions. Auto memory complements it with notes the agent writes itself from your corrections.</qa>
+<qa level="intermediate" q="How do hooks differ from permissions in a coding agent?">Permissions are the authorisation layer deciding whether a tool call may run (pre-approve, deny, or ask); hooks are lifecycle code that runs before or after actions (e.g. `PreToolUse`, `PostToolUse`) and can also enforce policy, transform inputs, or add context. Permissions answer "may it", hooks answer "what happens around it".</qa>
+<qa level="intermediate" q="Why do coding-agent harnesses provide subagents?">To isolate verbose work (tests, logs, research) in a separate context window and return only a summary, preserving the main thread's context - the same context-isolation trade as delegating tool-heavy sub-tasks in any agent system.</qa>
+<qa level="advanced" q="Design a policy so an agent may run tests freely but may never push to production. How would you implement it?">Layer the permission rules: allow-list the test-runner shell commands (or a dedicated tool), deny-list or ask for network/push commands, and add a `PreToolUse` hook that inspects the command JSON and denies anything matching push patterns with a reason - because allow-lists alone are brittle against novel commands, and hooks give you matching logic the permission tiers do not.</qa>
+<qa level="advanced" q="Token costs "scale with context size" in an agent session (vendor's words). What three levers reduce that, and how do they interact?">Shrink the always-loaded context (trim instruction files, move rarely-used rules into on-demand skills), keep the repeated prefix stable so prompt caching discounts it, and compact or delegate history (auto-compaction summarises old turns; subagents move verbose output out of the main context). Caching and compaction interact: compaction rewrites the prefix, so a compaction event pays one re-processing cost to reduce all later calls.</qa>
+</step>
+
+<step id="exercise" title="Paper exercise: design the Meridian repo's agent configuration"
+>No tools; answer on paper. You maintain the Meridian support-service repository (Python/FastAPI). Design, as a written specification: (1) a CLAUDE.md outline with its sections and an estimate of tokens per section (use the rough rule that 1 token is about 4 characters); (2) three permission rules you would set, one allow, one deny, one ask; (3) one `PreToolUse` hook and what JSON decision it returns; (4) one subagent with its frontmatter; (5) what you would move into a skill rather than CLAUDE.md, and why.
+Worked answer: (1) Sections: project commands (about 200 tokens: how to run tests and the dev server), architecture notes (about 300 tokens: module map), coding standards (about 250 tokens), review checklist (about 150 tokens) - total roughly 900 tokens, well under any "keep it small" guidance. (2) Allow: read-only search and file reads. Deny: shell commands matching push/deploy patterns. Ask: any file modification outside `src/`. (3) A hook that inspects Bash commands for `git push` and returns the deny decision with reason "pushes are manual in this repo". (4) A `test-runner` subagent with `tools: Read, Bash` and a body instructing it to run the suite and report failures only. (5) The review checklist becomes a `/review-pr` skill: it is used on demand, so it should not occupy every session's context. Compare your answers against the mechanisms this lesson quoted; differences of taste are fine, missing a *scoping decision* (where the file lives, who it applies to) is the mistake to catch.
+</step>
+
+<step id="senior" title="The senior view: evaluate harnesses like infrastructure"
+>A senior engineer evaluating an agentic coding tool asks the questions they would ask of any privileged automation in the repo, in this order: what is the permission model and who owns its default settings; what code runs outside the model's loop (hooks, MCP servers) and who audits it, since it executes with the developer's credentials; where do prompts and code go, and under what retention terms (<a href="lesson:m18/privacy-supply-chain">supply chain</a>); how is spend attributed and capped (<a href="lesson:m13/agent-eval-observability">observability</a>); and what is the exit cost if the tool is replaced - are the assets portable (instruction files are Markdown; skills and hooks are files; MCP is a standard) or buried in vendor formats. By those criteria, the most important architectural fact in this whole documentation set is a small one: the instruction, permission, hook, skill and subagent definitions are all plain files in the repository. That is what makes the harness reviewable in a pull request, portable between tools, and survivable when the product changes - and it is the property to demand of every harness you adopt.
+</step>
+
+<meridian title="Where this meets Meridian">For Meridian, the deliverable of this module phase is guidance, not code: when you later adopt a coding agent for the repo, start with a small CLAUDE.md (commands and architecture only), deny-by-default permissions for anything touching production, and one subagent for test runs. The paper exercise above is the artifact to produce; nothing is to be installed or run now.</meridian>

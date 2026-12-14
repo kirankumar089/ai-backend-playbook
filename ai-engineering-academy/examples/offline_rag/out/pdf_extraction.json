@@ -1,0 +1,10 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-13",
+ "packages": {
+  "pypdf": "7.3.1"
+ },
+ "timing": false,
+ "cmd": "python pdf_extraction_report.py"
+}

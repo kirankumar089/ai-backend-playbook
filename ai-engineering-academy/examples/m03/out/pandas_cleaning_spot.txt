@@ -1,0 +1,71 @@
+== what arrived ==
+shape: (2080, 13)
+created_at dtype after a plain read_csv: str <- text, not dates
+
+== evidence 1: how many spellings does 'plan' have? ==
+distinct values: 12
+plan
+free            958
+pro             580
+enterprise      217
+FREE             67
+Free             66
+Pro              50
+PRO              41
+ free            38
+ pro             23
+Enterprise       15
+ENTERPRISE       13
+ enterprise      12
+rows whose plan is not already clean: 325 of 2080
+
+== evidence 2: duplicated rows ==
+rows that are an exact copy of an earlier row: 60
+after dropping exact copies: 2020 rows; ticket_id now repeats on 20 rows
+one repeated id, both rows (same id, different channel):
+ticket_id          created_at customer_id plan channel category priority                        subject  first_response_min  resolution_hours status  satisfaction country
+  T-00159 2026-03-09 09:04:00       C0381 free    chat  billing      low Invoice shows the wrong amount               284.5             19.85 closed           4.0      SG
+  T-00159 2026-03-09 09:04:00       C0381 free   phone  billing      low Invoice shows the wrong amount               284.5             19.85 closed           4.0      SG
+
+== evidence 3: impossible values ==
+negative first_response_min: 7 rows on 6 distinct tickets
+ticket_id  first_response_min
+  T-00295               -22.6
+  T-00307                -9.9
+  T-00295               -22.6
+  T-00624               -26.7
+  T-01256               -18.9
+  T-01757                -2.4
+  T-01866                -1.2
+
+== evidence 4: a sentinel hiding among real answers ==
+satisfaction
+1.0      29
+2.0      46
+3.0     118
+4.0     258
+5.0     307
+9.0      90
+NaN    1232
+(the scale in our system is 1 to 5; a value of 9 cannot be a score)
+
+== evidence 5: values that are too big for their unit ==
+median: 29.29 | 99th percentile: 242.0 | max: 2859.6 <- the max is 98.0 times the median
+largest 6 (hours): [2859.6, 2613.6, 2222.4, 2007.6, 1644.6, 1370.4]
+
+== evidence 6: what is missing, and is it the same KIND of missing? ==
+ticket_id                0
+created_at               0
+customer_id              0
+plan                     0
+channel                  0
+category                 0
+priority                 0
+subject                  0
+first_response_min     106
+resolution_hours       277
+status                   0
+satisfaction          1232
+country                 62
+open tickets (no resolution yet): 277
+resolution_hours missing on CLOSED tickets: 0 <- these would be strange; on open tickets they are expected

@@ -1,0 +1,30 @@
+Part A: rules vs the learned model, same 200 test tickets
+baseline  accuracy 72.0%   urgent caught (recall)  0.0%   flagged that were urgent (precision)  nan%   missed  56   false alarms   0
+better rule accuracy 87.0%   urgent caught (recall) 80.4%   flagged that were urgent (precision) 75.0%   missed  11   false alarms  15
+learned   accuracy 94.5%   urgent caught (recall) 80.4%   flagged that were urgent (precision) 100.0%   missed  11   false alarms   0
+  A person can get close with enough effort. The cost is that every new kind of problem needs a new edit,
+  and nobody is checking the list against new data.
+
+Part B: test accuracy and recall as the model sees more training tickets
+  trained on   5 tickets: accuracy 51.5%   urgent caught  9/56
+  trained on  10 tickets: accuracy 49.5%   urgent caught 12/56
+  trained on  20 tickets: accuracy 67.5%   urgent caught 36/56
+  trained on  50 tickets: accuracy 83.0%   urgent caught 43/56
+  trained on 100 tickets: accuracy 94.5%   urgent caught 45/56
+  trained on 400 tickets: accuracy 94.5%   urgent caught 45/56
+  trained on 800 tickets: accuracy 94.5%   urgent caught 45/56
+
+Part C: every urgent-labelled test ticket the model scored as not urgent
+  labelled urgent: 'hello, thanks for the quick fix last week please advise'
+  labelled urgent: 'just curious, the report page is a little slow today on chrome'
+  labelled urgent: 'hello, how do I change the colour of my dashboard thanks'
+  labelled urgent: 'how do I reset my password since yesterday'
+  labelled urgent: 'the report page is a little slow today'
+  labelled urgent: 'hello, feature request: sort the table by date please advise'
+  labelled urgent: 'good morning, question about the invoice format'
+  labelled urgent: 'hi team, just curious, can you explain how the export feature works'
+  labelled urgent: 'how do I reset my password since yesterday'
+  labelled urgent: 'hello, please add a dark mode option since yesterday'
+  labelled urgent: 'please add a dark mode option thanks'
+  11 tickets. Read them: do they describe an emergency? If not, the LABEL is wrong, not the model,
+  and no model can be better than its labels allow.

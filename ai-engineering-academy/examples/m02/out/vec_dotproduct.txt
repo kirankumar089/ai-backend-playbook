@@ -1,0 +1,19 @@
+by hand: [1, 2, 3] dot [4, 0, 2] = 1*4 + 2*0 + 3*2 = 10
+NumPy dot: 10.0
+lengths: 3.7416573867739413 4.47213595499958
+cosine by formula: 0.5976143046671968
+same direction, raw dot changes with length: 2.0 20.0
+unit vectors: [0.7071067811865475, 0.7071067811865475] [0.7071067811865475, 0.7071067811865475]
+cosine after unit normalization: 0.9999999999999998
+zero vector cosine result: nan
+zero cosine is finite: False
+queries shape: (2, 3) documents shape: (3, 3)
+documents transpose shape: (3, 3)
+batch scores shape: (2, 3)
+batch raw-dot scores: [[3.0, 2.0, 1.0], [1.0, 4.0, 6.0]]
+top document index per query: [0, 2]
+shape rule: (2, 3) @ (3, 3) -> (2, 3); each cell is one 3-number dot
+multiply-add count for this batch: 18
+near-tie example scores: [1.0, 1.000000000000001] difference is below normal display precision
+timing on author's Mac, 80 queries x 120 docs x 32 values:
+Python loops 0.018174 s; NumPy matmul 0.000010 s; agree True

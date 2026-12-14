@@ -1,0 +1,31 @@
+== part 1: the subject column the pipeline also strips ==
+rows whose subject has stray spaces: 114 of 2080
+example: '  Invoice shows the wrong amount '
+
+== part 2: the satisfaction column - one sentinel, many real low scores ==
+satisfaction
+1.0      29
+2.0      46
+3.0     118
+4.0     258
+5.0     307
+9.0      90
+NaN    1232
+9 is the sentinel (the scale is 1..5): 90 rows
+but 1 and 2 are REAL answers (unhappy customers): 75 rows - removing them would delete the signal a later model needs
+
+== part 3: missing first_response_min means different things on open and closed tickets ==
+        response recorded  response missing
+status                                     
+closed               1715                88
+open                  259                18
+decision: on 18 OPEN tickets the first response has not happened yet; on 88 CLOSED tickets it
+was never recorded. Both stay missing, and the crosstab is what tells the two kinds apart.
+
+== part 4: a teams table and two joins ==
+left join rows: 2000 | inner join rows: 2000 (the 'hardware' team has no tickets, so it adds nothing; every ticket found a team)
+with 'other' missing from the teams table, left join still returns 2000 rows,
+but 414 tickets now have team = NaN <- a left join hides a broken key; COUNT it
+
+== part 5: assert your own mini-clean ==
+assertions passed: 3 plan values: {'free': 1094, 'pro': 679, 'enterprise': 247}

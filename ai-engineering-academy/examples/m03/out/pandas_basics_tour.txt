@@ -1,0 +1,64 @@
+
+== load ==
+shape (rows, columns): (344, 7)
+  species     island  bill_length_mm  bill_depth_mm  flipper_length_mm  body_mass_g     sex
+0  Adelie  Torgersen            39.1           18.7              181.0       3750.0    MALE
+1  Adelie  Torgersen            39.5           17.4              186.0       3800.0  FEMALE
+2  Adelie  Torgersen            40.3           18.0              195.0       3250.0  FEMALE
+
+== columns and dtypes (strings are the str dtype in pandas 3, not object) ==
+species                  str
+island                   str
+bill_length_mm       float64
+bill_depth_mm        float64
+flipper_length_mm    float64
+body_mass_g          float64
+sex                      str
+
+== info() ==
+<class 'pandas.DataFrame'>
+RangeIndex: 344 entries, 0 to 343
+Data columns (total 7 columns):
+ #   Column             Non-Null Count  Dtype  
+---  ------             --------------  -----  
+ 0   species            344 non-null    str    
+ 1   island             344 non-null    str    
+ 2   bill_length_mm     342 non-null    float64
+ 3   bill_depth_mm      342 non-null    float64
+ 4   flipper_length_mm  342 non-null    float64
+ 5   body_mass_g        342 non-null    float64
+ 6   sex                333 non-null    str    
+dtypes: float64(4), str(3)
+memory usage: 18.9 KB
+
+== describe(): one summary per numeric column ==
+       bill_length_mm  bill_depth_mm  flipper_length_mm  body_mass_g
+count           342.0          342.0              342.0        342.0
+mean             43.9           17.2              200.9       4201.8
+std               5.5            2.0               14.1        802.0
+min              32.1           13.1              172.0       2700.0
+25%              39.2           15.6              190.0       3550.0
+50%              44.4           17.3              197.0       4050.0
+75%              48.5           18.7              213.0       4750.0
+max              59.6           21.5              231.0       6300.0
+
+== value_counts(): the count of each distinct value ==
+species
+Adelie       152
+Gentoo       124
+Chinstrap     68
+as shares (normalize=True):
+species
+Adelie       0.442
+Gentoo       0.360
+Chinstrap    0.198
+
+== missing values, counted (step 1 of every missing-value decision) ==
+species               0
+island                0
+bill_length_mm        2
+bill_depth_mm         2
+flipper_length_mm     2
+body_mass_g           2
+sex                  11
+rows with at least one missing value: 11 of 344

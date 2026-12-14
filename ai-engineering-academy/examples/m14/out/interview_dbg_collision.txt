@@ -1,0 +1,4 @@
+server A offers ['search'], and answers: help-center answered 'refund policy'
+server B offers ['search'], and answers: tickets answered 'refund policy'
+naive host merge keeps only   : tickets
+fix: store tools as server:name pairs, or refuse the second 'search' at connect time

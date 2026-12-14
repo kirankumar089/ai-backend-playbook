@@ -1,0 +1,28 @@
+httpx 0.29.0 - MockTransport: the server is a function we own
+(every request below was served in-process; no network was touched)
+
+A. the async client, one fault at a time (all in-process, no network)
+   GET /slow: attempt 1: 200, valid JSON
+      -> {"answer": 42}
+   GET /rate-limited: attempt 1: 429, Retry-After 1 s; attempt 2: 200, valid JSON
+      -> {"minutes": 12, "ticket_id": "T-101"}
+   GET /server-error: attempt 1: 500; attempt 2: 500; attempt 3: 200, valid JSON
+      -> {"minutes": 30, "ticket_id": "T-102"}
+
+   the two failure modes a robust client must separate:
+   GET /malformed -> GaveUp: https://api.meridian.example/malformed: 200 but the body was never valid JSON (4 attempts, last error: JSONDecodeError)
+   GET /hangs (budget 0.05 s) -> GaveUp: https://api.meridian.example/hangs: timed out after 0.05 s on every one of 2 attempts
+   GET /nope -> GaveUp: https://api.meridian.example/nope: status 404 (not retried: not the server's fault)
+   -> retried: server-side trouble (5xx, bad body). not retried:
+      4xx, and a timeout we set ourselves. every message names the reason.
+
+B. the same shape, synchronously (httpx.Client - when there is no loop)
+   attempt 1: 500 -> backoff 0.008 s
+   attempt 2: 500 -> backoff 0.015 s
+   attempt 3: 200
+      -> {"minutes": 30, "ticket_id": "T-102"}
+   -> the retry logic is identical; only the waiting differs
+      (time.sleep vs await asyncio.sleep). One library, two modes.
+
+timeout + status check + Retry-After + backoff: the four habits that
+make a service call survivable, demonstrated against all the faults.

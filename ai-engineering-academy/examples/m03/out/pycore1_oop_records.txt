@@ -1,0 +1,9 @@
+equal before mutation: True
+config: RunConfig(model_name='triage-demo', max_items=32)
+first: Prediction(ticket_id='T-7', score=0.91, explanation='contains outage terms', tags=['review'])
+second tags are separate: []
+protocol-shaped value: T-7
+hint does not coerce at runtime: many str
+dict config: {'mode': 'fast'}
+frozen assignment: FrozenInstanceError
+validation: ValueError score must be between 0 and 1

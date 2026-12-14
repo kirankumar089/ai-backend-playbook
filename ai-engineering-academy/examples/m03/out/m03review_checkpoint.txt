@@ -1,0 +1,21 @@
+rows in: 2080
+decisions taken (all from m03/pandas-cleaning):
+  exact duplicate rows dropped: 60
+  repeated ticket_id rows dropped: 20
+  negative first-response rows -> missing: 6
+  satisfaction == 9 rows -> missing (after dedup): 88
+  unit errors divided by 60: 12 tickets
+  unit-error ticket ids: T-00086, T-00345, T-00404, T-00842, T-01156, T-01183, T-01296, T-01550, T-01560, T-01760, T-01785, T-01974
+rows out: 2000
+plan counts: {'free': 1080, 'pro': 673, 'enterprise': 247}
+created_at runs from 2026-01-05 08:14:00 to 2026-05-04 17:58:00
+
+checkpoint checks:
+  PASS 2,000 rows out, ticket_id unique on every row
+  PASS no negative first_response_min left
+  PASS exactly three plan values
+  PASS 12 unit errors found and divided by 60
+  PASS every created_at parsed, open tickets have no resolution time
+
+compared with tickets_pipeline.clean(): IDENTICAL frames
+(two independent readers of the same lessons landed on the same data)

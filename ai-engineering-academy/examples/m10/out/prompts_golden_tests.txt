@@ -1,0 +1,17 @@
+Prompt registry versions:
+  triage_v1: system 83 chars: You triage support tickets for a software company. Reply urg...
+  triage_v2: system 123 chars: You triage support tickets for a software company. Reply urg...
+
+Golden cases against the stand-in:
+  PASS  v1 urgent ticket       (exact)  exact match
+  PASS  v1 ordinary ticket     (exact)  exact match
+  PASS  v2 urgent ticket       (exact)  exact match
+  PASS  reply stays short      (max_len)  25 chars, newline=False
+  PASS  no ticket id in reply  (forbidden)  no match for forbidden pattern
+  PASS  json reply parses      (json_keys)  keys ['confidence', 'reason', 'urgent']
+  FAIL  json reply broken      (json_keys)  not JSON: Expecting ',' delimiter (line 1 column 42)
+
+6 of 7 cases passed.
+The failing case is the stand-in's deliberately broken JSON: a caught regression.
+v1 and v2 give identical replies here (the puppet cannot read the new sentence), so the
+registry diff changes nothing the tests can see - prompt QUALITY needs real-model evaluation.

@@ -1,0 +1,5 @@
+# Only the Hugging Face / PyTorch lesson (m10/hugging-face-ollama) needs these. Plain `pip install torch` on Windows
+# gives the CPU-only build, which is all that lesson uses; the GPU build is Module 0's separate, larger install.
+-r phase2.txt
+torch==2.15.0
+transformers==5.27.1

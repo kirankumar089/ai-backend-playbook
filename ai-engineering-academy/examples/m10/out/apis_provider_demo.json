@@ -1,0 +1,11 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-13",
+ "packages": {
+  "anthropic": "2.20.0",
+  "openai": "3.68.0"
+ },
+ "timing": false,
+ "cmd": "python apis_provider_demo.py"
+}

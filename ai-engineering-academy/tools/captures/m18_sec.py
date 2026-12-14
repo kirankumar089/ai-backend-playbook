@@ -1,0 +1,8 @@
+add("m18/sx_redteam")
+add("m18/sx_privacy")
+add("m18/sx_supply")
+add("m18/sx_fairness")
+add("m18/sx_redteam_exercise", cmd=["solutions/sx_redteam_exercise.py"])
+add("m18/sx_privacy_exercise", cmd=["solutions/sx_privacy_exercise.py"])
+add("m18/sx_supply_exercise", cmd=["solutions/sx_supply_exercise.py"])
+add("m18/sx_fairness_exercise", cmd=["solutions/sx_fairness_exercise.py"])

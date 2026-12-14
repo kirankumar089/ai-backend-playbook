@@ -1,0 +1,2 @@
+context construction: 20 real 80-token chunk candidates for q64; budget=500, reserve=80; fit=5, estimated_input=368
+packed tokens 346 <= budget-reserve 420; every chunk carries a [doc#chunk] label

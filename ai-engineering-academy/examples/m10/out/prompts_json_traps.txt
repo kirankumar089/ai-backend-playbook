@@ -1,0 +1,28 @@
+A) json.loads accepts several things that are NOT valid JSON. The Python docs say the module
+   'does not comply with the RFC in a strict fashion': the RFC's number grammar has no NaN or Infinity.
+  NaN literal                        json.loads OK   -> {'urgent': True, 'confidence': nan}
+  Infinity literal                   json.loads OK   -> {'urgent': True, 'confidence': inf}
+  The module has a hook for exactly this: parse_constant, called with 'NaN'/'Infinity'/'-Infinity'.
+  with parse_constant=refuse_constant it rejects them: not a JSON number: NaN
+
+B) Things that look like JSON to a person but are rejected:
+  trailing comma                     JSONDecodeError: Illegal trailing comma before end of object (line 1, column 34)
+  single quotes                      JSONDecodeError: Expecting property name enclosed in double quotes (line 1, column 2)
+  unquoted key                       JSONDecodeError: Expecting property name enclosed in double quotes (line 1, column 2)
+  trailing words after the object    JSONDecodeError: Extra data (line 1, column 18)
+
+C) Things that parse but are not what they look like:
+  duplicate keys                     json.loads OK   -> {'urgent': True, 'reason': 'x', 'confidence': 0.5}
+     the value that survives is the LAST one: urgent=True
+     and python's repr prints True (a bool), not the string "true" a JSON document contains
+
+D) pydantic can catch what json.loads accepts. NaN is a number here, which is exactly the problem:
+  NaN (accepted by json.loads)               rejected: Input should be a finite number [finite_number]
+  Infinity (accepted by json.loads)          rejected: Input should be a finite number [finite_number]
+  1.5 (in range 0..1)                        rejected: Input should be less than or equal to 1 [less_than_equal]
+  -0.2 (below the range)                     rejected: Input should be greater than or equal to 0 [greater_than_equal]
+
+E) eval() runs code; json.loads never does. The same text, both ways:
+  text = "__import__('sys').platform"
+  eval(text)          -> 'darwin'   <- arbitrary Python ran
+  json.loads(text)    -> JSONDecodeError: Expecting value (the parser refuses, nothing ran)

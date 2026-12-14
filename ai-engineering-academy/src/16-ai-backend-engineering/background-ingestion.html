@@ -1,0 +1,318 @@
+<lede>A user uploads a 400-page PDF and your HTTP request is now, by proportion, four seconds of CPU-bound extraction and embedding away from either finishing or timing out. This lesson is the pattern that keeps your service answering in milliseconds while the heavy work happens somewhere durable: store the file, write a JOB row, return 202 Accepted with a job id, and let a worker own the slow part. We build the whole pipeline — extraction, chunking, embedding, a SQLite job table, atomic claiming so two workers never run the same job, retries with a dead-letter state, and atomic re-ingestion — against the real Meridian corpus, then crash the process on purpose to see which design loses the work.</lede>
+
+<objectives>
+<li>Say why document ingestion must not run inside the HTTP request, and show the cost with a measured run (6-page PDF: 0.06 s; the 400-page arithmetic: about 4 s)</li>
+<li>Design a job table in SQLite and drive jobs through the states queued, running, succeeded, failed, retrying and dead, with retries bounded by max attempts</li>
+<li>Use the file's content hash as an idempotency key, and show what duplicates cost without it</li>
+<li>Claim work atomically with a guarded UPDATE, and demonstrate two workers racing for one job</li>
+<li>Handle partial failure (the 7th document of a batch), progress reporting, versioned re-ingestion and right-to-be-forgotten deletion</li>
+<li>State exactly what FastAPI's BackgroundTasks is and is not, by crashing a process with work in flight</li>
+</objectives>
+
+<prereq><a href="lesson:m11/ingestion-chunking">Document ingestion: extraction, chunking and overlap</a> (what a chunk is and why it exists; this lesson reuses the idea, not the lesson's methods) and <a href="lesson:m11/embeddings">embeddings</a> (a text becomes a vector so similar texts can be found). <a href="lesson:m16/fastapi-llm">FastAPI for LLM applications</a> is where client-side timeouts and retries with backoff are taught — this lesson's worker reuses that arithmetic. Everything runs offline against <code>datasets/meridian_kb/</code> (32 Markdown documents and 4 PDFs, all synthetic) and the GloVe-average embedder stand-in from <a href="lesson:m11/embeddings">Module 11</a>. Run scripts from <code>examples/m16</code>. pypdf and FastAPI are already installed in the course environment; no downloads happen here.</prereq>
+
+<step id="what" title="The pattern: upload, store, job row, 202; the worker owns the slow part">
+<p>Three pieces of vocabulary, then the one sentence that matters:</p>
+<ul>
+<li><strong>Ingestion</strong> is the pipeline that turns an uploaded file into a searchable index entry: extract text (from PDF bytes, from Markdown), clean it, cut it into chunks, embed each chunk (a chunk becomes a vector of numbers), and store chunk + vector. <a href="lesson:m11/ingestion-chunking">Module 11</a> teaches the text side; here it is the WORK a job has to do.</li>
+<li>A <strong>job</strong> is a row in a table that says "this work exists, here is its input, here is its state". A <strong>worker</strong> is a loop (here: a thread; in production: often a separate process) that claims a queued job, does the work, and writes the new state back.</li>
+<li><strong>202 Accepted</strong> is the HTTP status this service returns instead of 200: "I have taken the work; it is not done yet; here is where to ask about it."</li>
+</ul>
+<callout type="key" title="The idea in one sentence">
+<p>Never do slow work inside the request: store the file, write a job row in the same transaction, answer <strong>202 Accepted</strong> with the job id — and let a worker that owns its own lifetime do the slow part while the client polls for status.</p>
+</callout>
+<p>The flow, once, end to end — every arrow is a step you can see in a database row or an HTTP response in this lesson's run:</p>
+<diagram title="Upload to retrieval: who does what, and when" caption="The client's HTTP request only spans the first three arrows (upload, store, job row, 202) - milliseconds. The worker owns extract-chunk-embed-store, and every state change it makes is a row you can read. The client later polls GET /jobs/{id} or searches; the diagram shows a search succeeding only after the worker committed.">
+flowchart TB
+  C["Client: upload file"] -->|"POST /documents"| API["FastAPI endpoint"]
+  API -->|"store bytes"| F["files/sha256.pdf<br/>(content-addressed)"]
+  API -->|"insert ONE job row"| J["jobs table:<br/>status = queued"]
+  API -->|"202 Accepted + job_id"| C
+  W["Worker thread<br/>(claim, run, repeat)"] -->|"atomic claim<br/>(UPDATE ... WHERE queued)"| J
+  W -->|"extract, clean, chunk,<br/>embed, store"| D["documents + chunks<br/>status = succeeded"]
+  C -->|"GET /jobs/id"| J
+  C -->|"GET /search"| D
+  D -->|"top-k chunks"| C
+</diagram>
+<p>Notice what the request does NOT do: it does not extract, chunk or embed anything. Those steps are the worker's job, and because they live in a table row rather than a thread, they survive the request, the connection, and — as we will crash-test — the process itself.</p>
+</step>
+
+<step id="why" title="Why the request must not carry the work — measured">
+<p>What goes wrong without the pattern? The upload endpoint tries to do everything inline: the client's connection stays open while the server extracts, chunks and embeds. Two things kill this design, and both are arithmetic before they are experience:</p>
+<ol>
+<li><strong>The request's time budget is not yours.</strong> Clients time out, proxies time out, load balancers drop idle connections. Measured on this machine (capture below, section A): the 6-page corpus handbook takes <strong>0.06 s</strong> to extract, chunk and embed — harmless. But that is about 10 ms per <em>page</em>, so a 400-page document is, by proportion, <strong>4 s of work</strong> inside one request; and the same daily batch of 50 such documents is 200 s — no HTTP request survives that, and nothing about the numbers depends on this laptop except the exact milliseconds.</li>
+<li><strong>A timed-out request loses the work, and the retry repeats it.</strong> If the client disconnects at second 30, the server either keeps burning CPU for an answer nobody will read, or aborts. Either way the work is gone and the user's retry starts from zero. With the job pattern, the retry is free: the second upload finds the same content hash and gets the same job back (section C below).</li>
+</ol>
+<callout type="warn" title="The failure you must feel before the pattern makes sense">
+<p>Run section A of <code>bg_pipeline_demo.py</code> and read the two lines: "4 s of work INSIDE one HTTP request" and "submit the same file as a JOB ... 1 ms -> HTTP 202 Accepted". Same work, two designs, a factor of roughly 4,000 between the request's cost in the two worlds (4,000 ms vs 1 ms). The pattern is not an optimisation of the slow path; it is the removal of the slow path from the request.</p>
+</callout>
+</step>
+
+<step id="relevance" title="Why AI ingestion specifically needs this">
+<ul>
+<li><strong>Every ingestion step is slow and bursty.</strong> Text extraction is CPU-bound parsing; embedding is a model call per chunk (here a local stand-in measured in milliseconds; a hosted embedding API is a network call with its own rate limits — <a href="lesson:m16/caching-rate-limits">the caching and rate-limit lesson</a> covers being a polite caller of one). Work that used to be "save a row" is now seconds per document.</li>
+<li><strong>Uploads arrive at human speed, retrieval must be instant.</strong> A support admin uploads 30 policy PDFs at 17:00; customers ask questions at 17:01. The queue decouples the two: ingestion throughput is a worker-count dial, retrieval latency never sees it.</li>
+<li><strong>Failures are normal, not exceptional.</strong> One of Meridian's four corpus PDFs is a scanned image with no text layer — extraction produces 0 characters. In-request, that is an exception in a user's face plus a lost request. In a job, it is one row going to <code>failed</code> with a message, while 35 siblings succeed. The run below shows exactly that split.</li>
+<li><strong>The index has correctness obligations a file store does not.</strong> Re-uploads must not duplicate chunks; a changed document must replace its old chunks atomically; a deletion (right-to-be-forgotten) must make the document un-retrievable immediately. Those are transactions over the index — the job table gives you one place to sequence them.</li>
+</ul>
+</step>
+
+<step id="internals" title="The job table, the state machine, and the atomic claim">
+<h4>1. One table row per unit of work</h4>
+<p>The whole design fits in three tables (the full schema is in <code>apps/bg_ingestion_api.py</code>):</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Table</th><th>Holds</th><th>Key columns</th></tr></thead>
+<tbody>
+<tr><td><code>jobs</code></td><td>one row per unit of work</td><td><code>job_id</code>, <code>doc_id</code>, <code>source</code> (stored file path), <code>content_hash</code> (the idempotency key), <code>status</code>, <code>attempts</code>, <code>progress/total</code>, <code>message</code></td></tr>
+<tr><td><code>documents</code></td><td>current index entry per document</td><td><code>doc_id</code>, <code>version</code>, <code>chunk_count</code></td></tr>
+<tr><td><code>chunks</code></td><td>the searchable pieces</td><td><code>(doc_id, chunk_no)</code>, <code>text</code>, <code>vector</code> (50 float32 numbers as a 200-byte BLOB)</td></tr>
+</tbody></table></div>
+<p>Every state change is an UPDATE of that one row — which is what makes the whole thing inspectable, resumable and crash-safe.</p>
+<h4>2. The state machine</h4>
+<diagram title="The life of a job, as states" caption="Solid arrows: the normal path and the terminal states. The retry loop is bounded: each running attempt that fails transiently goes to retrying, and the claim query picks retrying jobs up again; after MAX_ATTEMPTS (3 here) the job goes to dead - the dead-letter state, where a human or an alert looks at it. A permanent failure (the scanned PDF) skips retries entirely: retrying cannot fix a missing text layer.">
+flowchart TD
+  U["upload accepted"] -->|"job row written"| Q["queued"]
+  Q -->|"worker claims (atomic UPDATE)"| R["running"]
+  R -->|"extract, chunk, embed, store committed"| S["succeeded"]
+  R -->|"PERMANENT error: scanned PDF, corrupt file"| F["failed"]
+  R -->|"transient error, attempts below MAX_ATTEMPTS"| T["retrying"]
+  T -->|"worker claims again after backoff"| R
+  R -->|"attempts reached MAX_ATTEMPTS"| D["dead (a human or alert looks)"]
+</diagram>
+<p>The distinction <code>failed</code> (permanent, no retry) versus <code>retrying</code> (transient, try again) versus <code>dead</code> (transient but out of attempts — the dead-letter state) is load-bearing: classify wrong and you either burn three attempts on a file that can never succeed, or fail permanently on a hiccup that one retry would have fixed. The lesson's run shows both: a locked-file fault retried to success, and the scanned PDF failing on attempt 1.</p>
+<h4>3. The atomic claim: two workers, one job</h4>
+<p>The moment you run a second worker, both may read the same queued row. The fix is one guarded UPDATE — claim it and flip the status in the same statement, conditioned on the status you observed:</p>
+<codeblock src="examples/m16/apps/bg_ingestion_api.py" fn="claim_next" level="production" title="Claiming a job is a single guarded UPDATE, not a SELECT plus an UPDATE"/>
+<p>The two lines that carry the design: the SELECT finds the oldest queued-or-retrying job inside a <code>BEGIN IMMEDIATE</code> transaction (SQLite's way of saying "serialise other writers for a moment"), and the UPDATE re-checks the status in its WHERE clause. Two workers can both select job 1; only one UPDATE can match, because after the first commits, the row's status is <code>running</code> and the second UPDATE matches 0 rows — <code>rowcount != 1</code> — so that worker rolls back and looks again. Section D of the run shows both versions: without the guard both workers run the job (attempts jumps to 2); with it, exactly one does.</p>
+<h4>4. Per-job atomicity at the storage end</h4>
+<p>When a job finishes, the new chunks replace the old ones in ONE transaction (<code>_replace_chunks</code> in the app): BEGIN, DELETE the old chunk rows, INSERT the new ones, bump the version, COMMIT. A concurrent search either sees all-old or all-new; a failed re-ingestion (the scanned-PDF case) never touches the old rows, because nothing committed. That single property is what makes "re-ingest a changed document" safe to retry.</p>
+</step>
+
+<step id="lifecycle" title="One document, end to end — and what each failure does">
+<p>Walk one Markdown upload through the whole service (every transition below is printed by the run in the python step):</p>
+<ol>
+<li><strong>Upload.</strong> <code>POST /documents</code> with the file. The endpoint stores the bytes at <code>files/&lt;sha256&gt;.md</code> (content-addressed: identical uploads write the same file) and inserts the job row in one transaction. The client gets <strong>202</strong> with <code>{"job_id": 1, "status": "queued"}</code> — measured at about 1 ms.</li>
+<li><strong>Claim.</strong> The worker's next poll claims the job: <code>queued -> running</code>, attempts 1, a guarded UPDATE.</li>
+<li><strong>Run.</strong> extract (pypdf for PDFs, plain read for Markdown) -> clean -> chunk (fixed 120-word windows, 30-word overlap — the knobs are measured in the run's section F) -> embed each chunk (GloVe stand-in, 50 numbers, BLOB) -> replace the document's chunk rows and commit. Progress is written per chunk, so a client polling <code>/jobs/1</code> can show "17/23".</li>
+<li><strong>Terminal state.</strong> <code>succeeded</code> (message: "indexed as v1: 23 chunk(s)") or <code>failed</code> (permanent, message names the cause) or — after MAX_ATTEMPTS transient failures — <code>dead</code>.</li>
+<li><strong>Use it.</strong> <code>GET /search?q=...</code> now finds the document's chunks by cosine similarity (<a href="lesson:m11/similarity-search">how cosine works is Module 11</a>).</li>
+</ol>
+<p>And the three failure lifecycles you must be able to narrate before you ship any of this: a <em>transient</em> failure retries (attempt 2, 3...) then succeeds or goes dead; a <em>permanent</em> failure fails at once with a message a human can act on ("no text layer ... OCR is not run here"); a <em>crash</em> (the whole process dies mid-work) leaves the job row at its last committed state — <code>queued</code> or <code>running</code> — and the next process to open the database picks it up. That last one is the crash-test in the python step.</p>
+</step>
+
+<step id="visual" title="Two timelines: work in the request versus work in a job">
+<p>Both panels show the same upload of a slow document (the 400-page arithmetic case, about 4 s of work). The only difference is where the work lives. Times on the request arrows are the measured/derived numbers from section A, scaled up to the 400-page document:</p>
+<svgdiagram title="The request holds 4 s of work vs the job holds it in a row" caption="Left: the inline design - one connection is held for the whole extraction+embed (about 4 s by proportion for a 400-page document, from the measured 0.06 s for 6 pages); a timeout at any proxy or client kills the work; the user's retry repeats all of it. Right: the job design - the request does two fast writes (store file, insert job row, one transaction, measured about 1 ms) and returns 202; the worker spends the 4 s on its own schedule and writes progress into the row; the client polls cheaply.">
+<svg viewBox="0 0 960 400" role="img" aria-label="Two timelines. Left: an HTTP connection held open for four seconds of inline work, ending in a timeout and lost work with a dashed arrow back to retry everything. Right: a one-millisecond 202 Accepted response, then a worker bar processing for four seconds while the client polls a job row; on success the search finds the document." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:960px">
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="20" y="20" width="450" height="356" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="38" y="46" font-weight="700">INLINE: the request does the work</text>
+<text x="48" y="72" font-size="11" fill-opacity="0.75">time 0</text>
+<line x1="80" y1="68" x2="440" y2="68" stroke="currentColor" stroke-opacity="0.4" marker-end="url(#arrB)"/>
+<text x="445" y="72" font-size="11" fill-opacity="0.75" text-anchor="end">4 s</text>
+
+<rect x="80" y="84" width="360" height="24" rx="4" fill="currentColor" fill-opacity="0.10" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="86" y="100" font-size="11.5">connection held: extract -> chunk -> embed (about 4 s)</text>
+<line x1="200" y1="112" x2="200" y2="150" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrB)"/>
+<text x="205" y="132" font-size="11" fill-opacity="0.8">timeout / disconnect at any hop</text>
+<rect x="80" y="152" width="360" height="22" rx="4" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="86" y="167" font-size="11.5">work lost; user retries; all 4 s repeat</text>
+<text x="260" y="200" text-anchor="middle" font-size="11" fill-opacity="0.7">the server has no record that work ever existed</text>
+<text x="260" y="230" text-anchor="middle" font-size="11.5" font-weight="600">one document = one held request</text>
+<text x="260" y="250" text-anchor="middle" font-size="10.5" fill-opacity="0.7">50 documents = 50 held requests, in sequence</text>
+<text x="260" y="278" text-anchor="middle" font-size="10.5" fill-opacity="0.7">a crash mid-work leaves nothing behind</text>
+
+<rect x="492" y="20" width="450" height="356" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="510" y="46" font-weight="700">JOB: the request books the work</text>
+<text x="520" y="72" font-size="11" fill-opacity="0.75">time 0</text>
+<line x1="552" y1="68" x2="912" y2="68" stroke="currentColor" stroke-opacity="0.4" marker-end="url(#arrB)"/>
+<text x="915" y="72" font-size="11" fill-opacity="0.75" text-anchor="end">4 s</text>
+
+<rect x="552" y="84" width="90" height="24" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="597" y="100" font-size="11" text-anchor="middle">store file</text>
+<rect x="648" y="84" width="90" height="24" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="693" y="100" font-size="11" text-anchor="middle">insert job row</text>
+<text x="748" y="100" font-size="11" fill-opacity="0.75">-> 202 (about 1 ms, measured)</text>
+<rect x="552" y="120" width="360" height="22" rx="4" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="558" y="136" font-size="11">worker: extract, chunk, embed, store (about 4 s)</text>
+<text x="552" y="162" font-size="10.5" fill-opacity="0.8">client polls GET /jobs/1: status, attempts, progress</text>
+<text x="552" y="182" font-size="10.5" fill-opacity="0.8">worker commits: status = succeeded (version v1)</text>
+<text x="732" y="212" text-anchor="middle" font-size="11.5" font-weight="600">a crash here loses nothing: the row says queued</text>
+<text x="732" y="232" text-anchor="middle" font-size="10.5" fill-opacity="0.7">the next process that opens the database finishes the job</text>
+<text x="732" y="260" text-anchor="middle" font-size="10.5" fill-opacity="0.7">50 documents = 50 rows; add workers, not held connections</text>
+</svg>
+</svgdiagram>
+<p>Check both panels against the run: the 1 ms submit and the 4 s (by proportion) extraction are printed in section A; the "next process finishes the job" claim is the crash-test, run for real below.</p>
+</step>
+
+<step id="analogy" title="Spring, translated — and where it stops translating">
+<ul>
+<li><strong>FastAPI's BackgroundTasks is Spring's <code>@Async</code> with no executor and no receipt.</strong> The installed FastAPI 0.168.0 class docstring says the tasks "will be called after a response has been sent to the client" — in the same process, in memory. It is perfect for fire-and-forget work that may be lost (a log write, a cache warm). It is not a queue, and the crash-test in this lesson shows the difference.</li>
+<li><strong>The worker loop is your own <code>@Scheduled</code> poller.</strong> The Spring Framework documentation (read 13 December 2026) describes <code>@Scheduled(fixedDelay=5000)</code> as a method "invoked every five seconds ... with a fixed delay, meaning that the period is measured from the completion time of each preceding invocation" — exactly the worker loop's claim-then-sleep shape, and the same caveat: it runs inside the application context of ONE process. The worker here is that, with the polling target being a shared table instead of an in-memory queue, so it survives restarts.</li>
+<li><strong>The job table is a Quartz <code>JDBCJobStore</code> in spirit.</strong> Quartz's tutorial (read 13 December 2026) distinguishes <code>RAMJobStore</code>, which "keeps all of its data in RAM", from <code>JDBCJobStore</code>, which "keeps all of its data in a database via JDBC" — and only the latter survives the application ending. Our SQLite jobs table is the second one, minus Quartz's scheduler features.</li>
+</ul>
+<callout type="warn" title="Where the analogy breaks">
+<p>Spring's async abstractions move the METHOD; the job pattern moves the STATE. A <code>@Async</code> method call is still just a runnable in someone's executor — kill the JVM and it is gone, exactly like BackgroundTasks. What survives a crash is never the scheduling mechanism; it is the persisted record of the work. That is why this lesson stores the work in a table before answering 202, and only then talks about threads. (We do not run Quartz or Spring here; the quotes are from their documentation, and no claim is made about behaviour we did not read.)</p>
+</callout>
+</step>
+
+<step id="numeric" title="By hand: the 400-page upload, the retry worst case, the double-click">
+<p>Three calculations you can redo with a pencil; each one's inputs are printed by the run.</p>
+<h4>1. The 400-page upload</h4>
+<p>Measured (section A): 6 pages take 0.06 s, so one page costs <strong>0.06 / 6 = 0.01 s</strong>. A 400-page document: <strong>400 x 0.01 = 4.0 s</strong> — that is arithmetic on a measurement, not a measurement of a 400-page PDF, and the lesson says so where it quotes it. A nightly batch of 50 such documents inline is <strong>50 x 4 = 200 s</strong> inside HTTP requests; as jobs it is 50 rows, and two workers finish it in about <strong>200 / 2 = 100 s</strong> of worker time while every upload is answered in about 1 ms. Same work, different owner.</p>
+<h4>2. The retry worst case (before you promise anyone an SLA)</h4>
+<p>A job's retry policy must have a stated worst-case wait. The teaching worker retries at a fixed 0.05 s; the production shape (the backoff arithmetic from <a href="lesson:m03/async-and-apis">the async lesson</a> and <a href="lesson:m16/fastapi-llm">the FastAPI lesson</a>) is exponential with a cap. By hand, with MAX_ATTEMPTS = 3 and backoff 1 s, 2 s, 4 s: worst-case waiting per job = <strong>1 + 2 + 4 = 7 s</strong>, plus up to 3 x (the work itself, here about 4 s) = <strong>12 s</strong>, so a single document can occupy a worker for about <strong>19 s</strong> before it goes dead. If a job can be retried after its deadline, your queue must have a visibility timeout or a lease — the row-level version here is the claim: a job stuck in <code>running</code> because its worker died is re-claimed only by a sweeper that also flips stale <code>running</code> rows back to <code>queued</code> (see the senior step; this teaching worker does not implement one, and the lesson says so).</p>
+<h4>3. The double-click upload</h4>
+<p>Idempotency, priced. One small document makes 2 chunks, so 2 embedding calls per ingestion. Submit it twice WITH the content-hash key: the second submission returns the same job — total embedding calls <strong>2</strong>. WITHOUT the key: two jobs both run — <strong>4</strong> embedding calls, and if the storage layer also appends instead of replacing, the index now holds the same sentence three times and the retrieval layer will happily hand all three to the model (<a href="lesson:m16/conversations-context">the context-window lesson</a> is where that cost lands). Scale the same double-click to the 36-document corpus: with the key, one corpus is 69 chunks (measured below); without it, a double-clicked ingestion is 138 chunks of duplicated work and a polluted index.</p>
+</step>
+
+<step id="python" title="Run it: the pipeline, the crash test, the whole corpus">
+<p>Four runs, all offline, from <code>examples/m16</code> (on Windows outside the venv, <code>py</code> in place of <code>python</code>):</p>
+<codeblock lang="bash" title="Run it">
+cd examples/m16
+python bg_pipeline_demo.py          # the six load-bearing ideas, A to F
+python bg_crashtest.py              # crash the process: what survives?
+python apps/bg_ingestion_api.py     # the whole Meridian corpus through the pipeline
+python solutions/bg_reingest_solution.py   # the exercise's reference solution
+</codeblock>
+<p>The demo script, section by section — read A against the numeric step, B against the state machine, C against the idempotency callout, D against the atomic claim, E against partial failure, F against the chunk knobs:</p>
+<output id="m16/bg_pipeline"/>
+<p>Five things to check in that output. Section A is the whole argument (0.06 s for 6 pages becomes 4 s by proportion; the submit is 1 ms). Section B shows all three terminal paths: the flaky document needed 3 attempts (two injected transient faults, then success), the scanned PDF failed at attempt 1 with a message a human can act on, and no state exists that is not printed. Section C shows the idempotency key collapsing two submissions into one job — and an append-only store handing the model the same sentence three times. Section D is the race: with the naive claim both workers run job 1 (attempts 2); with the guarded claim exactly one does. Section E is partial failure: 6 committed, 1 failed, nothing half-written. Which worker wins the race in D is timing luck; <em>that exactly one wins</em> is the guarantee.</p>
+<p>Now the crash test. Two child processes are spawned; each uploads work and then dies immediately with <code>os._exit()</code> — the crash we are studying:</p>
+<output id="m16/bg_crashtest"/>
+<p>Read the two panels against each other. With FastAPI's BackgroundTasks the response really does leave before the task (17-20 ms, under the 200 ms task) — and when the process dies, the task is simply gone: no row, no retry, no trace. With the job table, the crashed process leaves a persisted <code>queued</code> row, and a <em>different</em> process (this parent) claims and finishes it. That last sentence is also the honest answer to "why not just more threads?": threads scale work inside ONE machine and die with it; rows scale across processes and machines, because the work item lives in shared storage, not in memory. All servers here bind 127.0.0.1 on a free port and stop cleanly.</p>
+<p>And the whole corpus — 32 Markdown documents plus 4 PDFs submitted through the same <code>submit_ingest</code> path an upload takes, drained by the worker, then searched, then one document deleted:</p>
+<output id="m16/bg_ingest_corpus"/>
+<p>Read the last block twice. The scanned PDF ends <code>failed</code> with a clear message — not a silent success with an empty index, which is what happens if you never check for the zero-character extraction (a bug this lesson's app guards with one <code>if</code>). And the deletion is immediate: one search later, MKB-001 contributes zero hits, which is the right-to-be-forgotten property, verified by a run rather than asserted. The retrieval scores come from the GloVe-average stand-in: they demonstrate that the pipeline and the search work, and say nothing about any real embedding model (<a href="lesson:m11/embeddings">Module 11</a> sets out the stand-in's measured limits).</p>
+<callout type="warn" title="What the stand-in does not show">
+<p>The GloVe-average embedder is local and takes milliseconds — a real hosted embedding API is a network call with latency and rate limits, so real ingestion is slower and needs the politeness rules from <a href="lesson:m16/caching-rate-limits">the caching and rate-limit lesson</a>. Everything here runs in one process on one machine: the two-worker race is real, but multi-process SQLite contention, real queue brokers, OCR for scanned PDFs, multi-gigabyte files and failure under load are not demonstrated. Timings are from the author's Mac and vary run to run; the shapes do not.</p>
+</callout>
+</step>
+
+<step id="realworld" title="What production adds (Not run here)">
+<callout type="warn" title="What is NOT production-ready in this lesson's code">
+<p>Honest inventory of <code>apps/bg_ingestion_api.py</code> and the demo scripts: no sweeper for jobs stuck in <code>running</code> after a worker crash (the interview step names the fix); no queue-depth limit or backpressure (uploads are never rejected); no authentication on any endpoint (the next lesson adds it); no audit trail on delete; one SQLite file, so no multi-machine workers and no concurrent-writer scale; the chunk knobs are teaching values, not tuned ones; the embedder is a GloVe-average stand-in, so all timings and scores say nothing about real embedding APIs; and there is no OCR, so scanned PDFs are a dead end. Every one of those gaps is deliberate — each is the subject of a later step, lesson or named alternative.</p>
+</callout>
+<p>None of the following is run in this lesson; each is named so you know what the toy is missing:</p>
+<ul>
+<li><strong>A real job queue or broker.</strong> The category is "a separate service that stores work items and hands them to workers": tools and hosted services exist that give you redelivery, visibility timeouts (a claimed job whose worker dies is re-offered after N seconds), priorities, and dashboards. At small scale a database table — what you built — is a legitimate queue; the trade-off is that you own the lease/sweeper logic that a broker gives you. We do not run any such product here and make no claims about their APIs.</li>
+<li><strong>Push instead of poll.</strong> The client polling <code>/jobs/{id}</code> every few seconds is the simplest correct design; production often adds a webhook callback or a websocket notification when a job finishes. Same job table, different notification channel.</li>
+<li><strong>OCR.</strong> The scanned PDF fails honestly here. A production pipeline either routes scanned files to an OCR stage (itself a job, itself fallible, itself billed) or rejects them at upload time with a clear error. Choosing is a product decision, not a technical one.</li>
+<li><strong>Storage hygiene.</strong> Content-addressed blob storage with lifecycle rules, virus scanning, size and type limits at the upload boundary, and a reaper for files whose jobs went dead.</li>
+<li><strong>Alerting on the dead-letter state.</strong> A <code>dead</code> row that nobody reads is a user silently not getting their document. Production wires the dead-letter count to an alert.</li>
+</ul>
+</step>
+
+<step id="enterprise" title="Meridian: stage 8-9, an ingestion service for the knowledge base">
+<meridian title="Stages 8-9: document RAG behind an API">
+<p>Stage 8 (<a href="lesson:m11/project-pdf-assistant">the document-based RAG project</a>) answered questions from uploaded PDFs as a script. Stage 9 turns Meridian into a <em>service</em>, and this lesson is its ingestion half: <code>POST /documents</code> for the admin who uploads policy PDFs and Markdown, <code>/jobs/{id}</code> for the UI's progress bar, and a worker that keeps the chunk-and-vector index fresh without ever holding an HTTP request for seconds. The corpus run ingested all 35 ingestible documents (69 chunks) and failed the scanned one loudly — exactly the two behaviours a real deployment needs. The retrieval half (per-tenant search, and who may call it) is <a href="lesson:m16/auth-multitenancy">the next lesson</a>, and the cost of re-embedding a whole corpus belongs to <a href="lesson:m16/routing-cost">the cost lesson</a>.</p>
+</meridian>
+<p>Three enterprise rules this stage makes concrete:</p>
+<p><strong>Idempotency is a contract with an unreliable network, not a nicety.</strong> Every retry, every double-click, every mobile network drop will re-send an upload. The content hash turns all of them into one job. The same key pattern will return in <a href="lesson:m16/production-errors">the error-handling lesson</a> as an idempotency key on POST requests.</p>
+<p><strong>Partial failure must be boring.</strong> A 30-document upload where document 27 is corrupt must yield 29 indexed documents and one readable failure — never a rolled-back batch, never a half-indexed document. Per-job transactions buy that for free; the run's section E is the proof.</p>
+<p><strong>Deletion is a product feature with a deadline.</strong> "Remove this customer's data" (right-to-be-forgotten) must include chunks and vectors, must be immediate, and in production must also be auditable. This toy deletes synchronously and keeps no audit trail — the gap is named in the callout below.</p>
+</step>
+
+<step id="mistakes" title="Misconceptions and common mistakes">
+<callout type="misconception" title="BackgroundTasks is a queue">
+<p>It is not. The installed class's own docstring says it: tasks "will be called after a response has been sent to the client" — in the same process, in memory, with no persistence. Crash the process and the work is gone, and nothing records that it existed; the crash-test measured exactly that. It is the right tool for work you can afford to lose (logging, cache warming) and the wrong one for ingestion.</p>
+</callout>
+<callout type="misconception" title="202 means the work is done">
+<p>202 means the work is <em>booked</em>. The client must poll (or be notified) and handle <code>failed</code>: the scanned-PDF upload in the corpus run also returned 202, and the failure arrived later, on the job row. A UI that treats 202 as success shows a document that will never be searchable.</p>
+</callout>
+<callout type="misconception" title="Retry everything a few times">
+<p>Classify first. The scanned PDF fails identically on every attempt; three retries just delay the user's error message by the full backoff (7 s by the hand arithmetic above) and triple the work. Permanent failures fail at once; transient ones retry; only the transient-and-exhausted land in <code>dead</code> for a human.</p>
+</callout>
+<ul>
+<li><strong>The silent empty index.</strong> If extraction returning 0 characters is not checked, a scanned PDF "succeeds" with zero chunks and the document is simply unfindable — no error anywhere. The app's one <code>if</code> turns that into a loud <code>failed</code>; the corpus run shows the message.</li>
+<li><strong>The unguarded claim.</strong> Two workers, a SELECT and then an UPDATE without the status check: both run the job (attempts 2, duplicate side effects, doubled cost) — measured in section D. The fix is one WHERE clause, shown line by line in the internals step.</li>
+<li><strong>Chunk knobs copied from a blog post.</strong> <code>chunk_words=120</code>, <code>overlap_words=30</code> are this corpus's teaching values. Section F shows 3-word chunks returning a fragment that cannot answer and whole-document chunks handing the model 2,029 words; the right value is measured on <em>your</em> corpus and question set (<a href="lesson:m11/rag-evaluation-failures">the evaluation lesson</a> is the measuring stick).</li>
+<li><strong>Indexing the metadata.</strong> A real bug from building this lesson: search for "refund deadline" first returned <code>invoice_faq</code> as the top hit (score 0.791), because the Markdown documents' <code>---</code> metadata headers (<code>doc_id</code>, <code>version</code>, <code>last_updated</code>...) were being embedded along with the text. Stripping the header moved <code>MKB-001</code> to the top (0.794). Symptom: an irrelevant top hit; cause: the index contains words no human wrote; fix: clean the text before embedding, not after.</li>
+<li><strong>One worker is a throughput decision you forgot to make.</strong> At 4 s per heavy document, one worker drains 15 documents a minute — and one worker is all the demo ever starts. Two workers double that — but only if the claim is atomic; otherwise they double the same job instead.</li>
+</ul>
+</step>
+
+<step id="proscons" title="What each design costs, and when not to use it">
+<div class="cols-2">
+<div class="card"><h4>Job table + worker (this lesson)</h4>
+<ul>
+<li><strong>Advantages.</strong> Survives crashes and restarts (crash-tested); scales by adding workers or machines, because the work lives in shared storage; every state change inspectable in SQL; retries, dead-letter and progress come almost free; the client gets 202 in about 1 ms.</li>
+<li><strong>Costs.</strong> You own the claim logic, the sweeper for stale <code>running</code> rows, and the schema migrations; polling adds latency (one poll interval) between "finished" and "noticed"; SQLite serialises writers, so this exact implementation stops scaling at one busy machine.</li>
+<li><strong>Unnecessary when</strong> the work is milliseconds and losable — then do it inline (a thumbnail resize from bytes you already have) or as a BackgroundTask (a log write).</li>
+</ul></div>
+<div class="card"><h4>FastAPI BackgroundTasks</h4>
+<ul>
+<li><strong>Advantages.</strong> Three lines of code, no schema, no polling; runs immediately after the response; perfect for side effects that must not delay the reply but may be lost.</li>
+<li><strong>Costs.</strong> No persistence (crash-tested: work lost, no trace); no retries; no visibility — the caller never learns the outcome; dies with the process; cannot scale across machines because the queue is that process's memory.</li>
+<li><strong>Unnecessary when</strong> the work matters: if a lost job means a user's document is silently missing, it is the wrong tool, regardless of how small the code is.</li>
+</ul></div>
+</div>
+<p>And the third option, named honestly: a dedicated queue service (Celery, RQ and hosted queues are the category names; none is run here and nothing is claimed about their APIs) moves the broker, the redelivery and the visibility timeout out of your code, at the cost of an extra infrastructure component, its failure modes, and its operational load. The table you built makes you understand exactly what you would be paying that service for.</p>
+</step>
+
+<step id="alternatives" title="Choosing between the options, honestly">
+<div class="table-wrap"><table>
+<thead><tr><th>Need</th><th>Options, and when each wins</th></tr></thead>
+<tbody>
+<tr><td>Do slow, losable work after the reply</td><td><code>BackgroundTasks</code> — smallest possible surface; wins only when losing the work is acceptable (logging, cache warming, notification dispatch that another system will re-trigger anyway).</td></tr>
+<tr><td>Durable background work, one service</td><td>A job table in your existing SQL database + a worker thread/process (this lesson). Wins up to the point where write contention or cross-service needs appear; you already operate the database, so there is nothing new to run.</td></tr>
+<tr><td>Many workers, many machines, priorities</td><td>A dedicated queue product ("Not run here": the category provides redelivery, visibility timeouts, priorities). Wins when a second service's worth of operational cost is cheaper than owning lease logic and when ingestion volume is genuinely large.</td></tr>
+<tr><td>Client needs the result</td><td>Polling <code>/jobs/{id}</code> (simplest, this lesson), a webhook (client-run service), or a websocket push (<a href="lesson:m16/streaming">the streaming lesson</a> covers SSE/WebSockets). Poll every few seconds; do not tight-loop.</td></tr>
+<tr><td>Report progress</td><td>A <code>progress/total</code> pair on the job row, updated per chunk (this app). Wins because it reuses the polling channel; a percentage requires knowing the total up front, which extraction gives you after the chunking step — so report chunks, not percent, until then.</td></tr>
+</tbody></table></div>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="Why does the upload endpoint return 202 instead of 200?">
+<p>Because the work the client asked for is not done when the response is sent; 202 ("Accepted") says exactly that and points at a way to check later (here, the job id). A 200 would promise the document is ingested, which is false at response time — the client would stop asking and the UI would show a document that may still fail (or be a scanned PDF that always will). The resource is the job, not the document.</p>
+</qa>
+<qa level="fundamental" q="What is an idempotency key, and why is a content hash a good one here?">
+<p>It is a value that identifies the work, so a repeated request maps to the same work item instead of a new one. The sha256 of the uploaded bytes is ideal for ingestion because it is intrinsic (both a double-click and a network retry produce identical bytes), it is cheap to compute (measured: part of the 1 ms submit), and identical content collides for the right reason — it IS the same document. The one thing it cannot express is "same bytes, different intended document", which is why the job also carries an explicit doc_id, and re-uploads of the same doc_id with different bytes become version 2, not a duplicate.</p>
+</qa>
+<qa level="intermediate" q="Two workers both want the same queued job. What happens, with and without the guarded UPDATE?">
+<p>Without the guard (SELECT the oldest queued job, then UPDATE by id with no status check), both workers pass through: both update the row, both run the work, attempts doubles and every side effect of the job happens twice — the run measured attempts=2 for one job. With the guard — UPDATE ... WHERE job_id=? AND status IN ('queued','retrying') inside a BEGIN IMMEDIATE transaction — only one UPDATE can match, because the first committer has already changed the status; the other sees rowcount 0 and backs off to look again. One job, one worker, provably (section D printed exactly one winner; which one wins is timing luck).</p>
+</qa>
+<qa level="intermediate" q="A scanned PDF with no text layer reaches your pipeline. Walk through what should happen.">
+<p>Extraction returns 0 characters. That is a PERMANENT failure: no number of retries creates a text layer. So the job fails at attempt 1 with a message naming the cause and the missing capability ("needs OCR, which is not run here"), the document gets no chunks, no empty index entry appears, and the client's next poll sees status=failed with that message. The two bugs this prevents: a silent success with an unfindable document, and 3 retries x backoff (7 s by the hand arithmetic) spent re-discovering the same impossibility. The corpus run shows the exact row.</p>
+</qa>
+<qa level="intermediate" q="A batch of 7 documents is ingested and the 7th is broken. What is committed?">
+<p>Six documents and their chunks — each job commits its own document atomically, so there is never a moment with a half-indexed document, and one job's failure cannot roll back another's work (per-job transactions, unlike a batch transaction). The 7th job ends failed with the reason. What must NOT happen: the whole batch rolling back (the six good documents disappear for one bad file), or the batch partially committing without any record of what failed. The run's section E printed the 6/1 split.</p>
+</qa>
+<qa level="advanced" q="Your job table says a job is 'running' but its worker crashed an hour ago. What went wrong, and what do you add?">
+<p>The claim flips queued to running before the work starts, and nothing flips it back if the process dies mid-run — the row-level version of a lost lease. Add a heartbeat or a claimed_at timestamp plus a sweeper: a periodic task that finds running jobs whose claim is older than a visibility timeout and either resets them to queued (at-least-once delivery) or marks them dead. Choosing at-least-once means every job must be idempotent at the storage end too — this pipeline is, because re-running an ingest just replaces the same document's chunks in one transaction. (This teaching worker deliberately omits the sweeper; the gap is named in the lesson.)</p>
+</qa>
+<qa level="advanced" q="You are handed Meridian's ingestion requirements: admins upload policy PDFs, customers search within a minute. Design the throughput story.">
+<p>Bound everything explicitly. Measure per-document work (here: about 10 ms per page, so a 400-page document about 4 s). Pick the latency SLA (searchable within 60 s of upload) and derive worker count from it: one worker drains about 15 four-second documents a minute, so a sustained arrival rate of more than 15 heavy uploads a minute needs more workers than one — the queue absorbs bursts, but it drains at (workers x 15) documents a minute, and an unbounded queue just moves the outage to midnight. Add the retry worst case to the latency promise (a transiently failing job can wait 7 s of backoff before its next attempt), make uploads idempotent so retries are free, alert on the dead-letter count, and measure the embedding provider's rate limit before promising anything — the polite-caller rules are the caching lesson's. Then say honestly: numbers from a laptop prove the code paths, not production behaviour; load-test before an SLA.</p>
+</qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: atomic re-ingestion, through the API only">
+<p>The app ships with a bug-shaped gap that this exercise closes: what happens when a document is re-ingested with a SCANNED PDF — does the old version survive? Using only the HTTP API of <code>apps/bg_ingestion_api.py</code> (upload, poll, inspect, search — no direct database access), show all three properties:</p>
+<ol>
+<li><strong>Versioned re-ingestion.</strong> Upload a Markdown document saying refunds are within 30 days; poll until terminal; search for "when can I request a refund". Then upload a <em>changed</em> version (45 days, invoice ID required) under the same <code>doc_id</code> and show the document row is now version 2 and the search serves the 45-day sentence with no trace of the 30-day one.</li>
+<li><strong>Failed re-ingestion changes nothing.</strong> Upload <code>datasets/meridian_kb/pdf/scanned_notice.pdf</code> under the same <code>doc_id</code>. The job must end <code>failed</code> — and the document must still be version 2, searchable, intact. Explain in one sentence why nothing changed (which transaction protects it?).</li>
+<li><strong>Deletion is immediate.</strong> DELETE the document and show the same search returns nothing for it, and <code>GET /documents/{doc_id}</code> is 404.</li>
+</ol>
+<p>Predict each poll's output before you run it. A reference solution is in <code>examples/m16/solutions/bg_reingest_solution.py</code> — try it yourself first, then run:</p>
+<codeblock lang="bash" title="Run the reference solution">
+cd examples/m16
+python solutions/bg_reingest_solution.py
+</codeblock>
+<output id="m16/bg_exercise"/>
+<p>Check the run against your predictions: version 2 replaces version 1 in the search results (the old sentence is gone, not merged), the scanned re-ingestion leaves version 2 untouched, and after the DELETE the document answers 404 and contributes zero hits. If your own version needed a direct SQL query anywhere, you broke the exercise's constraint — the API is the only client production code gets too.</p>
+</step>
+
+<step id="senior" title="What a senior engineer worries about">
+<callout type="senior" title="Delivery guarantees are a design decision, not a default">
+<p>This pipeline is at-least-once with idempotent jobs, which is the honest default: claim, work, commit, and if anything dies, run it again — safe because re-running an ingest replaces the same chunks in one transaction. Exactly-once is not a property you can build into a worker at all; it is at-least-once plus idempotent effects. State which one you have, out loud, in the design doc — because the answer changes what happens when (not if) a worker dies mid-job.</p>
+</callout>
+<ul>
+<li><strong>The dead-letter state is a promise to a human.</strong> A job reaching <code>dead</code> means the system gave up; if nobody is paged, the user's document silently never appears. Wire the dead count to an alert, and give the runbook the SQL to read them (the next lesson, <a href="lesson:m16/production-errors">production errors</a>, builds that runbook).</li>
+<li><strong>Stale claims need a sweeper.</strong> Any claim-based queue needs a lease/visibility timeout, or one crashed worker parks a job in <code>running</code> forever. This teaching worker omits it — the interview step and the numeric step both name the gap so the learner does not copy the toy into production believing it complete.</li>
+<li><strong>Backpressure beats queues that grow forever.</strong> A worker that polls is naturally patient, but nothing here limits the queue depth: at some arrival rate you must reject uploads (a 429-shaped answer, <a href="lesson:m16/caching-rate-limits">the rate-limit lesson</a>) rather than accept work you cannot drain — an unbounded queue just moves the outage to midnight.</li>
+<li><strong>Deletion deserves audit.</strong> Right-to-be-forgotten is a legal promise: production needs an immutable record of what was deleted, when and by whom, next to the fast synchronous delete this toy implements.</li>
+<li><strong>Measure the real thing before promising throughput.</strong> Every number in this lesson is a laptop measurement or arithmetic on one; a senior repeats them against the real embedding provider's rate limit and the real corpus's page counts before writing them into a design.</li>
+</ul>
+<p>Next, the ingestion service gets the questions the previous lessons deferred: who may call it, whose documents may the search see, and what a leak looks like when a retrieval layer forgets the third question — <a href="lesson:m16/auth-multitenancy">authentication, authorisation and multi-tenancy</a>.</p>
+</step>

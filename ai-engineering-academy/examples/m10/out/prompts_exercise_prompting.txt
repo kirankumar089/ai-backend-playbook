@@ -1,0 +1,17 @@
+Part A: triage_v3 plus one example pair, counted with the real GPT-2 tokenizer:
+  tokens without the pair: 41   with the pair: 60   budget: 120
+  example pairs that fit: 4
+  reply with the pair in the history: 'I do not have a scripted answer for that.'
+  the wire body carries 3 messages: ['user', 'assistant', 'user']  (the example IS in the request)
+
+Part B: golden cases, old and new:
+  PASS  v2 exact reply   reply 'This ticket looks urgent.'
+  FAIL  v3 same ticket   reply 'Urgent.'
+  PASS  v3 one word      7 chars, no newline: 'Urgent.'
+  PASS  v3 no ticket id  no ticket id in reply
+
+The trap: v3 DID change the reply - 'Urgent.' instead of 'This ticket looks urgent.' - but not because
+  a model obeyed. The stand-in's script reacts to the phrase 'one word' in the system prompt (see
+  offline_llm/scenarios.py). Pinning the exact v2 reply as a golden case made the harness report a
+  regression when the real change was in OUR prompt wording; the max_len case is the honest check to pin.
+  Whether a REAL model answers in one word after the v3 wording is not shown by this offline run.

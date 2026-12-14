@@ -1,0 +1,29 @@
+written with encoding='utf-8'; the subject is: 'Caf\xe9 Men\xfa does not load'
+
+A. the healthy reader names the same encoding the writer used:
+   read with encoding='utf-8' -> subject: 'Caf\xe9 Men\xfa does not load'
+
+B. the broken reader: a Windows program using the cp1252 code page
+   (open() without encoding used the locale encoding before Python 3.15):
+   read with encoding='cp1252' -> subject: 'Caf\xc3\xa9 Men\xc3\xba does not load'
+   <- no error: every byte mapped to SOME character, so the subject is
+      quietly corrupted ('Cafe Menu' with two mangled accents). The CSV is
+      still 'valid' - the damage is invisible until a person looks at it.
+
+C. a reader under an ASCII locale, or a parser that insists on ASCII:
+   read with encoding='ascii' -> UnicodeDecodeError: 'ascii' codec can't decode byte 0xc3 in position 36: ordinal not in range(128)
+   <- the other direction: a crash on a file that is perfectly valid UTF-8.
+
+the diagnosis: bytes on disk are not text; an encoding is the AGREEMENT
+between writer and reader. Name it on both ends: encoding='utf-8' on every
+open(), and newline='' with the csv module. If a read fails or garbles,
+ask what encoding the file was written with before changing anything else.
+
+the fixes, in order of preference:
+   1. always name encoding='utf-8' (or the file's real encoding) explicitly;
+   2. keep data interchange in UTF-8, and reject anything else at the boundary;
+   3. on Python 3.15+ the default became UTF-8, but naming it costs nothing
+      and still documents the intent.
+
+prevention: grep the codebase for open( calls without encoding= - each one is
+a file whose meaning depends on which machine runs the code.

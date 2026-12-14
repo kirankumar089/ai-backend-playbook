@@ -1,0 +1,1 @@
+schema=PASS max_steps=PASS policy=PASS repeated_call_check=PASS trace=PASS approval=PASS

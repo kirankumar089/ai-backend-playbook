@@ -1,0 +1,70 @@
+auth_tokens_demo: the moving parts of authentication and tenancy, offline
+(JWTs signed with a fixed teaching secret; timestamps fixed to make output stable)
+
+A. API KEYS: store the hash, compare in constant time
+   key:   alice-demo-key-4f9a2c
+   stored: 0b9a9d4cd3d194508ba8742b97fb01e6b548698d835696c27d62d7e5db0801fb   (sha256 hex; the key itself is nowhere in the database)
+   correct key verifies: True, tampered key: False
+   both compared with hmac.compare_digest, whose documentation says it
+   'uses an approach designed to prevent timing analysis, making it
+   appropriate for cryptography' - a plain == stops at the first differing byte,
+   and a stopwatch over many guesses turns that into one leaked character at a time
+
+   by hand: why a weak key loses (arithmetic, not sentiment)
+   a 6-char key: 62^6 = 56,800,235,584 options
+   at 1,000,000 guesses/s: 56,800,235,584 / 1,000,000 = 56,800 s ~ 15.8 hours to try them all
+   the stored form is sha256 of the key, so guesses are free to hash offline:
+   sha256 preimage space is 2^256 = 1.16e+77 - the arithmetic says: never let the KEY be small,
+   and rate-limit /token, because this toy does not
+
+B. JWT ANATOMY: header.payload.signature, decoded by hand
+   token: eyJhbGciOiJIUzI1NiIsInR5...mIBuWbGza9zY  (204 characters)
+   header    (36 ch): {'alg': 'HS256', 'typ': 'JWT'}
+   payload   (123 ch): {'sub': 'alice', 'tenant': 'acme', 'roles': ['admin', 'viewer'], 'iat': 1900000000, 'exp': 1900003600}
+   signature (43 ch, base64url of 32 bytes: 32 * 4/3 = 42.67 -> 43 ch)
+   length arithmetic: 36 + 1 + 123 + 1 + 43 = 204 characters
+   the signature is HMAC-SHA256(header + '.' + payload) with the server's secret:
+   change one character of the payload and the signature no longer matches (section D)
+   exp - iat = 1900003600 - 1900000000 = 3600 s (TOKEN_TTL_S=3600); a client caches the token at most that long
+
+C. EXPIRY: the claim that makes tokens temporary
+   token minted just now (iat = current epoch): decodes fine, exp is 3600 s in the future
+   the same shape of token with iat=1000, exp=4600: token has expired (ExpiredSignatureError under the hood)
+   so a leaked token is a problem for TOKEN_TTL_S seconds, not forever - that is
+   the whole reason exp exists, and why TOKEN_TTL_S is hours, not years
+
+D. THE WAYS PYJWT REJECTS A TOKEN (all verified on this install)
+   1. tampered payload -> InvalidSignatureError
+      InvalidSignatureError: Signature verification failed
+   2. decoding WITHOUT an algorithms list -> DecodeError (PyJWT refuses to guess)
+      DecodeError: It is required that you pass in a value for the "algorithms" argument when calling decode().
+   3. "alg": "none" - the unsigned-token attack
+      with a key supplied: InvalidKeyError: When alg = "none", key value must be None.
+      without a key:       InvalidSignatureError: Signature verification failed (a decoder that accepts "none" trusts ANY payload)
+   4. an HS256 token presented to a decoder pinned to RS256 -> InvalidAlgorithmError
+      InvalidAlgorithmError: The specified alg value is not allowed
+   5. and the warning for a weak secret, from PyJWT itself:
+      a 5-byte HMAC key raises 2 x InsecureKeyLengthWarning (encode + decode); the teaching secret is 36 bytes, above the 32-byte minimum
+
+   the pattern to copy, all in one place: decode_token() in apps/auth_tenant_api.py
+   - one pinned algorithms list (ALGORITHMS = ['HS256'])
+   - a secret >= 32 bytes
+   - every failure mapped to ONE user-facing answer: 401, never a stack trace
+
+E. THE TENANT LEAK: similarity has no concept of ownership; the WHERE clause does
+   question: 'when can I request a refund?'  (asked as acme's user; the index holds acme + globex)
+   tenant_search (WHERE tenant_id='acme'):
+     acme-refunds     score=0.780  Acme refund policy: refunds must be requested with...
+     acme-support     score=0.600  Acme support is available 9am to 5pm, Monday to Fr...
+   naive_search (NO filter):
+     globex globex-refunds   score=0.792  Globex refund policy: refunds must be requested wi...
+     acme   acme-refunds     score=0.780  Acme refund policy: refunds must be requested with...
+     acme   acme-support     score=0.600  Acme support is available 9am to 5pm, Monday to Fr...
+   acme's top-3: 1 globex hit(s) (their 45-day refund policy, invoice rule included) - a compliance incident, not a bug report
+   self-check: assert no foreign hits in tenant_search, and it passed
+   (a regression that removes the filter now fails THIS assert, not a customer)
+   post-filtering after ranking is NOT the fix: the foreign score and text were
+   already computed and (in a streaming design) already partly on the wire
+
+no network, no identity provider, no real secrets: everything above is a stand-in
+for what production would do - and the differences are the lesson's 'Not run here' list

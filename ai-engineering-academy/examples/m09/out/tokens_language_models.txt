@@ -1,0 +1,15 @@
+Synthetic support-ticket corpus; context is the previous token: the
+top next tokens (token: probability):
+  export: 0.124
+  pro: 0.119
+  login: 0.102
+  logo: 0.102
+  report: 0.101
+  total probability: 1.000
+uncertainty: 3.44 bits; perplexity intuition: 2**3.44 = 10.88 equally likely choices
+hand check: P(export | the) = 107/863 = 0.124
+one seeded continuation: logo on the logo on our records since
+one-token table entries: 321; two-token-context table entries: 551
+among 200 fixed-seed samples, exact training-text copies: bigram 4; trigram 39
+seeded sample not in training data: good morning , feature request : sort the colour of my dashboard thanks
+This is a mechanism demo on invented tickets, not a quality comparison.

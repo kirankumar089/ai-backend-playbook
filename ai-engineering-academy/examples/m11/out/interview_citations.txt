@@ -1,0 +1,3 @@
+grounded answer: citations [('MKB-001', 'c1')] -> ungrounded: []
+invented citation [('MKB-001', 'c9')] -> ungrounded [('MKB-001', 'c9')]
+wrong-claim answer passes the pointer check: a citation is a pointer, not proof of the sentence

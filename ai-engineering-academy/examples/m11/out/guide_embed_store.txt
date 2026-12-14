@@ -1,0 +1,4 @@
+stored 32 doc vectors, dim 50, norms ~1.0
+re-embedding doc 0 reproduces the stored vector exactly
+OOV query norm 0.0 -> all 32 dot scores 0.0; ranking is a tie, order arbitrary
+q49 used words: ['plan', 'has', 'unsupported', 'feature', 'plans', 'have']; 'saml' has no GloVe vector

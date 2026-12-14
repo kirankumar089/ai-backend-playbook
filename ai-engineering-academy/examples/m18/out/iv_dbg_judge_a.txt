@@ -1,0 +1,6 @@
+picks on the original order: A A A A
+picks after swapping each pair: A A A A
+verdict changes on swap: 0/4 (a content-reading judge changes 2 of 4 here)
+symptom: identical verdicts under a swap -> the judge follows position, not content
+fix: run the swap probe before trusting any judge score; reject a 0-change judge
+This judge is a hand-written rule, not a language model.

@@ -1,0 +1,3 @@
+Record the actual CPU name and GPU fields from your own Windows run.
+Do not compare timings from different devices as a universal ranking.
+Use the report template in setup_hardware_report.txt.

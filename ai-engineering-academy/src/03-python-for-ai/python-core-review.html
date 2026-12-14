@@ -1,0 +1,217 @@
+<lede>For AI engineering, Python is the working language around the model: it loads records, shapes inputs, and connects libraries. This is a Java engineer's practical review of the language behaviors most likely to surprise you, not a tour of syntax for its own sake.</lede>
+<objectives>
+<li>Read a small Python function using positional, keyword-only, variadic and default arguments, and explain its return value</li>
+<li>Choose correctly among lists, tuples, dictionaries and sets; trace unpacking, sorting, equality and object identity</li>
+<li>Explain the Python traps around mutable defaults, closures, truthiness, integer division, scope, imports and ordering</li>
+<li>Run a script, distinguish its output from a traceback, and use a REPL to test a small expression</li>
+<li>Use functions and standard-library containers to summarize Meridian records without bringing in a data framework</li>
+</objectives>
+<prereq>Know the basics of Python syntax and functions, and have completed <a href="lesson:m00/python-environment">Python environment setup</a>. Use the academy Python environment where configured. Examples use the standard library only. Java comparisons are orientation, not claims that the languages behave identically.</prereq>
+
+<step id="what" title="Python is the glue around AI, not just notebook syntax">
+<p>When a model predicts, it usually receives values prepared by other code: configuration, records, text, files, and batches. Python is useful here because ordinary objects and short functions make it easy to connect the steps. That flexibility also means the programmer must know which rules are enforced by the language and which are conventions.</p>
+<p>This lesson is a focused review for someone who knows Java: names and indentation, core containers, functions, imports and errors. It does not teach Python from zero. The aim is fluency in the parts that the later NumPy and Pandas lessons assume.</p>
+<div class="table-wrap"><table><thead><tr><th>Java habit</th><th>Python translation to learn</th><th>Do not assume</th></tr></thead><tbody>
+<tr><td>A declared variable type constrains assignments</td><td>Names bind to objects; annotations are metadata for tools</td><td>That <code>x: int</code> rejects a string at runtime</td></tr>
+<tr><td>Interface types and implementations</td><td>Duck typing; optionally describe a shape with a typing Protocol</td><td>That objects must explicitly implement the same base class</td></tr>
+<tr><td><code>Optional&lt;T&gt;</code> return</td><td>A value or <code>None</code>, commonly annotated <code>T | None</code></td><td>That Python's <code>None</code> is a wrapper/container</td></tr>
+<tr><td>Getter methods</td><td>Direct attributes, or a <code>@property</code> when behavior is needed</td><td>That every field needs accessor boilerplate</td></tr>
+<tr><td>Stream pipeline</td><td>Iterator/generator pipeline or comprehension</td><td>That a generator can be traversed repeatedly like a list</td></tr>
+<tr><td>Checked exceptions</td><td>Raise or catch exceptions, no required declaration in a signature</td><td>That a function signature tells callers every possible failure</td></tr>
+</tbody></table></div>
+</step>
+
+<step id="why" title="A little language precision prevents expensive debugging">
+<p>AI libraries are built on top of Python objects. A one-line mistake can silently share a list, replace a built-in name, or interpret an empty result as absent. These are not merely beginner mistakes: they can corrupt a dataset, quietly change a batch, or make a data pipeline behave differently from its author's mental model.</p>
+<p>For a Java engineer, think of Python's dynamic binding as moving some checks from compilation to execution. The gain is less ceremony for exploratory and data-oriented code; the cost is that you need clear conventions, tests, and optional static checking at boundaries.</p>
+<callout type="key" title="Names are bindings, not boxes with declared types">
+<p><code>count = 4</code> binds the name <code>count</code> to an integer object. A later assignment can bind it to another kind of object. A type annotation can tell a checker what you intended, but the Python runtime does not enforce that intention by itself.</p>
+</callout>
+<p>Some details are easy to miss if you only read code. Run the next script from <code>examples/m03</code> using <code>python pycore1_core_review.py</code>; on Windows before environment activation, the command is <code>py pycore1_core_review.py</code>. A REPL is useful for trying one expression; a script is the repeatable unit you can run and test.</p>
+<codeblock src="examples/m03/pycore1_function_calls.py" level="learning" title="A tiny script showing argument forms"/>
+</step>
+
+<step id="relevance" title="AI Python rewards clear boundaries and predictable behavior">
+<p>You already know why boundaries matter from backend systems: parse external input, validate it, and avoid leaking mutable state. Python adds a few boundaries that Java's compiler normally makes more explicit. A function may accept more shapes of object than its annotation says; an import can execute module-level statements; and an iterator may be consumed once.</p>
+<p>As you progress through this module, the same skills underpin data preparation. The standard library is enough to stream rows; NumPy then adds efficient arrays, and Pandas adds labelled tabular operations. Knowing the underlying Python iteration behavior makes those libraries easier to reason about instead of treating them as magic.</p>
+<p>For environment-specific commands, use Python from the active virtual environment, or <code>py</code> outside one on Windows. The lesson's scripts use no shell syntax, and use <code>pathlib</code> where a file path is needed.</p>
+</step>
+
+<step id="internals" title="Containers, names, and function calls">
+<p>A <strong>list</strong> is an ordered, mutable sequence; a <strong>tuple</strong> is an ordered, immutable sequence; a <strong>dictionary</strong> maps keys to values and preserves insertion order; a <strong>set</strong> holds unique values but promises no iteration order. Use the container that communicates the operation you need, not the closest Java class name.</p>
+<p>Assignment does not copy a mutable object. <code>alias = items</code> gives two names for one list; <code>copy = items[:]</code> makes a shallow list copy (nested mutable members are still shared). Equality (<code>==</code>) asks whether values compare equal; identity (<code>is</code>) asks whether two names point to the same object. Use <code>is None</code> to test the singleton <code>None</code>, not <code>is</code> for string or number values.</p>
+<p>Function calls can combine positional arguments, named arguments, variable positional arguments (<code>*args</code>), variable keyword arguments (<code>**kwargs</code>), defaults, and keyword-only parameters after <code>*</code>. Defaults are evaluated once when a function is defined. A closure is a function that refers to a name from an enclosing function; its behavior follows name binding and scope rules, not a snapshot of every local value.</p>
+<codeblock src="examples/m03/pycore1_function_calls.py" level="learning" title="Function argument forms: runnable example"/>
+<p>In Java, <code>Optional&lt;T&gt;</code> is a container representing zero or one value; in Python a common shape is simply <code>T | None</code>. Python types are not required for invocation. A Java <code>Stream</code> and a Python generator both make lazy processing possible, but their APIs and guarantees differ: choose the Python construct by whether you need a list, a reusable collection, or a one-pass iterator.</p>
+</step>
+
+<step id="lifecycle" title="From a Python file to a result">
+<p>Running <code>python some_file.py</code> executes that file as the main program. Importing a module normally executes its top-level statements the first time that module is loaded in the process, then later imports reuse the cached module. This is why module-level code should usually define functions and constants rather than perform surprising work.</p>
+<diagram title="A Python script run and an import" caption="The main file runs as a script; its import asks Python for a module, which is initialized and cached on first import, then reused on later imports. Arrows label each transition.">
+flowchart TB
+  A["Run main.py"] -->|"executes as __main__"| B["main module statements"]
+  B -->|"import helper"| C["check sys.modules"]
+  C -->|"not cached: load and execute top-level code"| D["helper module object"]
+  D -->|"store under module name"| E["sys.modules cache"]
+  C -->|"already cached: reuse existing module"| E
+</diagram>
+<p>Output and a traceback are different things. Output is whatever the script prints; a traceback is Python's report of the chain of calls leading to an unhandled exception. Read its final exception type and message first, then move upward to your code's line. The following deliberately fails, so do not use it as a normal lesson run.</p>
+<codeblock lang="python" title="Intentional failure for traceback practice" level="antipattern">
+items = None
+print(len(items))
+</codeblock>
+<callout type="note" title="Import side effects are real">
+<p>Run <code>python pycore1_trap_imports.py</code> in the examples folder. The helper prints two top-level messages, not four: in one process, its second import uses the cached module. A separate run starts a fresh process and imports afresh.</p>
+</callout>
+</step>
+
+<step id="visual" title="Three views of the same everyday Python behavior">
+<p>Data flow is often easier to understand by tracing names. The left picture distinguishes equality from identity; the center shows a function closing over a value from its enclosing call; the right shows the path from a row to grouped names. These mechanisms recur in library code.</p>
+<svgdiagram title="Names, closure, and grouping" caption="Arrows are labelled with the operation: two names alias one list, a returned function reads an enclosing binding, and each record contributes its name to one category list.">
+<svg viewBox="0 0 900 300" role="img" aria-label="Three panels: two names point to one list object; an inner closure reads a prefix from its enclosing function; records flow to category lists." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="pycore-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="12" y="15" width="275" height="270" rx="10" fill="currentColor" fill-opacity=".03" stroke="currentColor" stroke-opacity=".35"/>
+<text x="28" y="42" font-weight="700">Alias is not a copy</text>
+<rect x="38" y="68" width="92" height="38" rx="5" fill="none" stroke="currentColor"/><text x="84" y="92" text-anchor="middle">items</text>
+<rect x="38" y="134" width="92" height="38" rx="5" fill="none" stroke="currentColor"/><text x="84" y="158" text-anchor="middle">alias</text>
+<rect x="180" y="96" width="80" height="70" rx="5" fill="var(--accent)" fill-opacity=".13" stroke="var(--accent)"/><text x="220" y="125" text-anchor="middle">one list</text><text x="220" y="145" text-anchor="middle">object</text>
+<line x1="130" y1="87" x2="178" y2="112" stroke="currentColor" marker-end="url(#pycore-arrow)"/><text x="147" y="91" font-size="10">bind</text>
+<line x1="130" y1="153" x2="178" y2="148" stroke="currentColor" marker-end="url(#pycore-arrow)"/><text x="144" y="169" font-size="10">same ref</text>
+<rect x="312" y="15" width="275" height="270" rx="10" fill="currentColor" fill-opacity=".03" stroke="currentColor" stroke-opacity=".35"/>
+<text x="328" y="42" font-weight="700">A closure remembers an outer binding</text>
+<rect x="345" y="70" width="210" height="48" rx="5" fill="none" stroke="currentColor"/><text x="450" y="99" text-anchor="middle">make_prefixer(prefix)</text>
+<rect x="345" y="152" width="210" height="48" rx="5" fill="none" stroke="currentColor"/><text x="450" y="181" text-anchor="middle">returned add_prefix(text)</text>
+<line x1="450" y1="118" x2="450" y2="150" stroke="currentColor" marker-end="url(#pycore-arrow)"/><text x="460" y="139" font-size="10">returns function with access to prefix</text>
+<rect x="345" y="223" width="210" height="38" rx="5" fill="none" stroke="currentColor"/><text x="450" y="247" text-anchor="middle">"ticket: T-7"</text>
+<line x1="450" y1="200" x2="450" y2="221" stroke="currentColor" marker-end="url(#pycore-arrow)"/><text x="460" y="216" font-size="10">formats input</text>
+<rect x="612" y="15" width="275" height="270" rx="10" fill="currentColor" fill-opacity=".03" stroke="currentColor" stroke-opacity=".35"/>
+<text x="628" y="42" font-weight="700">Grouping turns rows into lists</text>
+<rect x="677" y="70" width="150" height="48" rx="5" fill="none" stroke="currentColor"/><text x="752" y="90" text-anchor="middle">record</text><text x="752" y="107" text-anchor="middle">category, name</text>
+<line x1="752" y1="118" x2="752" y2="146" stroke="currentColor" marker-end="url(#pycore-arrow)"/><text x="762" y="136" font-size="10">append name by key</text>
+<rect x="677" y="148" width="150" height="48" rx="5" fill="none" stroke="currentColor"/><text x="752" y="168" text-anchor="middle">grouped</text><text x="752" y="185" text-anchor="middle">dict of lists</text>
+<line x1="752" y1="196" x2="752" y2="212" stroke="currentColor" marker-end="url(#pycore-arrow)"/><text x="762" y="208" font-size="10">sorts output</text>
+<rect x="635" y="215" width="230" height="56" rx="5" fill="none" stroke="currentColor"/><text x="750" y="238" text-anchor="middle">sorted(grouped.items(), key=...)</text><text x="750" y="258" text-anchor="middle">stable presentation order</text>
+</svg>
+</svgdiagram>
+</step>
+
+<step id="analogy" title="Think names, objects, and transformations">
+<p>In Java, a variable declaration feels like reserving a slot with a type. In Python, think of a label on an object: a name points to a value, and assignment can move that label. That analogy is useful for aliases, but be precise: immutable values cannot be mutated in place, while a shared mutable list can be changed through either alias.</p>
+<p>A dictionary is like a map, but the language-level behavior to remember is insertion order for iteration. A set is like a uniqueness filter, not an ordered sequence. If you need repeatable output from a set, sort it. Do not confuse observed output order on your machine with a contract.</p>
+<p>A property is not a mandatory getter/setter pair; it is an optional descriptor that lets attribute access call logic. Start with a plain attribute unless validation or compatibility requires a property. Avoid turning every field into boilerplate.</p>
+</step>
+
+<step id="numeric" title="By hand: count records and choose the result">
+<p>Use the captured run below. The input has two urgent names and one routine name. With threshold 2, count each category: urgent has 2, routine has 1. Keep only counts at least 2, then sort by the category key. The result is one pair: the urgent label with its two names. No statistical or AI assumption is involved; this is ordinary deterministic data processing.</p>
+<p>Now compare division. Seven divided by two is 3.5 with <code>/</code>. Floor division <code>//</code> returns the floor, so <code>-7 // 2</code> is -4 rather than truncating toward zero. If you are porting Java integer arithmetic, write the intended operation explicitly and include negative inputs in tests.</p>
+<output id="m03/pycore1_core_review"/>
+<p>Measured memory is handled later in the iterator lesson, where we compare an eager list with a lazy generator. No performance claim is made here based on intuition.</p>
+</step>
+
+<step id="python" title="Run small scripts and examine a traceback deliberately">
+<p>The command <code>python file.py</code> runs a file in the active virtual environment on Windows and macOS. If you have not activated an environment on Windows, use <code>py file.py</code>. In a REPL, start <code>python</code> (or <code>py</code>), enter one expression, and inspect its result; use a file once the experiment deserves to be repeated.</p>
+<p>Try the short call-shape example and then read its real output:</p>
+<codeblock src="examples/m03/pycore1_function_calls.py" level="learning" title="Arguments, *args, keyword-only defaults and **kwargs"/>
+<output id="m03/pycore1_function_calls"/>
+<p>A traceback is not a mystery report. It names files and line numbers from the outer call toward the failing operation. Start at the bottom for the exception type and message, then locate the first line in your own script. Do not paste a traceback's numbers into a lesson unless you actually ran that failure; this lesson's deliberate failing example is provided as code, not a fabricated output transcript.</p>
+<callout type="note" title="Portable file handling">
+<p>Use <code>pathlib.Path</code> for paths. When you open text files, choose <code>encoding="utf-8"</code>. For CSV, use <code>newline=""</code> as well; the iterator lesson demonstrates the complete pattern.</p>
+</callout>
+</step>
+
+<step id="realworld" title="What fluent Python looks like in AI data work">
+<p>AI code commonly builds dictionaries of settings, lists of records, sets of seen identifiers, and tuples for fixed groups of values. Functions should make transformations explicit: receive a collection, return a result, and avoid hidden mutation unless mutation is the point.</p>
+<p>Use <code>sorted(values, key=...)</code> for a derived ordering without mutating the source; use <code>list.sort(key=...)</code> when you intend to mutate a list. The key function should return the value you want to compare, rather than making a custom comparator. Unpack a fixed-shaped tuple or record into names when that improves readability.</p>
+<p>Truthiness is a convenience, not always a correct missing-value test. Empty lists, tuples, dictionaries, sets and strings are false. If zero is valid data, <code>if value</code> also rejects zero; use <code>if value is None</code> when absence is the actual condition.</p>
+</step>
+
+<step id="enterprise" title="Meridian uses ordinary Python as the data boundary">
+<meridian title="Stage 1 starts with understandable records">
+<p>Before Pandas enters the picture, a backend engineer can read ticket records with the standard library and count normalized plan names. That keeps the row-processing logic visible and gives a concrete baseline. In the next lessons, Pandas will make filtering, grouping and missing-data operations more concise and efficient for tables, but this small script is useful when dependencies are unnecessary or a file should be streamed row by row.</p>
+<p>The current ticket export is synthetic. Counting plan values demonstrates how to read this file and normalize text; it does not validate the cleaning decisions or imply anything about real customer data. The later pandas lessons explain the fuller cleaning pipeline and its decisions.</p>
+<codeblock src="examples/m03/pycore1_tickets_plan_counts.py" fn="count_plans" level="learning"/>
+<p>Run it from <code>examples/m03</code> with <code>python pycore1_tickets_plan_counts.py</code> (or, outside an activated environment on Windows, <code>py pycore1_tickets_plan_counts.py</code>). It finds the academy dataset relative to the script, so it does not depend on the current working directory.</p>
+<output id="m03/pycore1_tickets_plan_counts"/>
+<figimg src="assets/img/m03/pycore1_plan_counts.png" alt="Bar chart of plan counts in the ticket export: enterprise 257, free 1,129, pro 694 rows" title="Plan counts in tickets_raw.csv" caption="The same numbers the script printed above, as a bar chart: 2,080 rows in total, most labelled free. Notice the counts are per plan label after normalizing case and whitespace; the raw file contains several spellings per plan. The figure is generated by examples/m03/pycore1_plan_counts_fig.py from the captured output."/>
+</meridian>
+</step>
+
+<step id="mistakes" title="Java-engineer traps: make the behavior visible">
+<p>Each small script below is deliberately three physical lines and prints its behavior. Run them individually from <code>examples/m03</code> with <code>python script_name.py</code> (Windows outside a virtual environment: <code>py script_name.py</code>). A set's order demonstration varies by hash seed; the displayed lists are the author's measured run on a Mac, not an ordering promise.</p>
+<div class="table-wrap"><table><thead><tr><th>Trap</th><th>What it proves</th></tr></thead><tbody>
+<tr><td>Mutable default</td><td>A default list persists across calls; use <code>None</code> then allocate inside.</td></tr>
+<tr><td>Late-bound closure</td><td>Closures look up a loop name when called; bind a per-iteration value if needed.</td></tr>
+<tr><td><code>is</code> vs <code>==</code></td><td>Equal empty lists need not be the same object.</td></tr>
+<tr><td>Division</td><td><code>/</code> is true division; <code>//</code> floors, including negatives.</td></tr>
+<tr><td>Truthiness</td><td>An empty list is false; <code>values or fallback</code> treats empty as missing.</td></tr>
+<tr><td>Shadowing built-ins</td><td>Assigning <code>list</code> hides the built-in callable in that scope.</td></tr>
+<tr><td>Aliasing vs copy</td><td>Mutation through an alias changes the original; a shallow slice copy here does not.</td></tr>
+<tr><td>Iteration order</td><td>Dictionaries preserve insertion order; set iteration has no order guarantee.</td></tr>
+<tr><td>Indentation</td><td>Indentation determines the suite; dedenting changes which statements repeat.</td></tr>
+<tr><td>No block scope</td><td>An <code>if</code> suite does not make a separate variable scope.</td></tr>
+<tr><td>Import side effects</td><td>Top-level module statements run during its first import in a process.</td></tr>
+</tbody></table></div>
+<p>For every trap, the corresponding script is three lines long and its output is captured. Read its names in <code>examples/m03/out/</code> or compare the lesson's next captured outputs. One caveat: “shallow copy” means a nested list or dictionary inside the list would still be shared.</p>
+<output id="m03/pycore1_trap_mutable_default"/>
+<output id="m03/pycore1_trap_late_binding"/>
+<output id="m03/pycore1_trap_identity"/>
+<output id="m03/pycore1_trap_division"/>
+<output id="m03/pycore1_trap_truthiness"/>
+<output id="m03/pycore1_trap_shadow_builtin"/>
+<output id="m03/pycore1_trap_aliasing"/>
+<output id="m03/pycore1_trap_iteration_order"/>
+<output id="m03/pycore1_trap_indentation"/>
+<output id="m03/pycore1_trap_block_scope"/>
+<output id="m03/pycore1_trap_imports"/>
+</step>
+
+<step id="proscons" title="Python trades ceremony for runtime flexibility">
+<div class="cols-2"><div class="card"><h4>What helps</h4><ul><li>Concise containers and functions make data transformations easy to inspect.</li><li>Duck typing lets a function work with any object that supplies the operations it uses.</li><li>Standard-library iteration and file tools support small dependency-free workflows.</li><li>Comprehensions and generator expressions express simple transformations directly.</li></ul></div><div class="card"><h4>What costs attention</h4><ul><li>Many type mistakes are runtime errors unless an external checker catches them.</li><li>Mutable objects and aliases can make state change through another name.</li><li>Indentation, import-time execution and one-shot iterators are behavior, not formatting.</li><li>Short comprehensions can hide a loop's control flow and be harder to debug.</li></ul></div></div>
+<p>Python scripts are cheap to run for small tasks, and using only the standard library avoids extra installation. The cost is engineering attention: a tiny script can still do the wrong thing silently. For larger tables, NumPy/Pandas may reduce manual loops and improve convenience, but those libraries add dependency and learning costs.</p>
+</step>
+
+<step id="alternatives" title="Pick the simplest representation that states the intent">
+<p>Use an explicit loop when the work has several branches, early exits, error handling, or state updates. A comprehension is best when it reads like a simple expression; if it needs nested conditions or side effects, expand it into a loop. Use a generator when you need a one-pass stream and do not need to retain all results. Use a list when you need indexing, repeated traversal, or to inspect the full result.</p>
+<p>Use a dictionary when lookup by key matters; use a set when uniqueness and membership matter. Sort explicitly if presentation needs stable order. Use a plain attribute before introducing a property. Add annotations to clarify an API and let a checker validate them, not because Python will enforce them automatically.</p>
+<p>At the data scale of Meridian's supplied file, standard-library CSV is a clear streaming option. For interactive data analysis, filtering, grouping, joining and missing-value work, the upcoming Pandas lessons provide a higher-level alternative. Neither is universally better: the useful choice depends on operations, scale, dependencies, and how much control you need over each row.</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="What is the difference between == and is in Python?">
+<p><code>==</code> compares values according to the objects' equality behavior; <code>is</code> checks whether both names refer to the same object. Two separately created empty lists are equal but not identical. Use <code>is None</code> for the singleton sentinel, but use equality for ordinary values.</p></qa>
+<qa level="fundamental" q="Why can a mutable default argument surprise you?">
+<p>Python evaluates a default once when it defines the function, not each time it calls it. A default list therefore stays the same list across calls, so appending in one call affects the next. Use <code>None</code> as the default and create a fresh list inside, or use a suitable factory in a dataclass.</p></qa>
+<qa level="intermediate" q="Are Python type hints enforced when a function runs?">
+<p>No. Python itself does not enforce annotations during normal execution. A static checker such as mypy can inspect them before runtime and report an incompatible expression; runtime validation must be written explicitly or supplied by a separate validation tool.</p></qa>
+<qa level="intermediate" q="What does a Python closure capture when a loop creates lambdas?">
+<p>Closures refer to variables in the enclosing scope. The loop's variable is looked up when the function runs, so several functions can all observe its final value. To capture a per-iteration value, bind it as a default argument, for example <code>lambda n=i: n</code>; this relies on the fact that defaults are evaluated when the function is created.</p></qa>
+<qa level="advanced" q="A Python function accepts any object with a .close() method. Is that unsafe duck typing?">
+<p>Not automatically. The function's required behavior can be described with a Protocol for static checking, and the runtime can still rely on the method it uses. Explicit inheritance is not required for structural compatibility. The safety comes from a clear contract and tests; hints alone do not validate runtime inputs.</p></qa>
+<qa level="advanced" q="When should a Java engineer replace a stream with a Python generator?">
+<p>Use a generator when values can be computed incrementally and consumed once, especially when retaining every intermediate would be wasteful. Use a list or another collection when callers need indexing or repeated traversal. A Java Stream is a pipeline abstraction; a Python generator is an iterator-producing function or expression. Compare the consumption and reuse requirements, not just the syntax.</p></qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: summarize a batch without hiding the work">
+<p>In <code>examples/m03/solutions/pycore1_python_core_review.py</code> is a reference solution; type your own attempt before reading it. The solution is run and captured. From <code>examples/m03</code>, create a function that accepts ticket dictionaries with <code>team</code> and <code>minutes</code> keys, groups minutes by team, then prints each team's mean in sorted team-name order. Use only the standard library and include the number of tickets in each group.</p>
+<ol>
+<li>Predict your output before running the reference solution.</li>
+<li>Implement grouping with a dictionary or <code>defaultdict</code>; do not mutate the original ticket dictionaries.</li>
+<li>Handle one group with multiple tickets and another with a single ticket.</li>
+<li>Explain why the function sorts team names and why the output count is not a count of unique ticket IDs unless IDs were provided.</li>
+</ol>
+<output id="m03/pycore1_python_core_review"/>
+<p>The solution output was captured from the shared author environment; it is an example run, not a measurement on the learner's Windows computer.</p>
+</step>
+
+<step id="senior" title="Senior engineer perspective: make intent executable">
+<callout type="senior" title="Prefer explicitness where Python is permissive">
+<p>A senior reviewer asks what is mutable, who owns it, whether a function consumes an iterator, and what happens when an input is missing. They do not ask for type hints as decoration; they want to know which tool checks the contract and which runtime code validates external data.</p></callout>
+<ul>
+<li><strong>Keep import time boring.</strong> Put executable work behind a main guard, define reusable behavior in functions, and make imports safe to repeat.</li>
+<li><strong>Make data flow visible.</strong> Use a named function or loop when a comprehension obscures the decision. Favor small pure transformations when practical.</li>
+<li><strong>Be deliberate about defaults.</strong> Prefer immutable values or factories for per-instance mutable state. Never share a mutable default accidentally.</li>
+<li><strong>Test edge values.</strong> Test empty containers, <code>None</code>, zero, negatives, duplicate records and repeated iteration when relevant.</li>
+<li><strong>Use types at interfaces.</strong> Type hints document the expected shapes; static checking catches certain mistakes before execution; runtime checks protect trust boundaries.</li>
+</ul>
+<p>The next lesson moves from built-in values to Python objects and AI code records: <a href="lesson:m03/oop-dataclasses-typehints">classes, dataclasses and type hints</a>. The later file-handling lesson covers exceptions and JSON; this review does not duplicate it.</p>
+</step>

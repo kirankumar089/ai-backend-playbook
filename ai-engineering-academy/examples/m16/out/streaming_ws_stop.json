@@ -1,0 +1,10 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-13",
+ "packages": {
+  "fastapi": "0.168.0"
+ },
+ "timing": false,
+ "cmd": "python streaming_ws_stop.py"
+}

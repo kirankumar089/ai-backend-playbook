@@ -1,0 +1,29 @@
+unit vectors: a=[1,0], b=[0.8,0.6]; lengths=1
+dot=0.800; cosine=0.800; euclidean=0.632
+identity: for unit vectors, ||a-b||^2=2-2(a dot b), so all three rank by the same similarity
+non-unit example: c=[10,1], d=[2,0]; raw dots=(10.0,2.0); cosines=(0.995,1.000); distances=(9.055,1.000)
+raw dot ranks c first because it is longer; cosine ranks d first because its direction matches exactly
+raw dot chooses candidate 0; cosine chooses candidate 1
+score range: query='password login'; top='password reset'; score=0.827; expected-right=True
+score range: query='I cannot access my account'; top='account access problem'; score=0.962; expected-right=True
+labelled corpus retrieval, recall@3 over 56 answerable questions (Meridian, whole doc = one chunk):
+  lexical      dense=15/16 sparse=15/16
+  paraphrase   dense=10/14 sparse=6/14
+  exact-value  dense=8/10 sparse=10/10
+  conflict     dense=5/5 sparse=5/5
+  negation     dense=3/4 sparse=4/4
+  multi-doc    dense=5/6 sparse=6/6
+  buried       dense=0/1 sparse=1/1
+dense wins on paraphrase; sparse wins on exact values; neither dominates - scores and rankings, not truth
+top-1 score range answerable: min=0.621 max=0.958 n=56
+top-1 score range unanswerable: min=0.776 max=0.922 n=8
+the ranges overlap: no similarity threshold separates answerable from unanswerable questions
+exhaustive dot-product search timing; random 50-dimensional vectors, timing varies by machine:
+  N=  1000; compared=1000; top5=[532, 773, 425, 517, 715]; top_scores=[19.94, 16.359, 15.876, 15.746, 15.486]; seconds=0.000053
+  N= 10000; compared=10000; top5=[4088, 2566, 4931, 6051, 1542]; top_scores=[22.022, 21.643, 21.035, 20.953, 20.461]; seconds=0.000433
+  N=100000; compared=100000; top5=[90330, 146, 13521, 23575, 10243]; top_scores=[23.902, 22.919, 22.182, 22.012, 21.952]; seconds=0.005743
+top-k means return at most k results: k=2 ids=[0, 2] scores=[0.534, 0.511]
+zero/OOV vector norm=0.0; dot scores=[0.0, 0.0, 0.0]
+dimension mismatch error: ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 4 is different from 3)
+normalising [3,4] twice is idempotent here: once=[0.6, 0.8]; twice=[0.6, 0.8]
+scores are rankings within this stand-in and query, not universal confidence; no-match threshold needs task-specific validation

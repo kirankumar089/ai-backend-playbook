@@ -1,0 +1,3 @@
+inside loop: 1
+inside loop: 2
+dedented summary runs once

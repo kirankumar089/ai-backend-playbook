@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dependencies, packaging and project layout · AI Engineering Academy</title>
+<meta name="description" content="One script is easy. The moment a project grows to a second module, Python asks questions you have answered many times in Java: where do imports come from, what does a build produce, how does configuration get in without shipping secrets, and why do the tests pass on your machine and fail everywhere else. This lesson answers them once, by building a real installable package and breaking it on purpose: the flat-layout bug that silently double-loads your code, measured, not asserted.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 3 · Python</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m03/python-core-review"><a href="python-core-review.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Python fundamentals you must be fluent in<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/oop-dataclasses-typehints"><a href="oop-dataclasses-typehints.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>Classes, dataclasses and type hints for AI codebases<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/iterators-generators-comprehensions"><a href="iterators-generators-comprehensions.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Iterators, generators and comprehensions<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/decorators-exceptions-files-json"><a href="decorators-exceptions-files-json.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Decorators, exceptions, file handling and JSON<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item current" data-lesson="m03/packaging-project-layout"><a href="packaging-project-layout.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Dependencies, packaging and project layout<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/async-and-apis"><a href="async-and-apis.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Async programming and calling HTTP APIs<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/numpy-arrays"><a href="numpy-arrays.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>NumPy I: arrays, shapes and vectorisation<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/numpy-broadcasting"><a href="numpy-broadcasting.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>NumPy II: broadcasting, indexing and linear-algebra operations<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/pandas-basics"><a href="pandas-basics.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Pandas I: Series, DataFrames and selection<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/pandas-cleaning"><a href="pandas-cleaning.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Pandas II: grouping, merging and cleaning<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/matplotlib-seaborn"><a href="matplotlib-seaborn.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">11</span><span>Matplotlib and Seaborn: seeing your data<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/scipy-sklearn-map"><a href="scipy-sklearn-map.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">12</span><span>SciPy and scikit-learn: what each library is for<span class="nav-meta">2 h · backfill</span></span></a></li><li class="nav-item" data-lesson="m03/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 1</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item current"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 3</a></span><span>Lesson 5 of 12</span></p><h1>Dependencies, packaging and project layout</h1><p class="lede">One script is easy. The moment a project grows to a second module, Python asks questions you have answered many times in Java: where do imports come from, what does a build produce, how does configuration get in without shipping secrets, and why do the tests pass on your machine and fail everywhere else. This lesson answers them once, by building a real installable package and breaking it on purpose: the flat-layout bug that silently double-loads your code, measured, not asserted.</p><div class="meta-row"><span class="pill accent">2 h study + practice</span><span class="pill">Module 3 · Python</span><span class="pill green">Phase 1</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Structure a project as a src-layout package with a <code>pyproject.toml</code> [project] table, and say what each part is for</li>
+<li>Predict, for any <code>import</code>, which of the entries on <code>sys.path</code> will answer it — the whole mechanism is the order</li>
+<li>Explain and demonstrate the flat-layout import-shadowing bug, and why the src layout makes it impossible</li>
+<li>Install a package in editable mode, run it with <code>python -m</code>, and run its tests with pytest — and know exactly what the install did</li>
+<li>Configure via environment variables (never hard-coded, <code>.env</code> is not automatic) and log with the <code>logging</code> module without ever printing a secret</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> The <a href="../00-setup/python-environment.html">Python environment lesson</a>: you have a working virtual environment from it and the <code>py</code> launcher on Windows — this lesson deliberately does not repeat venv setup. You need <a href="decorators-exceptions-files-json.html">the previous lesson</a> (its loader becomes the package here). Every example here runs with the standard library plus pytest, and <strong>installs nothing</strong>: the one real install in this lesson is quoted from the author's own private venv, with its provenance noted. Run the commands from the <code>examples/m03</code> folder.</p></header>
+
+
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">From a folder of scripts to something you can install</h2>
+<p>A Python project that will outlive the week needs four decisions made, and they are the same four you make with Maven in Java:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>The decision</th><th>In Java/Maven</th><th>In Python</th></tr></thead>
+<tbody>
+<tr><td>Declare the project and its dependencies</td><td><code>pom.xml</code> / <code>build.gradle</code></td><td><code>pyproject.toml</code>, with the <code>[project]</code> table for metadata and dependencies</td></tr>
+<tr><td>Where the source lives so imports are unambiguous</td><td>the standard directory layout (<code>src/main/java</code>)</td><td>the <strong>src layout</strong>: <code>src/your_package/</code>, one folder deeper than the project root</td></tr>
+<tr><td>How a build is turned into something reusable</td><td><code>mvn install</code> writes a jar to the local repository</td><td><code>pip install</code> (or <code>uv</code>) puts a built copy of the package into the environment's <code>site-packages</code></td></tr>
+<tr><td>How it is run and configured</td><td>an executable class, properties files, env vars</td><td><code>python -m your_package</code>, and configuration read from the environment — files like <code>.env</code> are not read automatically</td></tr>
+</tbody></table></div>
+<p>To make this concrete, the lesson ships a real package, complete and installable, inside the course folder:</p>
+<div class="code-block" data-lang="text" data-nonumbers><div class="code-bar"><span class="code-title">The package this lesson builds, in examples/m03/pycore2_pkg</span><span class="code-lang">text</span><button class="copy-btn" type="button">Copy</button></div><pre><code>pycore2_pkg/
+  pyproject.toml              # [project] table + [build-system] (hatchling)
+  src/
+    meridian_core/
+      __init__.py             # public API, __version__
+      tickets.py              # load_jsonl / count_by / summarize (from lesson 4!)
+      __main__.py             # the CLI: python -m meridian_core file.jsonl
+  tests/
+    test_tickets.py           # 3 pytest tests
+  .gitignore                  # what a Python project never commits</code></pre></div>
+<p>It is Meridian's loader from the previous lesson, grown up: same strict error handling (a bad line raises, chained to the parse error, with its line number), but now a package you could install, test and version. You will install it, break it, and watch its tests fail in one environment and pass in another — all without touching the network or a shared environment.</p>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Because the failure modes are silent until they are expensive</h2>
+<p>Each of the four decisions exists because skipping it produces a bug that does not announce itself:</p>
+<ul>
+<li><strong>Imports are resolved by search order.</strong> Python looks the module name up in <code>sys.path</code>, first match wins. Skip the layout decision and your project's own folder can shadow the installed copy of your package: tests pass against the source tree while production runs a different copy. This lesson demonstrates that bug running, in the next section — it is not a hypothetical.</li>
+<li><strong>Dependencies not written down do not exist.</strong> Your project works in a venv that happens to have the right packages; a colleague's or a server's does not. The <code>pyproject.toml</code> dependencies list (or a pinned <code>requirements.txt</code> beside it) is what makes "works on my machine" into "works".</li>
+<li><strong>Configuration hard-coded into source becomes a secret leak.</strong> The first API key typed into a <code>.py</code> file is one <code>git push</code> away from being permanent. Environment variables keep the key out of the repository; this lesson shows the working pattern and the trap that catches most newcomers (a <code>.env</code> file that nobody reads).</li>
+<li><strong><code>print</code> does not scale past one script.</strong> A library that prints can have its output captured by a caller's redirect, cannot be filtered by level, and cannot be routed to a log system. The <code>logging</code> module exists so the library decides <em>what</em> to say and the application decides where it goes.</li>
+</ul>
+<p>Notice the theme: nothing here makes your code crash faster. These decisions prevent the slow failures — the ones you find from a production log three days later.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Because an AI project is a package whether you package it or not</h2>
+<p>Every project in this academy after this point has this shape: a preprocessing module, a model or API client, a loader, tests that prove the loader works, and configuration (a key, a model name, a data path). The Python-for-AI world also runs on installed packages: you will <code>pip install</code> model libraries and datasets tooling in later modules, and each arrives through the exact machinery in this lesson — a <code>pyproject.toml</code> someone wrote, a build backend, a wheel in site-packages. When one of them fails to import, everything you learn here is the debugging path.</p>
+<p>And the reproducibility point matters double in AI work: a model result depends on the code <em>and the exact package versions</em>. The venv from <a href="../00-setup/python-environment.html">Module 0</a> plus an explicit dependency list is what makes a training run reproducible next month. The official venv documentation puts it plainly: because installed scripts contain absolute paths, environments are "inherently non-portable, in the general case" — always keep a way to recreate one (a pinned <code>requirements.txt</code> installed with <code>pip install -r requirements.txt</code>).</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">The mechanism: sys.path order, the [project] table, and what an install writes</h2>
+<h4>1. Where imports come from</h4>
+<p>Every <code>import x</code> is a lookup in an ordered list. Print it, labelled, and the mystery is gone:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>A. sys.path: the search order for every import
+   Python takes the FIRST entry that contains the name - order is the rule.
+   [0] examples/m03  (inside this course folder)
+   [1] the standard library zip
+   [2] the standard library folder
+   [3] the standard library's compiled modules
+   [4] site-packages: where pip installs packages into THIS interpreter
+
+B. find_spec: ask where an import would come from, without importing
+   find_spec('json') -&gt; __init__.py  (in the standard library)
+   find_spec('meridian_core') -&gt; None  (no entry of sys.path has it)
+
+   meridian_core is the real package in examples/m03/pycore2_pkg.
+   It is NOT installed into this interpreter, so Python cannot find it.
+   after appending examples/m03/pycore2_pkg/src to sys.path:
+   find_spec(meridian_core) -&gt; examples/m03/pycore2_pkg/src/meridian_core/__init__.py
+   after removing that entry again -&gt; None  (the search order decides)
+
+C. __name__: the same file, three ways
+   run directly         __name__ is '__main__'
+   run with -m          __name__ is '__main__'
+   import it            __name__ is 'check_name'
+   Direct run and -m both set __name__ to '__main__'; only a plain import
+   keeps the module's own name. That is why the `if __name__ == "__main__"`
+   guard runs a file's main work when you RUN it but not when you IMPORT it.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>Read section A slowly — it is the smallest possible mental model of Python packaging. <code>sys.path[0]</code> is the folder of the running script; then the standard library; then the environment's <code>site-packages</code>, which is the only entry pip ever writes to. <em>First match wins</em>: if a name exists at index 0 and again in site-packages, index 0 wins, and no error or warning tells you it happened. Section B makes the search visible without importing: <code>find_spec("meridian_core")</code> returns <code>None</code> until the package's <code>src/</code> folder is on the path — and returns to <code>None</code> the moment it is removed. There is no cache of intentions: the search order decides. Section C shows the related fact that a file's <code>__name__</code> is <code>'__main__'</code> when it is run (directly or with <code>-m</code>) but the module's own name when imported — which is exactly what the <code>if __name__ == "__main__"</code> guard tests.</p>
+
+<h4>2. Relative and absolute imports</h4>
+<p>Inside a package, both spellings work: <code>from meridian_core.tickets import load_jsonl</code> (absolute — from the top-level package name down) and <code>from .tickets import load_jsonl</code> (relative — <code>.</code> is the package containing this module). The real package uses the relative form in <code>__init__.py</code>. The rule worth internalising is not style but mechanism: <strong>relative imports need a parent package</strong>. Run <code>src/meridian_core/__main__.py</code> as a bare file and Python raises <code>ImportError: attempted relative import with no known parent package</code> — the captured output in the python step shows it. <code>python -m meridian_core</code> works because <code>-m</code> imports the package <em>first</em>, then runs <code>__main__.py</code> inside it. That is why packages are run with <code>-m</code>, never by file path.</p>
+
+<h4>3. The flat-layout bug, demonstrated</h4>
+<p>Now the promised bug. A flat layout puts the package at the project root; the src layout puts it under <code>src/</code>. Watch the same one-line import answer differently:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>A. flat layout: the project's own folder can shadow the installed package
+   running the import from the project root, WITH the installed copy on the path:
+   cwd = project root, installed copy also importable
+       import meridian_core -&gt; source-dir-copy (flat layout, straight from the source tree)
+   running the same import from an unrelated folder:
+   cwd = unrelated folder, installed copy importable
+       import meridian_core -&gt; installed-copy (as pip puts in site-packages)
+   -&gt; TWO different behaviours for one project. Running from the project
+      root always wins with the source tree, because sys.path[0] is the
+      script's folder and it is searched FIRST. Your tests may pass against
+      the source tree while production runs the installed copy.
+
+B. src layout: the accident becomes impossible
+   cwd = project root, nothing installed, no PYTHONPATH
+       import FAILED: ModuleNotFoundError: No module named 'meridian_core'
+   -&gt; the import FAILS from the project root: the source tree is not on the
+      path, so there is no accidental shadowing. You must say where to
+      import from (install it, or PYTHONPATH=src) - explicit, not accidental.
+   cwd = project root, PYTHONPATH points at src/
+       import meridian_core -&gt; source-dir-copy (src layout, via PYTHONPATH or install)
+   -&gt; with the source tree explicitly on the path (or after a real
+      `pip install -e .`), the import works and there is only ONE copy.
+
+C. the same trap with a stray module (not a package)
+   a file named json.py next to your script: exit code 1, stderr: stray json.py won
+   -&gt; sys.path[0] (the script's own folder) beats the standard library.
+      Name a module after a stdlib module in your project folder and you
+      shadow the stdlib. src layouts avoid this by keeping src/ off the path.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>Section A is the bug: from the flat project's own root, the source tree wins over the "installed" copy because <code>sys.path[0]</code> is searched first. From anywhere else, the installed copy answers. One project, two behaviours, chosen by which folder you happened to start Python in — and worse: tests run from the root exercise the source tree, so <em>your edits appear to work</em> while every other process runs the stale installed copy. Section B is the fix, and the fix is a failure: in the src layout, importing from the project root raises <code>ModuleNotFoundError</code> because the source tree is simply not on the path. You cannot accidentally test one copy while running another; you must install, or point <code>PYTHONPATH</code> at <code>src/</code> — explicit instead of accidental. Section C shows the same trap in miniature: a stray <code>json.py</code> next to your script shadows the standard library itself.</p>
+
+<h4>4. The pyproject.toml file</h4>
+<p>The declarative centre of a modern Python project is <code>pyproject.toml</code>. The Python Packaging User Guide is direct about which format to use: <em>"For new projects, use the <code>[project]</code> table"</em> (guide read 12 December 2026). The name is required and the one field that cannot be dynamic; the version is required (often dynamic, meaning the backend generates it — ours states it literally). Our file, complete:</p>
+<div class="code-block" data-lang=""><div class="code-bar"><span class="code-title">pyproject.toml: metadata, dependencies, build backend</span><span class="level production">Production-style</span><span class="code-lang"></span><button class="copy-btn" type="button">Copy</button></div><pre><code>[project]
+name = "meridian-core"
+version = "0.1.0"
+description = "Meridian support-ticket loading and summarising (the academy's demo installable package)"
+requires-python = "&gt;=3.11"
+dependencies = []            # standard library only, on purpose: nothing to install
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/meridian_core"]</code></pre></div>
+<p>The <code>[build-system]</code> table names the backend that turns the source into an installable — here <em>hatchling</em>, the backend used in the packaging guide's own example. The guide notes the <code>[build-system]</code> table should always be present regardless of backend. Our <code>dependencies</code> list is empty on purpose: this package needs only the standard library, and an empty list is a statement, not an omission. For a package that needed NumPy, this is where it would say <code>dependencies = ["numpy&gt;=2.1"]</code>.</p>
+
+<h4>5. What an install actually writes</h4>
+<p>An editable install (<code>pip install -e .</code>) builds a wheel whose only real content is a <code>.pth</code> file — a line of text that pip drops into the environment's <code>site-packages</code>, telling Python to add your <code>src/</code> folder to <code>sys.path</code>. That is the whole magic. The next step shows the actual <code>pip show -f</code> listing: seven files, of which exactly one points back at the project. A regular (non-editable) install instead copies the built package into site-packages; the lesson's captures avoid it because it would modify a shared environment.</p>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">From pyproject.toml to an import that works everywhere</h2>
+<p>Put the pieces in order, and you get the lifecycle every install follows — the Python analogue of <code>mvn install</code>, with one important difference at the end:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  SRC[&quot;the project&#x27;s source&lt;br/&gt;src/meridian_core/*.py&quot;] --&gt; PYT[&quot;pyproject.toml&lt;br/&gt;name, version, dependencies,&lt;br/&gt;build-backend&quot;]
+  PYT --&gt;|&quot;pip install -e .&quot;| BB[&quot;build backend (hatchling)&lt;br/&gt;reads the [project] table&quot;]
+  BB --&gt;|&quot;produces&quot;| WH[&quot;an editable wheel&lt;br/&gt;a .pth pointer, no code copied&quot;]
+  WH --&gt;|&quot;pip writes it into&quot;| SP[&quot;site-packages&lt;br/&gt;of this one environment&quot;]
+  SP --&gt;|&quot;.pth adds src/ to sys.path&quot;| IMP[&quot;import meridian_core&lt;br/&gt;resolves to the source tree&quot;]
+  IMP --&gt;|&quot;everywhere: any folder, any script,&lt;br/&gt;pytest included - no PYTHONPATH&quot;| USE[&quot;tests and programs&lt;br/&gt;run against your live code&quot;]" role="img" aria-label="What happens when you pip install -e ."></div><noscript><pre>flowchart TB
+  SRC["the project's source&lt;br/&gt;src/meridian_core/*.py"] --&gt; PYT["pyproject.toml&lt;br/&gt;name, version, dependencies,&lt;br/&gt;build-backend"]
+  PYT --&gt;|"pip install -e ."| BB["build backend (hatchling)&lt;br/&gt;reads the [project] table"]
+  BB --&gt;|"produces"| WH["an editable wheel&lt;br/&gt;a .pth pointer, no code copied"]
+  WH --&gt;|"pip writes it into"| SP["site-packages&lt;br/&gt;of this one environment"]
+  SP --&gt;|".pth adds src/ to sys.path"| IMP["import meridian_core&lt;br/&gt;resolves to the source tree"]
+  IMP --&gt;|"everywhere: any folder, any script,&lt;br/&gt;pytest included - no PYTHONPATH"| USE["tests and programs&lt;br/&gt;run against your live code"]</pre></noscript></div><figcaption><strong>What happens when you pip install -e ..</strong> The build backend only reads pyproject.toml and packages what the [project] table declares; the editable wheel it produces contains no code at all - just a pointer. That is why an editable install always runs your CURRENT source: site-packages holds a path reference, not a copy. A regular install (no -e) would instead copy the built package into site-packages, and your edits would do nothing until you reinstall.</figcaption></figure>
+<p>Two consequences follow from the pointer-not-copy design. First, the editable install is a development convenience, not a deployment method — production installs a pinned, built wheel. Second, the environment is what gives you the import: the same <code>import meridian_core</code> that works inside the venv fails in the system interpreter, because each interpreter has its own site-packages. That is the same "which environment am I in" question you know from Java toolchains, made literal: the environment is a folder.</p>
+<p>The other lifecycle in this lesson is the one you will run many times a day: edit, then run tests. pytest walks the <code>tests/</code> folder, imports each test module — and importing a test module imports your package, so the import must already work (installed or via <code>PYTHONPATH</code>). The captured run in the python step shows the exact failure you get when it does not: pytest does not report test failures, it reports a <em>collection error</em>, because your tests never got to run.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">Diagram: flat layout vs src layout, and what each import hits</h2>
+<p>This is the diagram to keep in your head when you create a project. Same code, two folder choices, and the arrows show which copy each import resolves to:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 960 400" role="img" aria-label="Two project trees side by side. Flat layout: package at the project root; an import from the project root resolves to the source tree (arrow 1, labelled wins - sys.path[0]); the same import elsewhere resolves to the installed copy in site-packages (arrow 2). Src layout: package under src; an import from the project root fails with ModuleNotFoundError; the installed copy or PYTHONPATH=src resolves it." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:960px">
+<defs><marker id="arrP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="20" y="20" width="440" height="356" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="38" y="46" font-weight="700">FLAT layout (the trap)</text>
+<rect x="48" y="66" width="240" height="36" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="168" y="89" text-anchor="middle" font-size="12">project root/</text>
+<rect x="48" y="112" width="240" height="36" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="168" y="129" text-anchor="middle" font-size="12">meridian_core/</text>
+<text x="168" y="143" text-anchor="middle" font-size="10.5" fill-opacity="0.7">your source, importable by accident</text>
+<rect x="344" y="66" width="100" height="36" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="394" y="89" text-anchor="middle" font-size="12">site-packages/</text>
+<rect x="344" y="112" width="100" height="36" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="394" y="129" text-anchor="middle" font-size="12">meridian_core/</text>
+<text x="394" y="143" text-anchor="middle" font-size="10.5" fill-opacity="0.7">installed copy</text>
+
+<rect x="48" y="182" width="120" height="34" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="108" y="204" text-anchor="middle" font-size="12">python, from the root</text>
+<line x1="168" y1="199" x2="292" y2="130" stroke="currentColor" stroke-width="1.6" marker-end="url(#arrP)"/>
+<text x="60" y="161" font-size="11" font-weight="600">1. source tree WINS</text>
+<text x="60" y="175" font-size="10.5" fill-opacity="0.7">sys.path[0] = the current folder</text>
+
+<rect x="48" y="240" width="150" height="34" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="123" y="262" text-anchor="middle" font-size="12">python, from elsewhere</text>
+<path d="M198 257 H330 V130" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrP)"/>
+<text x="286" y="249" font-size="11" font-weight="600">2. installed copy answers</text>
+<text x="286" y="264" font-size="10.5" fill-opacity="0.7">same project, other behaviour</text>
+<text x="240" y="345" text-anchor="middle" font-size="11.5" font-style="italic" fill-opacity="0.8">your tests may pass against the source tree while production runs the other copy</text>
+
+<rect x="500" y="20" width="440" height="356" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="518" y="46" font-weight="700">SRC layout (the fix)</text>
+<rect x="528" y="66" width="240" height="56" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="648" y="86" text-anchor="middle" font-size="12">project root/</text>
+<text x="648" y="103" text-anchor="middle" font-size="12">src/meridian_core/</text>
+<text x="648" y="117" text-anchor="middle" font-size="10.5" fill-opacity="0.7">one level too deep to import by accident</text>
+<rect x="824" y="66" width="100" height="36" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="874" y="89" text-anchor="middle" font-size="12">site-packages/</text>
+<rect x="824" y="112" width="100" height="36" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="874" y="129" text-anchor="middle" font-size="12">meridian_core/</text>
+<text x="874" y="143" text-anchor="middle" font-size="10.5" fill-opacity="0.7">installed copy</text>
+
+<rect x="528" y="182" width="120" height="34" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="588" y="204" text-anchor="middle" font-size="12">python, from the root</text>
+<line x1="648" y1="216" x2="648" y2="240" stroke="currentColor" stroke-width="1.6" marker-end="url(#arrP)"/>
+<text x="648" y="262" text-anchor="middle" font-size="11" font-weight="600">ModuleNotFoundError</text>
+<text x="648" y="277" text-anchor="middle" font-size="10.5" fill-opacity="0.7">nothing importable here - by design</text>
+
+<rect x="518" y="292" width="170" height="34" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="603" y="314" text-anchor="middle" font-size="12">install, or PYTHONPATH=src</text>
+<path d="M698 309 H790 V150" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#arrP)"/>
+<text x="740" y="290" font-size="11" font-weight="600">3. ONE copy, explicit</text>
+<text x="740" y="305" font-size="10.5" fill-opacity="0.7">editable install points here</text>
+</svg></div><figcaption><strong>Flat layout vs src layout: where each import comes from.</strong> Left (flat): from the project root, the import hits the source tree because sys.path[0] - the current folder - is searched before site-packages, so the installed copy is shadowed; from anywhere else the installed copy answers. Two behaviours for one project, and the first is invisible. Right (src): the source tree is one level too deep to be found by accident, so the project root raises ModuleNotFoundError - and the only import that exists anywhere is the installed or PYTHONPATH one. The failure is the fix.</figcaption></figure>
+<p>Check the picture against the shadow demo's captured output: the flat layout's two arrows are its two different answers; the src layout's <code>ModuleNotFoundError</code> is the arrow that deliberately does not exist. The extra folder level is the entire mechanism — the same reason Maven puts sources under <code>src/main/java</code> and not in the project root.</p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">Maven, translated — and where the translation is honest</h2>
+<p>You have already made all these decisions, in another syntax:</p>
+<ul>
+<li><code>pyproject.toml</code> is the <code>pom.xml</code>: one declarative file holding coordinates (<code>name</code>, <code>version</code>), dependencies, and the build backend. The differences: it is TOML rather than XML, and there is no lifecycle of named goals — the backend either builds a wheel or it does not.</li>
+<li><code>site-packages</code> plays the role of the local repository (<code>~/.m2</code>), but with a crucial difference: the local repository is content-addressed and per-user, while <strong>a venv's site-packages is one mutable folder shared by everything installed into that environment</strong>. Install two projects into one venv and they see each other's dependencies; Maven would never let builds share a mutable store like that. This is why Python people insist on one environment per project, and why the wrong interpreter's site-packages makes your import fail (each interpreter has its own).</li>
+<li><code>pip install -e .</code> is <code>mvn install</code> for development, except the produced "artifact" is a pointer rather than a copy — closer to IntelliJ's module dependency than to a repository jar. Which is precisely why it must never be the deployment story: nothing was built.</li>
+<li>Configuration is where habits transfer badly. In Spring Boot, <code>application.properties</code> is read by the framework automatically. <strong>In Python, a <code>.env</code> file is not read by anything automatically</strong> — the next sections demonstrate it — and the reliable channel is the process environment, exactly like JVM system properties or OS environment variables.</li>
+</ul>
+<div class="callout warn"><p class="callout-title">Where the analogy breaks</p>
+<p>Maven resolves dependencies per build, reading the POM and fetching a consistent graph into the local repository. pip resolves against the current state of the one shared site-packages: installing package B later can upgrade a package that package A needed, and nothing warns you. Python's answer is discipline (one project per venv, versions pinned), not a resolver guarantee — the packaging lesson for real work is: the environment is part of your artifact, recreate it from a pinned list.</p>
+</div>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Doing it by hand: who wins the import, and what an install weighs</h2>
+<p>Two small hand calculations, both from outputs you have already seen in this lesson.</p>
+<h4>1. Walking sys.path by hand</h4>
+<p>Take the captured, labelled <code>sys.path</code> from the internals step, and suppose a module named <code>meridian_core</code> exists in two places on it: as <code>examples/m03/meridian_core/</code> (because a flat-layout copy of the project sits in that folder) and in the interpreter's site-packages (because the package is installed). Walk the list the way Python does:</p>
+<ol>
+<li><strong>Index 0</strong>, the running script's folder (<code>examples/m03</code>): does <code>examples/m03/meridian_core/</code> exist? Yes — <strong>import resolves here and the walk stops</strong>. Site-packages is never reached.</li>
+<li>Only if index 0 had missed would the standard library entries (indices 1–3) be checked, then <strong>index 4</strong>, site-packages, where the installed copy answers.</li>
+</ol>
+<p>So the answer to "which copy runs when I start Python from the flat project root?" is decided by counting: <strong>4 entries are checked before site-packages, and index 0 wins any tie</strong>. No setting, no error message, no tool output ever told you a tie existed — the count did. This is the arithmetic behind the shadow demo's two different answers.</p>
+<h4>2. What the editable install actually wrote</h4>
+<p>Count the files in the <code>pip show -f</code> listing in the next step: <code>_editable_impl_meridian_core.pth</code> plus 6 files under <code>meridian_core-0.1.0.dist-info/</code> (INSTALLER, METADATA, RECORD, REQUESTED, WHEEL, direct_url.json) — <strong>7 files, of which exactly 1 is the pointer that makes the import work</strong>, and 6 are metadata about the installation. Zero of them contain your code. For contrast, a regular wheel of the same package contains the built modules plus the same metadata — the difference between the two installs is entirely where the code lives (in site-packages vs still in your source tree), and that is worth being able to state precisely in a design review.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Running the experiment</h2>
+<p>Five scripts, all run from <code>examples/m03</code>, none installing anything (on Windows, <code>py</code> in place of <code>python</code> outside the venv, per the <a href="../00-setup/python-environment.html">environment lesson</a>):</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run it</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m03
+python pycore2_packaging_paths.py      # sys.path order, find_spec, __name__
+python pycore2_packaging_shadow.py     # the flat-layout bug, demonstrated
+python pycore2_pkg_tests.py            # the real package: CLI + pytest, no install
+python pycore2_packaging_env.py        # config from the environment
+python pycore2_packaging_logging.py    # logging levels and hygiene</code></pre></div>
+<p>The first two outputs are embedded above. Now the package itself: its strict loader is the heart of it, and it is lesson 4's error handling wearing library clothes — one function, chained exceptions, encoding named:</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">load_jsonl(): strict, chained, line numbers - a library states the failure, the caller owns the policy</span><span class="level production">Production-style</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def load_jsonl(path):
+    """Read a JSON Lines file strictly: any malformed line aborts the whole read.
+
+    Raises TicketFileError (chained to the json.JSONDecodeError) with the line
+    number, and propagates OSError if the file cannot be opened at all.
+    """
+    path = Path(path)
+    records = []
+    with path.open("r", encoding="utf-8") as f:      # encoding always named
+        for line_no, line in enumerate(f, start=1):
+            try:
+                records.append(json.loads(line))
+            except json.JSONDecodeError as exc:
+                raise TicketFileError(line_no, f"not valid JSON ({exc.msg})") from exc
+    logger.info("loaded %d records from %s", len(records), path.name)
+    return records</code></pre></div>
+<p>And its command line, with the two guards worth noticing (a library never calls <code>logging.basicConfig</code>; this is an entry point, so it does — and the timestamp-free format keeps the output comparable):</p>
+<div class="code-block" data-lang="python" data-hl="3-5,13-16" data-nonumbers><div class="code-bar"><span class="code-title">main(): argparse, logging setup at the entry point only, clean exit codes</span><span class="level production">Production-style</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def main(argv=None):
+    parser = argparse.ArgumentParser(prog="meridian_core",
+                                     description="Summarise a ticket JSON Lines file.")
+    parser.add_argument("path", type=Path, help="a .jsonl file of ticket records")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument("-v", "--verbose", action="store_true", help="log at DEBUG level")
+    args = parser.parse_args(argv)
+
+    # Deterministic format (no timestamps) so output can be compared and captured.
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
+                        format="%(levelname)s %(name)s %(message)s")
+    try:
+        summary = summarize(load_jsonl(args.path))
+    except OSError as exc:
+        print(f"cannot read {args.path}: {exc}", file=sys.stderr)
+        return 1
+    except TicketFileError as exc:
+        print(f"{args.path}: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(summary, indent=2, sort_keys=True))
+    return 0</code></pre></div>
+<p>Here is the package running — failing, refusing, succeeding, and being tested — with the import provided only by <code>PYTHONPATH</code>:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>A. python -m meridian_core: the package's command line
+   from the package folder, no PYTHONPATH, no install:
+   exit code 1, stderr: No module named meridian_core
+
+   with PYTHONPATH=examples/m03/pycore2_pkg/src (the developer's shortcut):
+   the BROKEN data file: exit code 1, stderr: data/pycore2_tickets.jsonl: line 12: not valid JSON (Expecting ',' delimiter)
+   the CLEAN data file: exit code 0
+   stderr (the package logs one INFO line): INFO meridian_core.tickets loaded 30 records from pycore2_tickets_clean.jsonl
+   stdout:
+   | {
+   |   "channels": {
+   |     "chat": 11,
+   |     "email": 11,
+   |     "phone": 8
+   |   },
+   |   "records": 30,
+   |   "total_minutes": 4181.3
+   | }
+   -&gt; the strict loader aborts on the broken line with its line number,
+      and the CLI prints the summary as sorted, indented JSON.
+
+   running the FILE directly instead of -m (the classic mistake):
+   exit code 1: ImportError: attempted relative import with no known parent package
+   -&gt; as a bare script the file has no parent package, so its relative
+      imports (`from . import ...`) cannot resolve. -m imports the package
+      FIRST and then runs __main__.py inside it - always -m for packages.
+
+B. pytest: the package's tests, with and without the import
+   without the package importable: exit code 2
+   | E   ModuleNotFoundError: No module named 'meridian_core'
+   | ERROR tests/test_tickets.py
+   | !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+   with PYTHONPATH=src: exit code 0
+   | 3 passed
+   -&gt; importing is a precondition for testing: PYTHONPATH (or a real
+      `pip install -e .`) is what makes the import work before anything
+      is published anywhere.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>Read the failures first; they are the lesson. <code>No module named meridian_core</code> from the package's own folder is the src layout doing its job. The pytest "collection error" is the same fact in test clothing: importing the tests imports the package, and the import must work before pytest can even start. The <code>ImportError: attempted relative import with no known parent package</code> is the <code>-m</code> rule made visible. And the strict loader refusing the broken line (line 12, the same deliberate flaw in the lesson-4 data file) while summarising the clean one is the policy split from the previous lesson: <strong>the library reports the failure; the CLI decides to exit 1; the application-side loader from lesson 4 decides to skip instead</strong>.</p>
+<p>Finally, the real install, performed by the author in a private venv (created only for this lesson; no shared environment was touched). The same commands work for you inside your venv — they need the network the first time, which is why they are not captured here:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title">pip install -e .</span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>  Building editable for meridian-core (pyproject.toml): finished with status 'done'
+  Created wheel for meridian-core: filename=meridian_core-0.1.0-py3-none-any.whl size=1102 sha256=c8814e2db5692576bb1d79bc509093df64050b9cfe62259532fb5ba47c7c3ecf
+  Stored in directory: &lt;temporary folder&gt;/pip-ephem-wheel-cache-.../wheels/c7/d0/6a/f569da64ff09e375cb4797b1cb04da9bdec828fe3b19c39007
+Successfully built meridian-core
+Installing collected packages: meridian-core
+Successfully installed meridian-core-0.1.0</code></pre><div class="code-note">Author's private venv (Python 3.13.18, pip 26.3.1) on macOS (Apple silicon), 12 December 2026, from examples/m03/pycore2_pkg. Trimmed to the last lines; the wheel hash is machine-specific and the temporary folder name is replaced by a placeholder.</div></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title">python -m pip show -f meridian-core</span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Name: meridian-core
+Version: 0.1.0
+Summary: Meridian support-ticket loading and summarising (the academy's demo installable package)
+Location: &lt;your venv&gt;/lib/python3.13/site-packages
+Editable project location: &lt;your academy folder&gt;/examples/m03/pycore2_pkg
+Requires:
+Files:
+  _editable_impl_meridian_core.pth
+  meridian_core-0.1.0.dist-info/INSTALLER
+  meridian_core-0.1.0.dist-info/METADATA
+  meridian_core-0.1.0.dist-info/RECORD
+  meridian_core-0.1.0.dist-info/REQUESTED
+  meridian_core-0.1.0.dist-info/WHEEL
+  meridian_core-0.1.0.dist-info/direct_url.json</code></pre><div class="code-note">Same venv, blank fields trimmed. The seven files are counted by hand in the numeric step; the Editable project location line is the pointer at the course folder; the author's folder names are replaced by placeholders here, and yours would show your own path.</div></div>
+<p>Now the payoff. With the install in place, no <code>PYTHONPATH</code>, from the package's own root — the place where the flat layout would have shadowed:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title">python -c &quot;import meridian_core; print(meridian_core.__version__, meridian_core.__file__)&quot; ; python -m pytest tests -q</span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>0.1.0 &lt;your academy folder&gt;/examples/m03/pycore2_pkg/src/meridian_core/__init__.py
+3 passed</code></pre><div class="code-note">Same venv, no PYTHONPATH set. Run twice: once with the working directory at examples/m03/pycore2_pkg (the package root - the flat-layout trap spot), once at the academy root. Both runs printed identical lines. The final pytest line was '3 passed in 0.01s'; the seconds are machine-specific and omitted.</div></div>
+<p>Two facts in that output. The <code>__file__</code> points into <code>src/</code>, the live source tree — the pointer at work, identical from both working directories, so <strong>there is exactly one copy of the code in play</strong>. And the tests pass with no path tricks at all, which is what "installable and tested" actually means.</p>
+
+<h4>Configuration and logging</h4>
+<p>The last two scripts cover how configuration and diagnostics get into a deployed program. The flow matters more than the code, because the flow is what the captured run proves:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TD
+  OPS[&quot;ops / CI / service manager&lt;br/&gt;sets MERIDIAN_API_KEY as an&lt;br/&gt;environment variable&quot;] --&gt;|&quot;already there at startup:&lt;br/&gt;the automatic channel&quot;| ENV[&quot;os.environ&lt;br/&gt;the process environment&quot;]
+  DOTENV[&quot;config/.env&lt;br/&gt;(git-ignored)&quot;] --&gt;|&quot;read ONLY by a loader nobody&lt;br/&gt;runs for you (6 lines here)&quot;| ENV
+  EXAMPLE[&quot;config/.env.example&lt;br/&gt;(committed, placeholders)&quot;] -.-&gt;|&quot;documents the keys&lt;br/&gt;a new colleague needs&quot;| DOTENV
+  ENV --&gt;|&quot;os.environ.get, checked,&lt;br/&gt;masked in logs&quot;| APP[&quot;the program&lt;br/&gt;sees ONE channel&quot;]
+  CODE[&quot;hard-coded in source&quot;] --&gt;|&quot;constants only; a key here is&lt;br/&gt;one git push from permanent&quot;| APP" role="img" aria-label="How configuration reaches a Python program"></div><noscript><pre>flowchart TD
+  OPS["ops / CI / service manager&lt;br/&gt;sets MERIDIAN_API_KEY as an&lt;br/&gt;environment variable"] --&gt;|"already there at startup:&lt;br/&gt;the automatic channel"| ENV["os.environ&lt;br/&gt;the process environment"]
+  DOTENV["config/.env&lt;br/&gt;(git-ignored)"] --&gt;|"read ONLY by a loader nobody&lt;br/&gt;runs for you (6 lines here)"| ENV
+  EXAMPLE["config/.env.example&lt;br/&gt;(committed, placeholders)"] -.-&gt;|"documents the keys&lt;br/&gt;a new colleague needs"| DOTENV
+  ENV --&gt;|"os.environ.get, checked,&lt;br/&gt;masked in logs"| APP["the program&lt;br/&gt;sees ONE channel"]
+  CODE["hard-coded in source"] --&gt;|"constants only; a key here is&lt;br/&gt;one git push from permanent"| APP</pre></noscript></div><figcaption><strong>How configuration reaches a Python program.</strong> Only one channel is automatic: whatever the parent process put in the environment is already in os.environ when Python starts. The .env file is inert until something reads it - a shell script that exports, or a loader in the program (ours applies values with setdefault, so a value exported by the platform always wins over the file). Hard-coded values are constants; the moment one of them is a key, the repository owns the key.</figcaption></figure>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>A. configuration lives in the environment, read via os.environ
+   os.environ['MERIDIAN_MODE'] = 'dev'
+   -&gt; exported in the shell (or by a service, or a CI runner), it is there.
+
+B. a .env file in the folder is NOT read automatically
+   wrote .env with MERIDIAN_API_KEY and MERIDIAN_MODE in it
+   os.environ.get('MERIDIAN_API_KEY') -&gt; None
+   os.environ['MERIDIAN_MODE'] is still 'dev'
+   -&gt; Python ignored the file completely. '.env' is a convention that a
+      tool must implement; nothing in the standard library reads it.
+
+C. a six-line loader, and the masking habit
+   after load_env_file(): os.environ['MERIDIAN_API_KEY'] = 'sk-d...' (masked)
+   os.environ['MERIDIAN_MODE'] = 'dev' (setdefault keeps the exported value)
+   -&gt; the rules that keep keys out of source code:
+      1. never hard-code a key in a .py file (it ends up in git forever);
+      2. read it with os.environ[...] or os.environ.get(...) at runtime;
+      3. keep .env out of git (.gitignore lists it); commit .env.example
+         with placeholder values instead;
+      4. never print or log a key - print masked or nothing at all.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>The middle section is the trap: <code>.env</code> was written and Python never looked at it. The exported variable was there from the start; the file needed the six-line loader (which this script then runs). The rules at the end are the whole policy for keys in this academy, and the same three steps (<code>os.environ</code>, mask, never commit) reappear in every later lesson that calls a hosted model.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>-- threshold: default: WARNING and above
+WARNING meridian_core.tickets 1 line skipped: not valid JSON
+ERROR meridian_core.tickets cannot read tickets.jsonl
+
+-- threshold: INFO and above (a service's usual level)
+INFO meridian_core.tickets loaded 29 records
+WARNING meridian_core.tickets 1 line skipped: not valid JSON
+ERROR meridian_core.tickets cannot read tickets.jsonl
+
+-- threshold: DEBUG and above (everything, for local work)
+DEBUG meridian_core.tickets loaded 29 records (with per-record details)
+INFO meridian_core.tickets loaded 29 records
+WARNING meridian_core.tickets 1 line skipped: not valid JSON
+ERROR meridian_core.tickets cannot read tickets.jsonl
+
+-- the logger is named 'meridian_core.tickets' because the module calls
+   logging.getLogger(__name__) - one logger per module, filterable by name.
+
+-- secrets and logging:
+INFO meridian_core.tickets processing ticket T-00042 (subject withheld: never log customer text)
+INFO meridian_core.tickets using API key sk-d... (masked: everything printed about a key must be)
+WARNING meridian_core.tickets BAD pattern, shown to recognise it: passing a key into a log call -
+WARNING meridian_core.tickets    'calling API with key sk-demo-not-a-real-key-000000000'
+WARNING meridian_core.tickets    would put the key on every log sink this service writes to.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>Read the three blocks as one idea: the threshold decides which records survive, the logger's name says who spoke (a library uses <code>logging.getLogger(__name__)</code> and configures nothing — setup belongs to the entry point, as <code>__main__.py</code> shows), and the secret lines show both the habit (mask) and the antipattern (a key in a log call reaches every log sink). Cost of running all of this: well under a minute, no network, nothing installed.</p>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">Where you will meet this in AI work</h2>
+<ul>
+<li><strong>Every model library arrives through this machinery.</strong> Later modules install real packages (model tooling, dataset libraries) with <code>pip install</code> into the venv from Module 0; when one of them fails to import, the debugging path is exactly this lesson's: which interpreter, which site-packages, what does <code>find_spec</code> say.</li>
+<li><strong>AI repos are packages.</strong> Most open-source AI projects you will clone are this exact shape — <code>pyproject.toml</code>, src layout, <code>python -m</code> entry points, pytest — so being fluent here is what makes "just clone and run" true.</li>
+<li><strong>Reproducibility is a deliverable.</strong> An experiment that cannot be re-run from a pinned dependency list is an anecdote. The pinned list is as much a part of the artifact as the model file.</li>
+<li><strong>Configuration is how AI services are governed.</strong> Model name, endpoint, API key, data path: all arrive as environment variables in deployment, and the never-hard-code rule is the difference between a routine deploy and a key revocation.</li>
+<li><strong>Logging is how you debug at 3 a.m.</strong> When the overnight ingestion job fails, the per-module log lines (record counts, skipped lines, decisions at boundaries) are what you read instead of re-running.</li>
+</ul>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: the loader becomes a product</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stage 1, part 2: meridian-core v0.1.0</header>
+<p>Meridian's first deliverable is no longer a script: it is <strong>meridian-core 0.1.0</strong>, an installable package with a declared contract. The library is strict (a malformed line raises <code>TicketFileError</code> with the line number, chained to the parse error); the entry point translates failures into exit codes and one-line messages; the tests pin all three behaviours; the version is declared in <code>pyproject.toml</code>; the summary never logs ticket text, and no key is ever hard-coded. When stage 2 builds on this loader, it installs the package rather than copying the file — which is what makes the boundary between Meridian's modules real instead of nominal. The version number is now the thing downstream code pins against.</p>
+</div>
+<p>Three enterprise rules this stage makes concrete:</p>
+<p><strong>Strict library, tolerant application.</strong> A library cannot know whether a bad line should abort a batch or be skipped, so it raises, precisely. The application that knows its own tolerance catches and decides. Get this split wrong (a library that quietly skips, an application that blindly retries) and failures vanish at exactly the moment they matter.</p>
+<p><strong>Dependencies are part of the artifact.</strong> Today the list is empty and that is a statement; when Meridian grows real dependencies, they go in the <code>[project]</code> table (declared ranges) plus a pinned lock or requirements file (exact versions for re-creation), and the deployed thing is a built wheel at a pinned version — never an editable install.</p>
+<p><strong>Secrets have exactly one path.</strong> Environment variable at runtime, <code>.env</code> (git-ignored) for local convenience, <code>.env.example</code> committed with placeholders, masked in logs, absent from code. Module 16 adds the production version of this (secret managers); nothing about the habit changes.</p>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Misconceptions and common mistakes</h2>
+<div class="callout misconception"><p class="callout-title">Python reads my .env file automatically</p>
+<p>It does not — the captured run wrote a <code>.env</code> and <code>os.environ</code> stayed without the variable until a loader read the file. Tools and frameworks exist that read it for you, but nothing in the standard library does. Know which side you are on before blaming the key.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">The src layout is extra ceremony</p>
+<p>The shadow demo measured what the ceremony buys: one folder level turns an invisible, intermittent "which copy ran?" bug into an explicit <code>ModuleNotFoundError</code>. In Java you accepted this argument years ago — nobody puts sources in the repository root.</p>
+</div>
+<div class="callout misconception"><p class="callout-title"><code>pip install -e .</code> built my package</p>
+<p>It wrote a pointer (the .pth file in site-packages); your code never left the source tree. That is the point during development, and a liability in production: a deployed editable install runs whatever the source tree contains at the moment of the request.</p>
+</div>
+<ul>
+<li><strong>Installing into the system interpreter.</strong> Every import in this lesson depends on which site-packages the running interpreter owns. Work inside the venv (the Module 0 lesson's rule); on Windows, <code>py</code> selects interpreters — check you are in the environment before <code>pip install</code>.</li>
+<li><strong>Running a package module by file path.</strong> <code>python src/meridian_core/__main__.py</code> raises the relative-import error, captured above. Packages are run with <code>-m</code>.</li>
+<li><strong>A broad dependency range with no pin anywhere.</strong> <code>dependencies</code> in <code>pyproject.toml</code> states compatibility; it does not re-create yesterday's environment. Keep the pinned list too.</li>
+<li><strong><code>print</code> in library code.</strong> The library does not own stdout; <code>logging.getLogger(__name__)</code> lets the application route and filter. Configure logging in the entry point only — and never the key, never the ticket text.</li>
+<li><strong>Naming your module like a stdlib module, flat-layout style.</strong> The stray <code>json.py</code> demo wins the import from index 0. The src layout plus ordinary naming keeps this from ever mattering.</li>
+</ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">What the tooling costs, and when it is unnecessary</h2>
+<div class="cols-2">
+<div class="card"><h4>pyproject + pip + src layout</h4>
+<ul>
+<li><strong>Advantages.</strong> One declarative file names the project, its version and its needs; installs are reproducible and reversible; the src layout makes the import situation explicit (measured: the failure that prevents the two-copies bug); <code>python -m</code> and pytest work the same everywhere.</li>
+<li><strong>Costs.</strong> The environment is mutable and shared per venv, so discipline (one project per environment) replaces guarantees; editable installs are pointers, not builds; dependency resolution happens against the current state, so pinning is on you.</li>
+<li><strong>Unnecessary when</strong> the artifact is genuinely one script, run by one person, with no imports of its own — ceremony for its own sake costs more than it protects.</li>
+</ul></div>
+<div class="card"><h4>logging (vs print)</h4>
+<ul>
+<li><strong>Advantages.</strong> Per-module names, levels that the application controls, formatters and destinations chosen at the entry point, and a convention that keeps secrets and customer text out.</li>
+<li><strong>Costs.</strong> Setup ceremony at the entry point; a library that configures logging steals the application's choices (a classic bug — config belongs in <code>__main__</code>); and log lines without structure are only marginally better than print.</li>
+<li><strong>Unnecessary when</strong> the script is throwaway and its output is only ever read by you, now.</li>
+</ul></div>
+</div>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Choosing between the options, honestly</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Need</th><th>Options, and when each wins</th></tr></thead>
+<tbody>
+<tr><td>Declare dependencies</td><td><code>[project]</code> <code>dependencies</code> (the modern, declared way, read by every tool) plus a pinned <code>requirements.txt</code> for exact re-creation (<code>pip install -r requirements.txt</code>, per the venv documentation's own advice). The two answer different questions: "what is compatible" vs "what exactly did we run".</td></tr>
+<tr><td>Install tooling</td><td><code>pip</code> is everywhere and sufficient; <code>uv</code> (what this course's environment lesson uses) is faster and also creates environments. Any tool that understands <code>pyproject.toml</code> is reading the same file — the declaration, not the tool, is the durable part.</td></tr>
+<tr><td>Build backend</td><td>Our <code>pyproject.toml</code> uses <em>hatchling</em> (the packaging guide's example backend); other backends exist and are selected in the same <code>[build-system]</code> table. The choice matters less than having one: it decides who turns your source into a wheel.</td></tr>
+<tr><td>Layout</td><td>src layout (this lesson's choice: the import situation stays explicit) versus flat layout (one folder fewer; the shadowing bug is then always one accidental run-from-root away, as measured). For anything with tests or an install, src wins.</td></tr>
+<tr><td>Configuration</td><td>Environment variables (works in every shell, service manager and CI runner; the deployed answer). A hand-rolled or library <code>.env</code> reader for local convenience — with the file git-ignored. Hard-coded values only for true constants, never for keys, endpoints or paths that differ per environment.</td></tr>
+<tr><td>Diagnostics</td><td><code>logging</code> for anything outliving the day (levels, names, routing); <code>print</code> for scratch work. Inside a library, always <code>logging</code> — the caller owns the output.</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What is pyproject.toml, and what goes in the [project] table?</summary><div class="answer">
+<p>The declarative centre of a modern Python project. The <code>[project]</code> table holds the metadata and needs: name (required, the one field that cannot be dynamic), version (required, often generated), <code>requires-python</code>, and <code>dependencies</code> — our package's is an empty list, a statement that it needs only the standard library. Beside it, <code>[build-system]</code> names the backend (hatchling here) that builds the wheel. It is the pom.xml of the Python world, and the packaging guide says to use the [project] table for new projects.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why do Python projects put the package under src/?</summary><div class="answer">
+<p>So the source tree cannot be imported by accident. With the package at <code>src/mypackage/</code>, running Python from the project root does not put the package on <code>sys.path</code>, so an import raises <code>ModuleNotFoundError</code> until you install the package or point <code>PYTHONPATH</code> at <code>src/</code>. That failure replaces the flat-layout bug where the project root shadows the installed copy — tests pass against the source tree while everything else runs the installed version. One folder level turns an invisible bug into an explicit error.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does <code>pip install -e .</code> actually do?</summary><div class="answer">
+<p>It builds an editable wheel whose only content of consequence is a <code>.pth</code> file written into the environment's site-packages, which adds the project's source folder to <code>sys.path</code>. No code is copied: imports resolve to the live source tree, which is why edits take effect immediately. Our install listed 7 files — one pointer plus 6 metadata files, zero modules. In production you ship a built wheel at a pinned version instead, because an editable install is a pointer, not an artifact.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Your teammate's <code>import meridian_core</code> fails with ModuleNotFoundError but yours works. What do you check?</summary><div class="answer">
+<p>Which interpreter is running (each has its own site-packages — are you in the venv? On Windows, did <code>py</code> pick a different runtime?), whether the package is installed into <em>that</em> environment, and what <code>sys.path</code> / <code>importlib.util.find_spec("meridian_core")</code> say from the failing context. In a src-layout project, also check whether they expected the source tree to be importable without installing — it deliberately is not.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>What is the difference between <code>python -m mypackage</code> and running a file inside it directly?</summary><div class="answer">
+<p><code>-m</code> imports the package first, then runs its <code>__main__.py</code> with the parent package established, so relative imports (<code>from . import ...</code>) resolve. Running <code>src/mypackage/__main__.py</code> as a bare script gives the file no parent package, and its relative imports raise <code>ImportError: attempted relative import with no known parent package</code> — we captured exactly that error. Packages are always run with <code>-m</code>; both forms set <code>__name__</code> to <code>'__main__'</code>, which is what the guard tests.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Why didn't my .env file change anything?</summary><div class="answer">
+<p>Because nothing reads it automatically. Python's configuration channel is the process environment via <code>os.environ</code>; <code>.env</code> is a convention that some tool must implement — a shell script that exports, or a reader in your program (ours is six lines, applying values with <code>setdefault</code> so real exported variables win). We wrote a .env, showed <code>os.environ</code> stayed empty, then loaded it. The deployed answer is environment variables set by the platform; .env is local convenience and must be git-ignored.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Design the dependency and install strategy for a service that will run in production.</summary><div class="answer">
+<p>Declare compatibility ranges in <code>pyproject.toml</code>, generate a lock or pinned requirements from a working environment, and deploy a built wheel at a pinned version into a fresh environment created from the pin — never an editable install, because it is a pointer to a mutable tree, and never "the venv someone happened to have". Pinning also protects the model-results argument: an experiment is reproducible only if its exact package versions are recorded with it. The same reasoning applies to the application's own version: downstream code pins against it, so version bumps are API decisions.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>A library you maintain prints to stdout and its callers complain. What went wrong, and what is the fix?</summary><div class="answer">
+<p>The library took a decision that belongs to its callers: who receives the output, at what level, in what format. The fix is <code>logging.getLogger(__name__)</code> — one logger per module, records emitted at appropriate levels, and no configuration anywhere in the library. The entry point (the application or the CLI) does the <code>basicConfig</code> or handler setup, and can filter by the module names. The two rules that travel with the fix: never configure logging in library code, and never log secrets or customer content — our package logs record counts and file names only.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Hands-on exercise: build a package from scratch</h2>
+<p>You will build a tiny package from zero and prove the three behaviours of this lesson — in a temporary folder, so nothing is installed and nothing persists. Write your <em>prediction</em> before each run. A reference solution is in <code>examples/m03/solutions/pycore2_packaging.py</code>; try to finish without it.</p>
+<ol>
+<li><strong>Create the tree.</strong> In a new folder: <code>pyproject.toml</code> with a <code>[project]</code> table (name <code>demo-stats</code>, version 0.1.0, requires-python <code>&gt;=3.11</code>, empty dependencies) and a <code>[build-system]</code> table with hatchling; <code>src/demo_stats/__init__.py</code> and <code>stats.py</code> with two functions (<code>total(values)</code> summing a list, <code>mean(values)</code> raising <code>ValueError</code> on an empty list); <code>tests/test_stats.py</code> with three tests covering all of that.</li>
+<li><strong>Predict the failures.</strong> From the project root, before any install: will <code>python -c "import demo_stats"</code> work? Will pytest pass? Write both answers down, then run them. If a prediction was wrong, say which of the three sys.path facts explains it.</li>
+<li><strong>Make the import work, two ways.</strong> First with <code>PYTHONPATH=src</code> (the zero-install developer shortcut), then read the CLI of <code>meridian-core</code> in <code>examples/m03/pycore2_pkg/src/meridian_core/__main__.py</code> and write an equivalent <code>__main__.py</code> for demo_stats that prints <code>mean([1, 2, 3])</code> run via <code>python -m demo_stats</code> with <code>PYTHONPATH=src</code>. What error do you get if you run the file by path instead? (Predict first.)</li>
+<li><strong>Grow up.</strong> Add a <code>.gitignore</code> for the project (what belongs in it?), and a strict <code>load_jsonl</code>-style function of your own to <code>stats.py</code> — for example <code>total_from_jsonl(path)</code> that raises a chained custom error naming the line number on a malformed line — with one more pytest test proving the chaining (<code>excinfo.value.__cause__</code> is the original <code>JSONDecodeError</code>).</li>
+</ol>
+<details class="hint"><summary>What the reference solution printed (look after you have tried)</summary><div class="hint-body">
+<p>Part 2: the import exits 1 with <code>ModuleNotFoundError: No module named 'demo_stats'</code>; with <code>PYTHONPATH=src</code> the same import prints <code>imported 0.1.0</code>. Part 3: pytest without the import exits 2 with a collection error; with <code>PYTHONPATH=src</code>, <code>3 passed</code>. The full captured output is embedded below. Part 3's by-path run raises <code>ImportError: attempted relative import with no known parent package</code>.</p>
+</div></details>
+<p>Run the reference solution yourself (from <code>examples/m03</code>):</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run the reference solution</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>python solutions/pycore2_packaging.py    # Windows: py solutions/pycore2_packaging.py</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>part 1: package tree created (all inside a temp folder):
+    pyproject.toml
+    src/demo_stats/__init__.py
+    src/demo_stats/stats.py
+    tests/test_stats.py
+
+part 2: from the project root, before any install:
+    import demo_stats -&gt; exit 1: ModuleNotFoundError: No module named 'demo_stats'
+    same import with PYTHONPATH=src -&gt; exit 0: imported 0.1.0
+
+part 3: pytest, with the import made to work:
+    without PYTHONPATH -&gt; exit 2: 1 error
+    with PYTHONPATH=src -&gt; exit 0: 3 passed
+
+part 4: nothing was installed and nothing left the temp folder:
+    PYTHONPATH=src is the zero-install shortcut; the durable version
+    is `pip install -e .` (the editable install shown in the lesson),
+    which puts a .pth file into site-packages that points at src/,
+    so the import works everywhere with no PYTHONPATH at all.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">What a senior engineer worries about</h2>
+<div class="callout senior"><p class="callout-title">The environment is part of the artifact</p>
+<p>Java gave you per-build dependency resolution and a content-addressed repository; Python gives you one mutable site-packages per environment and your own discipline. A senior Python project treats the environment exactly like a build output: declared in <code>pyproject.toml</code>, pinned to exact versions, recreated on demand, and never "the one that happened to work". Every "cannot reproduce the result" investigation ends at this discipline.</p>
+</div>
+<ul>
+<li><strong>Fail explicitly at the boundary.</strong> The src layout's <code>ModuleNotFoundError</code> and the strict loader's chained exception are the same choice: a loud, early, precise failure beats a silent divergence. The bug you can see in a stack trace is cheap; the one that shows up as "the numbers look wrong" is not.</li>
+<li><strong>Strict library, tolerant application.</strong> Meridian's library raises on the bad line; its CLI exits 1 with one clear message; its batch loader (lesson 4) skips and counts. Three policies, one error class, decided where each belongs. Deciding them all in the library is the anti-pattern.</li>
+<li><strong>Pin the version because others will depend on it.</strong> <code>0.1.0</code> is not decoration: it is the coordinate downstream code and deploys hold onto. Treat a version bump as an API decision with a changelog, not a side effect of editing.</li>
+<li><strong>Secrets: one path, no exceptions.</strong> Environment at runtime, <code>.env</code> git-ignored for local, placeholders committed as <code>.env.example</code>, masked in logs. The first exception becomes the leak; "just for a minute" keys in source have outlived companies.</li>
+<li><strong>Log the decisions, not the data.</strong> Counts, line numbers, file names, versions, timings: the facts that answer "what did the job do" without carrying customer text or secrets to every log sink.</li>
+<li><strong>Editable installs are for desks, not deployments.</strong> The pointer design is exactly what you want while developing and exactly what you must not ship. Production runs a built, pinned wheel — and can prove which one.</li>
+</ul>
+<p>Next on the path, the plumbing leaves your machine: <a href="async-and-apis.html">async programming and calling HTTP APIs</a> takes the loader's retry discipline to the network. Before moving on, tick this lesson complete only when the exercise runs and your predictions match, and write three lines in <code>LEARNING_NOTES.md</code>: what you can now explain, what is still shaky, and one question for a senior engineer.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m03/packaging-project-layout" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="decorators-exceptions-files-json.html"><span class="dir">Previous</span><span class="ttl">Decorators, exceptions, file handling and JSON</span></a><a class="next" href="async-and-apis.html"><span class="dir">Next</span><span class="ttl">Async programming and calling HTTP APIs</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

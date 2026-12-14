@@ -1,0 +1,97 @@
+<lede>“Open” and “proprietary” describe how model weights are accessed, not whether a model is reliable or free to use. This lesson gives you a practical decision framework while refusing to guess at real models, prices, terms or provider limits that have not been verified.</lede>
+
+<objectives><li>Distinguish open-weight access from access through a proprietary API.</li><li>Compare operational control, privacy, cost structure, offline use and lock-in without assuming a winner.</li><li>Read model documentation and licensing as engineering tasks.</li><li>Name mechanism-level limitations and design checks around them.</li></objectives>
+
+<prereq>Read the previous Module 9 lessons. The only model artifact fact in this lesson is the saved GPT-2 tokenizer license tag recorded on the sources page; no model is downloaded and no provider is called.</prereq>
+
+<step id="what" title="Access model weights locally or through an API">
+<p>In this lesson, <strong>open-weight</strong> means that model numbers can be downloaded and run under the artifact’s applicable terms. <strong>Proprietary</strong> means access is through a provider API rather than a downloadable weight file. These labels describe a mode of access, not a quality ranking or a complete license analysis.</p><p>“Open weights” is not the same as “open source” in every legal or practical sense. Check the specific model card and license for permissions, restrictions, redistribution and use. A label alone cannot answer those questions.</p>
+</step>
+
+<step id="why" title="The access route changes what your team owns">
+<p>With locally hosted weights, an organization may control where inference runs and how the deployment is operated, but it also owns hardware, file handling, runtime, updates and support. With an API, the provider operates the model service, while the application depends on network connectivity, credentials, provider terms and externally controlled behavior.</p><p>Neither route is automatically more private, less expensive or more reliable. Those are workload and contract questions that need evidence. This offline guide intentionally makes no claims about current vendors or their offers.</p>
+</step>
+
+<step id="relevance" title="Make the decision from constraints, not branding">
+<p>For Meridian, data sensitivity, offline requirements, response quality, context needs, operating capacity and legal review matter more than a label. The learner explicitly chose a guide with no key, runtime network, GPU or spend. Therefore every runnable example here remains local and none calls a real model.</p><p>Provider documentation can change. The API field shapes are covered in Module 10's provider-APIs lesson, but no real model name, current price, free tier, latency or capability is asserted in this lesson.</p>
+</step>
+
+<step id="internals" title="Availability of numbers is only one design dimension">
+<p>Open-weight deployment gives a team the model artifact to load, subject to applicable terms. An API gives a request/response interface without delivering the weights. Either way, the model still processes context to produce output, and that output still needs evaluation and validation.</p><p>The capture uses a scripted FakeChat with a deliberately small input limit to show that a request can exceed a context budget. Its crude counter is word-and-punctuation based. It is not a real model, provider behavior or tokenization measurement.</p><diagram title="Two access paths around the same application boundary" caption="The arrows show application requests and responses. Local inference loads a weight artifact; API inference sends a request over a network. Neither route itself validates the returned claim.">
+flowchart TB
+ A["Meridian application"] -->|local request and context| B["Local runtime"]
+ C["Model file and license review"] -->|load artifact into| B
+ B -->|generated response| A
+ A -->|network request and context| D["Provider API"]
+ D -->|response over network| A
+ A -->|validate and ground claims| E["Application checks"]
+</diagram>
+</step>
+
+<step id="lifecycle" title="Assess, evaluate, deploy and monitor">
+<p>Before selecting a model, document the task, data sensitivity, availability requirements, context needs, operational capacity and acceptable failure modes. Review the artifact or service terms, and inspect model documentation. Evaluate real target behavior on representative cases. Then deploy behind an observable boundary with logging and fallback.</p><p>Model cards were proposed as documentation accompanying released models and describing performance characteristics. See Mitchell et al., <a href="https://arxiv.org/abs/1810.03993">arXiv:1810.03993</a> (abstract read 13 December 2026). A model card can inform review; it is not a guarantee of fitness for your application.</p><diagram title="Model access decision and release checks" caption="The labeled arrows show evidence feeding the decision. Whichever route is selected, release requires checks on artifact or service terms, real task behavior, and operations.">
+flowchart TB
+ A["Task and constraints"] -->|define requirements| B["Choose access route"]
+ C["Artifact, model card, license"] -->|review local model evidence| B
+ D["Provider contract and API docs"] -->|review hosted service evidence| B
+ B -->|select candidate, not final approval| E["Evaluate on target cases"]
+ E -->|acceptable behavior and risk controls| F["Release behind monitored boundary"]
+ E -->|insufficient evidence or failure| G["Revise, reject or choose another route"]
+</diagram>
+</step>
+
+<step id="visual" title="Keep the system of record outside generated text">
+<p>A language model can express a claim, but the application decides what source is authoritative. A local model or API model should receive current ticket evidence from Meridian’s system of record, and the application should validate important fields and actions. Model access does not change the responsibility to ground an answer.</p><p>The stand-in prints an over-context error shape only to demonstrate a local guard. Its message is intentionally not a real-provider error.</p><diagram title="Generated answer with an external source of truth" caption="The application explicitly retrieves ticket facts and supplies context. Model text returns to an application validation step; it never writes itself into the ticket database in this picture.">
+flowchart TD
+ A["Ticket question"] -->|received by| B["Application"]
+ B <-->|lookup request and authoritative fields| C["Ticket database"]
+ B -->|provide context| D["Selected model"]
+ D -->|draft response| E["Validate and review"]
+ E -->|approved action or answer| F["User"]
+</diagram>
+</step>
+
+<step id="analogy" title="Rent a service or operate the artifact">
+<p>Choosing an API is like relying on an externally operated service: the provider maintains the model endpoint, and your team integrates against its interface. Choosing local weights is like operating a packaged dependency in your own environment: you control deployment details but become responsible for the runtime and upgrades.</p><p>The analogy breaks because model weights are not ordinary software code, API outputs can vary, and licenses/terms can impose obligations unlike a simple library dependency. Read the actual documentation.</p>
+</step>
+
+<step id="numeric" title="Use arithmetic to expose what remains unknown">
+<p>The captured file-size arithmetic uses the GPT-2 weights-file size read from the Hub on 13 December 2026: <code>548,105,171 / 4 = 137,026,292</code> float32-sized values, roughly 137 million by decimal arithmetic. This does not establish GPT-2’s parameter count and is not a download or a model evaluation.</p><p>The context demonstration returns a stand-in error for 22 counted tokens against its configured limit of 5. The crude counter and limit belong only to FakeChat. A real context limit and real tokenizer count are unverified here; check the provider’s current documentation for a real service.</p><output id="m09/tokens_open_vs_proprietary"/>
+</step>
+
+<step id="python" title="Run the offline decision illustration">
+<p>The script prints a qualitative comparison and runs an over-limit prompt through FakeChat. No model API, local weight model or network is used. It includes no real provider price, model identifier or usage claim.</p><codeblock lang="bash" title="Run offline">cd examples/m09
+python tokens_open_vs_proprietary.py</codeblock><codeblock src="examples/m09/tokens_open_vs_proprietary.py" fn="main" level="learning" title="Local arithmetic and scripted context error"/><p>The GPT-2 tokenizer’s license tag was read as MIT on the Hub on 13 December 2026. That is a verified narrow fact about the tokenizer repository tag, not a claim that every artifact or derivative has the same license.</p>
+</step>
+
+<step id="realworld" title="A license and a model card are part of the artifact">
+<p>For a downloadable model, identify the exact repository and revision, inspect its license, model card and any additional acceptable-use terms, then record review. For API access, review provider documentation and contract terms. Those are separate diligence processes; a marketing label cannot substitute.</p><p>The Hub lists the GPT-2 repository’s license tag as MIT (read 13 December 2026). No other named current model’s license is asserted here. The model-card abstract recommends documentation of performance characteristics; it does not establish a standard guarantees or obligations.</p>
+</step>
+
+<step id="enterprise" title="Meridian: offline-first constraints narrow the options">
+<p>For this academy, no API key, runtime network, GPU or spend is allowed. That is a study constraint, not a universal recommendation. A real product decision may evaluate a hosted API or local deployment, but those evaluations are outside the runnable examples here.</p><meridian title="Stage 6: architecture must match the chosen study mode"><p>Meridian’s eventual model should not be selected from a weight-only GB estimate. Compare ticket privacy, offline requirements, operational ownership, context budget and measured answer quality. Keep the ticket database as source of truth, use a reviewed model card/license where relevant, and evaluate real model behavior before release. This guide makes no claim about any real model fitting the learner’s machine.</p></meridian>
+</step>
+
+<step id="mistakes" title="Open weights do not guarantee freedom or reliability">
+<p><strong>“Open” means no restrictions:</strong> inspect the specific license and terms.</p><p><strong>“Local” means private:</strong> local hosting can improve control over data flow, but logging, access and deployment still matter.</p><p><strong>“API” means expensive or slow:</strong> no verified provider prices or latency are available here; check current terms and measure.</p><p><strong>“A model card proves safety”:</strong> it supplies documentation, not a deployment guarantee.</p><p><strong>“The model knows current ticket state”:</strong> use the ticket system, not generated text.</p><callout type="warn" title="What the stand-in does not show"><p>FakeChat is a hand-written scripted responder. It does not reproduce real model limitations, hallucinations, quality, privacy, license, provider terms, context limits or performance. No model/provider behavior is demonstrated here.</p></callout>
+</step>
+
+<step id="proscons" title="Control and responsibility move together">
+<p><strong>Open-weight advantages may include:</strong> access to an artifact for local operation, control over deployment and the possibility of offline use after obtaining the artifact. <strong>Costs include:</strong> storage, compute, hardware, runtime operations, updates and license review.</p><p><strong>API advantages may include:</strong> no need for your team to host the weights and a defined request interface. <strong>Costs include:</strong> network and credential dependence, provider terms, lock-in risk and a cost structure that must be verified. These are general architectural trade-offs, not current vendor claims.</p>
+</step>
+
+<step id="alternatives" title="A non-generative system may be the right choice">
+<p>Use a database query for current ticket data, rules for known policy, retrieval for documents, or a smaller predictive component for fixed categories. A language model is justified when flexible language processing adds value that a simpler component cannot supply at acceptable risk and operating cost.</p><p>There is also a hybrid: local deterministic policy and data access around a model used only to draft text. This can avoid assigning the model authority it does not need.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What is the difference between open-weight and proprietary access?" ><p>Open-weight access supplies model numbers that can be downloaded under applicable terms. Proprietary access here means using the model through an API without receiving its weights. The difference affects operations and control, not a guaranteed quality ordering.</p></qa><qa level="fundamental" q="Does open weight mean open source?" ><p>Not necessarily. Inspect the exact license and any usage terms for the artifact. A label is not sufficient legal analysis.</p></qa><qa level="intermediate" q="What should a model card tell you?" ><p>It is documentation accompanying a released model, including performance characteristics per the cited proposal. It can inform selection, but your task and deployment still require evaluation.</p></qa><qa level="intermediate" q="Is an API necessarily cheaper than local inference?" ><p>No such conclusion follows from the access model. A local service has hardware and operations costs; an API has its own pricing and contract. The verified facts provide no figures, so check current provider terms and measure your workload.</p></qa><qa level="advanced" q="How do you decide when data is sensitive?" ><p>Map what leaves the process, what is retained, who can access it, and which contract and policy govern it. A local deployment can change that boundary, but it still needs access controls, logging and review.</p></qa><qa level="advanced" q="How would you choose an architecture under an offline requirement?" ><p>Reject designs requiring a network call at runtime. Use only artifacts already available and permitted, confirm the runtime and hardware fit, then evaluate behavior locally. If no suitable artifact exists, use deterministic components or state that the requirement cannot yet be met rather than silently downloading or calling a service.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: make a decision record, not a brand ranking">
+<p>Write a one-page decision table for Meridian comparing local weights and API access across offline use, data handling, operational ownership, context, license/terms, quality evidence and cost information required. For each unknown, specify how you would verify it. Do not name a real current model or quote a provider price. The runnable reference solution demonstrates the arithmetic and stand-in boundary: <code>examples/m09/solutions/tokens_open_vs_proprietary_solution.py</code>.</p><codeblock src="examples/m09/solutions/tokens_open_vs_proprietary_solution.py" level="learning" title="Reference exercise solution"/><output id="m09/tokens_open_vs_proprietary_solution"/>
+</step>
+
+<step id="senior" title="Be explicit about what you do not know yet">
+<p>A senior design review should distinguish measured facts, documented claims, assumptions and unknowns. Here, GPT-2 tokenizer license-tag information and the API field shapes are facts read from their sources on 13 December 2026 (see the sources page). Real-model prices, capability, context limits, latency, provider terms and the learner’s local model capacity are not established. The lesson leaves them as questions to verify.</p><p>For Meridian, keep data access and actions deterministic, expose uncertainty and evaluate the target model before deciding. Continue with <a href="lesson:m10/hugging-face-ollama">local model options</a>, <a href="lesson:m10/provider-apis">provider APIs</a> and <a href="lesson:m10/project-llm-chatbot">the chatbot project</a> on the later path.</p>
+</step>

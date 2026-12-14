@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document ingestion: extraction, chunking and overlap · AI Engineering Academy</title>
+<meta name="description" content="Before anything can be retrieved it has to be extracted, cleaned and cut. This lesson builds a chunker by hand, refuses a scanned PDF on purpose, and measures on a real 32-document corpus why overlap, chunk size and document structure change what your retriever can possibly find.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 11 · Embeddings &amp; RAG</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m11/embeddings"><a href="embeddings.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>What embeddings are, and why we turn text into vectors<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/similarity-search"><a href="similarity-search.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>Cosine similarity, vector dimensions, dense and sparse embeddings<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/ann-indexes"><a href="ann-indexes.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Vector search and approximate nearest neighbours<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/vector-databases"><a href="vector-databases.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Vector databases: Chroma, FAISS, Qdrant, pgvector, Pinecone and Weaviate<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/rag-architecture"><a href="rag-architecture.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>What RAG is, why it exists, and the complete architecture (diagram F)<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item current" data-lesson="m11/ingestion-chunking"><a href="ingestion-chunking.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Document ingestion: extraction, chunking and overlap<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/retrieval-reranking"><a href="retrieval-reranking.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>Retrieval, reranking and context construction<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/hybrid-metadata"><a href="hybrid-metadata.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>Hybrid search and metadata filtering<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/generation-citations"><a href="generation-citations.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Grounded generation and citations<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/query-transformation"><a href="query-transformation.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Query rewriting and multi-query retrieval<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/advanced-rag"><a href="advanced-rag.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">11</span><span>Advanced RAG: Graph RAG and agentic RAG<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/rag-evaluation-failures"><a href="rag-evaluation-failures.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">12</span><span>RAG evaluation and common failure scenarios<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/project-pdf-assistant"><a href="project-pdf-assistant.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">13</span><span>Project: a document-based AI assistant for PDFs<span class="nav-meta">5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 3</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item current"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 11</a></span><span>Lesson 6 of 13</span></p><h1>Document ingestion: extraction, chunking and overlap</h1><p class="lede">Before anything can be retrieved it has to be extracted, cleaned and cut. This lesson builds a chunker by hand, refuses a scanned PDF on purpose, and measures on a real 32-document corpus why overlap, chunk size and document structure change what your retriever can possibly find.</p><div class="meta-row"><span class="pill accent">3 h study + practice</span><span class="pill">Module 11 · Embeddings &amp; RAG</span><span class="pill green">Phase 3</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Run a real PDF ingestion step with pypdf and judge what extraction actually returns, including the failure you must refuse.</li><li>Implement fixed-character, token-window, sentence and section chunking, with overlap, and compute the chunk boundaries by hand.</li><li>Attach the metadata every chunk needs for citation later: document id, chunk id, page, heading and character offsets.</li><li>Measure a chunk-size sweep on the Meridian corpus and explain why no single size wins universally.</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> Read <a href="rag-architecture.html">m11/rag-architecture</a> and <a href="embeddings.html">m11/embeddings</a> first: this lesson is the "documents in" half of that architecture, and it reuses the idea of a text vector without re-teaching it. Everything here runs offline on the Meridian Support Cloud corpus that ships with the academy (32 Markdown documents, 64 test questions, 4 PDFs). Two lines of review: <a href="../08-natural-language-processing/text-preprocessing.html">m08/text-preprocessing</a> showed that raw text needs normalising before matching, and <a href="../09-transformers-and-llms/tokenization-bpe.html">m09/tokenization-bpe</a> introduced tokens and a saved GPT-2 tokenizer, which we reuse to count and cut by tokens.</p></header>
+
+
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">Ingestion turns files into retrievable, citable units</h2>
+<p>Ingestion is the pipeline from a file on disk to units a search index can store: <strong>extract</strong> text from the container (PDF, Markdown, HTML), <strong>clean</strong> what extraction mangled, <strong>chunk</strong> long text into pieces small enough to embed and retrieve precisely, and <strong>record metadata</strong> that lets the answer later point back at the source. The unit of storage is a chunk, and this course's chunk carries nine fields:</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">The chunk record (from examples/m11/ingest_lib.py)</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>@dataclass(frozen=True)
+class Chunk:
+    """One searchable text span with source metadata for later citations."""
+    doc_id: str
+    chunk_id: str
+    text: str
+    page: int | None
+    heading: str | None
+    char_start: int
+    char_end: int</code></pre></div>
+<p>Every field earns its place. <code>doc_id</code> and <code>chunk_id</code> are what a citation later points at; <code>page</code> and <code>heading</code> are what a support agent clicks; <code>char_start</code>/<code>char_end</code> let you verify that a chunk's text really is a substring of the source document, which is how the corpus self-test proves no answer text was invented during ingestion.</p>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Whole documents are the wrong unit for retrieval</h2>
+<p>Embed a whole 2,000-word policy document and its vector is one blurred average: it matches every question a bit and no question well. Embed one sentence and you match precisely but lose the surrounding context a reader needs. Chunking is the compromise, and getting it wrong fails in two opposite directions.</p>
+<p><strong>Too coarse:</strong> the retriever cannot separate topics, so the context you paste into the model is mostly noise, and the model pays for every irrelevant token.</p>
+<p><strong>Too fine:</strong> the evidence you need may be split so that no single chunk contains it. Watch a fact straddle a boundary:</p>
+<div class="code-block" data-lang="python"><div class="code-bar"><span class="code-title">A fact cut in half by a chunk boundary</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>text = "policy says renew within 30 calendar days, no exceptions"
+query = "30 calendar days"
+# size=20, overlap=0  -&gt; ['policy says renew wi', 'thin 30 calendar day', 's, no exceptions']
+#   no chunk contains "30 calendar days" -&gt; the fact is unretrievable
+# size=20, overlap=9  -&gt; one chunk is 'in 30 calendar days,' -&gt; found</code></pre></div>
+<p>The phrase "30 calendar days" begins one character before the second chunk starts at overlap 0, so no chunk contains it: retrieval cannot find what no chunk holds, no matter how good the embedder is. Overlap re-includes boundary text so facts that straddle a cut survive in at least one chunk.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Meridian's knowledge base is exactly this problem</h2>
+<p>The corpus you will retrieve against throughout this module is Meridian Support Cloud's help centre: 31 short Markdown policy documents plus one deliberately long document (MKB-030, about 2,000 words), four PDFs, and 64 test questions. The PDFs are not clean:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Offline source: Meridian Support Cloud corpus (32 docs, 64 questions); GloVe-average stand-in; GPT-2 tokenizer from a local file (not a provider tokenizer).
+Chunk dataclass fields: doc_id, chunk_id, text, page, heading, char_start, char_end
+PDF handbook.pdf: pages=6 extract_chars=3051 clean_chars=2331 removed=720 repeated_lines_removed=['Internal help-centre reference. Policies in the source documents control if a summary differs.', 'MERIDIAN SUPPORT CLOUD']
+  preview: MERIDIAN SUPPORT CLOUD / HANDBOOK  |  SECTION 1 OF 6 / 1. Billing and invoices / Refund request | MERIDIAN SUPPORT CLOUD / HANDBOOK  |  SECTION 2 OF 6 / 2. Plans and workspace access / The curr
+PDF invoice_faq.pdf: pages=2 extract_chars=1156 clean_chars=1156 removed=0 repeated_lines_removed=[]
+  preview: Invoice FAQ / Every invoice carries a workspace name, invoice ID, billing period, currency, sub | Invoice FAQ - continued / Can a charge be refunded? / Open a refund request within 30 calendar 
+PDF messy_runbook.pdf: pages=4 extract_chars=3211 clean_chars=2333 removed=878 repeated_lines_removed=['CHECKS AND HANDOFF', 'Confirm whether the issue affects one workspace or all', 'Escalation copy - verify against the current policy', 'MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK', 'Record the export job ID and check the queue before', 'authenti-', 'cation failures should be compared with the most recent', 'respond-', 'timeline agree.', 'transac-', 'work-']
+  preview: MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK / Escalation copy - verify against the current policy | MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK / Escalation copy - verify against the current policy
+PDF scanned_notice.pdf: REFUSED no extractable text in scanned_notice.pdf; OCR not run here
+hand arithmetic: L=10 chars, size=6, overlap=0 -&gt; ceil(10/6)=2 chunks; overlap=2 -&gt; stride 6-2=4 -&gt; 3 chunks
+chunk counts code: overlap0=10 overlap2=14; offsets overlap2=[(0, 6), (4, 10), (8, 14), (12, 18), (16, 22), (20, 26), (24, 30), (28, 34), (32, 38), (36, 42), (40, 46), (44, 50), (48, 54), (52, 56)]
+boundary evidence: '30 calendar days'; zero-overlap chunks=['policy says renew wi', 'thin 30 calendar day', 's, no exceptions']; found=False
+boundary evidence: overlap-9 chunks=['policy says renew wi', ' renew within 30 cal', 'in 30 calendar days,', 'dar days, no excepti', 'o exceptions']; found=True
+mixed-topic one chunk can be matched by both terms: refund=True, password=True
+GPT-2 local token count for demo sentence=7; not the provider's tokenizer.
+straddled evidence on the real corpus: the buried-answer doc MKB-030 has 12464 chars -&gt; 6 chunks at 400 tokens; the transfer rule sits inside one chunk and is invisible to a whole-doc scan
+measured chunk-size sweep: all 32 Meridian docs chunked, 56 answerable questions, GloVe-average stand-in,
+chunk-level retrieval, doc-level recall@3 = gold doc(s) all present among the top-3 retrieved chunks' docs.
+strategy size overlap chunks recall_at_3
+tokens  100       0     86 38/56
+tokens  100      10     89 36/56
+tokens  100      25     94 33/56
+tokens  200       0     43 40/56
+tokens  200      20     44 40/56
+tokens  200      50     47 40/56
+tokens  400       0     37 40/56
+tokens  400      40     38 40/56
+tokens  400     100     39 40/56
+tokens  800       0     34 41/56
+tokens  800      80     35 41/56
+tokens  800     200     35 41/56
+markdown sections    -       -     32 41/56
+sentence groups    -       -     85 37/56
+NOTE: this sweep is one embedder on one small corpus; it shows there is no universal best size, not that 400 tokens is a magic number.
+self-checks: Chunk metadata retained; recursive splitter returned chunks.</code></pre><div class="code-note">Run on the author's machine (macOS, Python 3.12 venv, pypdf 7.3.1) from examples/m11; full output in the capture file.</div></div>
+<p>Read that output like an engineer. The handbook carries a repeated header and footer on all 6 pages (720 characters of it), so a chunk cut naively across pages collects the same "MERIDIAN SUPPORT CLOUD" banner many times and the embedding for every chunk is partly the banner. The messy runbook has 878 characters of repeated running matter <em>and</em> 8 words split across line breaks ("authenti-" + "cation"). The invoice FAQ is clean (nothing removed) but its drawn table came out flattened into one line per row. And <code>scanned_notice.pdf</code> has no text layer at all - extraction returns 0 characters - so the loader refuses it with <code>no extractable text in scanned_notice.pdf; OCR not run here</code> instead of silently indexing an empty document. That refusal is a design decision you should copy: a silent empty index looks exactly like a working one.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">Four chunking strategies and the overlap arithmetic</h2>
+<p>All strategies answer one question: where does unit <em>n+1</em> begin? Fixed-window strategies use arithmetic; structure-aware strategies use the text's own boundaries.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">The four strategies (from examples/m11/ingest_lib.py)</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def chunk_characters(text: str, doc_id: str, size: int, overlap: int = 0,
+                     page: int | None = None, heading: str | None = None,
+                     prefix: str = "c") -&gt; list[Chunk]:
+    """Split a string into fixed-character spans, retaining exact source offsets."""
+    return [Chunk(doc_id, f"{prefix}{i:04d}", text[a:b], page, heading, a, b)
+            for i, (a, b) in enumerate(_char_spans(text, size, overlap))]
+
+def chunk_tokens(text: str, doc_id: str, tokenizer, size: int, overlap: int = 0,
+                 page: int | None = None, heading: str | None = None,
+                 prefix: str = "t") -&gt; list[Chunk]:
+    """Split on GPT-2 tokenizer offsets; tokenizer file is local and not provider-specific."""
+    if size &lt; 1 or overlap &lt; 0 or overlap &gt;= size:
+        raise ValueError("require size &gt; overlap &gt;= 0")
+    encoding = tokenizer.encode(text)
+    offsets = [(a, b) for a, b in encoding.offsets if b &gt; a]
+    chunks, start, i = [], 0, 0
+    while start &lt; len(offsets):
+        end_i = min(len(offsets), start + size)
+        a, b = offsets[start][0], offsets[end_i - 1][1]
+        chunks.append(Chunk(doc_id, f"{prefix}{i:04d}", text[a:b], page, heading, a, b))
+        if end_i == len(offsets):
+            break
+        start = end_i - overlap
+        i += 1
+    return chunks
+
+def chunk_sentences(text: str, doc_id: str, max_chars: int = 450) -&gt; list[Chunk]:
+    """A small punctuation-based sentence grouper; abbreviations are a known limit."""
+    matches = list(re.finditer(r"[^.!?]+(?:[.!?]+|$)", text, re.S))
+    chunks, group, start = [], "", None
+    for match in matches:
+        sentence = match.group().strip()
+        if not sentence:
+            continue
+        if group and len(group) + len(sentence) + 1 &gt; max_chars:
+            chunks.append(Chunk(doc_id, f"s{len(chunks):04d}", group, None, None, start, start + len(group)))
+            group, start = "", None
+        if start is None:
+            start = match.start() + len(match.group()) - len(match.group().lstrip())
+        group = f"{group} {sentence}".strip()
+    if group:
+        chunks.append(Chunk(doc_id, f"s{len(chunks):04d}", group, None, None, start, start + len(group)))
+    return chunks
+
+def chunk_markdown_sections(text: str, doc_id: str) -&gt; list[Chunk]:
+    """Split Markdown at headings while retaining each section's heading label."""
+    matches = list(re.finditer(r"(?m)^#{1,6} .+$", text))
+    if not matches:
+        return chunk_characters(text, doc_id, max(1, len(text)), prefix="h")
+    chunks = []
+    for i, match in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 &lt; len(matches) else len(text)
+        heading = match.group().lstrip("# ").strip()
+        body = text[match.start():end].strip()
+        chunks.append(Chunk(doc_id, f"h{i:04d}", body, None, heading, match.start(), end))
+    return chunks</code></pre></div>
+<p><strong>Fixed characters</strong> cut every <code>size</code> characters. <strong>Token windows</strong> use the GPT-2 tokenizer's offsets so windows are expressed in the unit providers bill and limit by (a saved local tokenizer file - not a provider tokenizer). <strong>Sentence groups</strong> accumulate whole sentences until the next one would exceed <code>max_chars</code>, so no sentence is ever cut. <strong>Markdown sections</strong> split on the corpus's own headings, which keeps each policy topic intact.</p>
+<div class="callout key"><p class="callout-title">Overlap is stride arithmetic</p>
+<p>With window size <code>size</code> and overlap <code>overlap</code>, consecutive windows start <code>stride = size - overlap</code> apart. The number of windows over a document of <code>L</code> characters is about <code>ceil((L - overlap) / stride)</code>. Overlap is not free: it duplicates text, inflates the index (more chunks to embed, store and score), and at retrieval time duplicated chunks compete with each other for the same top-k slots. Overlap 0.25 at size 100 means a quarter of every window is a repeat of the previous one.</p>
+</div>
+<p>Why clean before chunking? Because repeated lines and broken words poison every unit downstream: the BM25 scorer in <a href="hybrid-metadata.html">m11/hybrid-metadata</a> counts term frequencies, and "MERIDIAN SUPPORT CLOUD" appearing on every page would dominate any query mentioning "meridian" or "support". The cleaner in this lesson removes lines that appear on more than <code>repeat_fraction</code> of pages and re-joins hyphen-split words:</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">Cleaning repeated page furniture (from examples/m11/ingest_lib.py)</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def clean_pages(pages: list[dict], repeat_fraction: float = 0.5) -&gt; tuple[list[dict], dict]:
+    """Remove frequent exact lines, repair line-end hyphenation, normalize whitespace."""
+    lines_by_page = [p["text"].splitlines() for p in pages]
+    counts = Counter(line.strip() for lines in lines_by_page for line in lines if line.strip())
+    threshold = max(2, int(len(pages) * repeat_fraction + 0.999))
+    repeated = {line for line, count in counts.items() if count &gt;= threshold and len(line) &lt; 100}
+    out = []
+    before = after = 0
+    for page, lines in zip(pages, lines_by_page):
+        raw = "\n".join(lines)
+        before += len(raw)
+        kept = [line for line in lines if line.strip() not in repeated]
+        text = "\n".join(kept)
+        text = re.sub(r"(?&lt;=\w)-\s*\n\s*(?=\w)", "", text)
+        text = re.sub(r"[ \t]+", " ", text)
+        text = re.sub(r"\n{2,}", "\n", text).strip()
+        after += len(text)
+        out.append({**page, "text": text})
+    return out, {"chars_before": before, "chars_after": after, "removed_chars": before - after,
+                 "repeated_lines_removed": sorted(repeated)}</code></pre></div>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">Ingestion is a pipeline you re-run, not a one-off</h2>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  A[&quot;Source files&lt;br/&gt;(MKB-001..031, 4 PDFs)&quot;] --&gt; B[&quot;Extract&lt;br/&gt;(pypdf / file read)&quot;]
+  B --&gt; C{&quot;Text layer&lt;br/&gt;present?&quot;}
+  C -- &quot;no&quot; --&gt; R[&quot;Refuse:&lt;br/&gt;&#x27;OCR not run here&#x27;&quot;]
+  C -- &quot;yes&quot; --&gt; D[&quot;Clean&lt;br/&gt;(repeated lines, hyphen joins)&quot;]
+  D --&gt; E[&quot;Chunk&lt;br/&gt;(strategy + overlap)&quot;]
+  E --&gt; F[&quot;Attach metadata&lt;br/&gt;doc_id, chunk_id, page, heading, offsets&quot;]
+  F --&gt; G[&quot;Embed + index&lt;br/&gt;(m11/embeddings)&quot;]
+  G --&gt; H[&quot;Swap: new index&lt;br/&gt;replaces old atomically&quot;]
+  H -. &quot;source file changes&quot; .-&gt; A" role="img" aria-label="Ingestion lifecycle"></div><noscript><pre>flowchart TB
+  A["Source files&lt;br/&gt;(MKB-001..031, 4 PDFs)"] --&gt; B["Extract&lt;br/&gt;(pypdf / file read)"]
+  B --&gt; C{"Text layer&lt;br/&gt;present?"}
+  C -- "no" --&gt; R["Refuse:&lt;br/&gt;'OCR not run here'"]
+  C -- "yes" --&gt; D["Clean&lt;br/&gt;(repeated lines, hyphen joins)"]
+  D --&gt; E["Chunk&lt;br/&gt;(strategy + overlap)"]
+  E --&gt; F["Attach metadata&lt;br/&gt;doc_id, chunk_id, page, heading, offsets"]
+  F --&gt; G["Embed + index&lt;br/&gt;(m11/embeddings)"]
+  G --&gt; H["Swap: new index&lt;br/&gt;replaces old atomically"]
+  H -. "source file changes" .-&gt; A</pre></noscript></div><figcaption><strong>Ingestion lifecycle.</strong> Every stage is deterministic and re-runnable; the index swap is the only step that must be atomic for readers.</figcaption></figure>
+<p>Two properties matter in production. First, the pipeline is <strong>idempotent</strong>: running it twice over unchanged sources must produce the identical index (the academy's own corpus generator proves this with byte-identical regeneration). Second, chunks go stale with their sources: when MKB-004's plan table changes, the chunks cut from the old version must be re-extracted, re-chunked and re-embedded, or the retriever will happily serve last year's seat limits - the exact conflict scenario the corpus builds on purpose in <a href="hybrid-metadata.html">m11/hybrid-metadata</a>.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">Seeing overlap in one picture</h2>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 760 270" role="img" aria-label="A 50-character sentence in a monospace row. Top lane, overlap 0: two neighbouring windows, characters 12 to 23 and 24 to 35, cut the phrase 30 days between them. Bottom lane, overlap 8: one window, characters 20 to 31, contains the whole phrase." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <text x="30" y="22" font-weight="700">Overlap 0 (stride 12): the phrase is cut</text>
+  <g fill="none" stroke="var(--accent)" stroke-width="2">
+    <rect x="186" y="32" width="156" height="28" rx="5"/>
+    <rect x="342" y="32" width="156" height="28" rx="5"/>
+  </g>
+  <text x="192" y="51" font-size="12">window: chars 12-23</text>
+  <text x="348" y="51" font-size="12">window: chars 24-35</text>
+  <rect x="30" y="92" width="650" height="30" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <rect x="329" y="94" width="91" height="26" fill="var(--accent)" opacity="0.25"/>
+  <text x="30" y="112" font-family="monospace" font-size="13" textLength="650" lengthAdjust="spacing">Refunds are due within 30 days of the charge date.</text>
+  <text x="329" y="142" font-size="12">"30 days" = chars 23-29</text>
+  <text x="30" y="178" font-weight="700">Overlap 8 (stride 4): one window holds all of it</text>
+  <rect x="290" y="188" width="156" height="28" rx="5" fill="none" stroke="var(--accent)" stroke-width="2"/>
+  <text x="296" y="207" font-size="12">window: chars 20-31</text>
+  <text x="30" y="250" font-size="12">Cost of the rescue: with stride 4 a 50-character text needs 13 windows instead of 5.</text>
+</svg></div><figcaption><strong>Overlap rescues a phrase that a boundary would cut.</strong> The 50-character sentence cut into windows of 12 characters. With no overlap (top) the phrase '30 days' (characters 23 to 29) is split: its first character falls in the window for characters 12 to 23 and the rest in the window for characters 24 to 35. With overlap 8, a stride of 4 (bottom), the window for characters 20 to 31 holds the whole phrase. These positions were computed, not estimated.</figcaption></figure>
+<p>Check the arithmetic against the picture. The sentence is 50 characters long and "30 days" sits at characters 23 to 29. With windows of 12 and overlap 0, the windows are 12-23 and 24-35, so the "3" of "30" is in the first window and "0 days" in the second: the phrase is cut. With overlap 8 the stride is 12 - 8 = 4 and the window that starts at character 20 covers 20-31, which holds all seven characters. That is the whole argument for overlap in one drawing, and the price is also in it: 13 windows instead of 5 for the same text. </p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">A photocopier, not a highlighter</h2>
+<p>Chunking with overlap is like photocopying a long contract with the top two lines of the previous page re-printed at the top of each new copy: every fact near a page break appears complete on at least one copy, at the cost of some duplicated paper. A highlighter (chunking without keeping metadata) would give you only the marked words - you would never know which page they came from. That is why the chunk record keeps <code>page</code> and offsets: retrieval finds the copy, the citation walks back to the original page.</p>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Counting windows by hand</h2>
+<p>Take <code>L = 10</code> characters, <code>size = 6</code>, <code>overlap = 0</code>. Windows start at 0, 6: that is <code>ceil(10/6) = 2</code> windows, covering [0,6) and [6,12) (the last one short). Now <code>overlap = 2</code>: stride <code>= 6 - 2 = 4</code>, starts at 0, 4, 8, ... until the start reaches L: starts 0, 4, 8 - the run prints offsets <code>[(0,6), (4,10), (8,14), ...]</code> and continues to the end of the string. Three windows where two were enough, at 50 percent more storage, to buy boundary safety.</p>
+<p>Now the boundary fact from the <code>why</code> step, measured on the real code with size 20:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Offline source: Meridian Support Cloud corpus (32 docs, 64 questions); GloVe-average stand-in; GPT-2 tokenizer from a local file (not a provider tokenizer).
+Chunk dataclass fields: doc_id, chunk_id, text, page, heading, char_start, char_end
+PDF handbook.pdf: pages=6 extract_chars=3051 clean_chars=2331 removed=720 repeated_lines_removed=['Internal help-centre reference. Policies in the source documents control if a summary differs.', 'MERIDIAN SUPPORT CLOUD']
+  preview: MERIDIAN SUPPORT CLOUD / HANDBOOK  |  SECTION 1 OF 6 / 1. Billing and invoices / Refund request | MERIDIAN SUPPORT CLOUD / HANDBOOK  |  SECTION 2 OF 6 / 2. Plans and workspace access / The curr
+PDF invoice_faq.pdf: pages=2 extract_chars=1156 clean_chars=1156 removed=0 repeated_lines_removed=[]
+  preview: Invoice FAQ / Every invoice carries a workspace name, invoice ID, billing period, currency, sub | Invoice FAQ - continued / Can a charge be refunded? / Open a refund request within 30 calendar 
+PDF messy_runbook.pdf: pages=4 extract_chars=3211 clean_chars=2333 removed=878 repeated_lines_removed=['CHECKS AND HANDOFF', 'Confirm whether the issue affects one workspace or all', 'Escalation copy - verify against the current policy', 'MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK', 'Record the export job ID and check the queue before', 'authenti-', 'cation failures should be compared with the most recent', 'respond-', 'timeline agree.', 'transac-', 'work-']
+  preview: MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK / Escalation copy - verify against the current policy | MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK / Escalation copy - verify against the current policy
+PDF scanned_notice.pdf: REFUSED no extractable text in scanned_notice.pdf; OCR not run here
+hand arithmetic: L=10 chars, size=6, overlap=0 -&gt; ceil(10/6)=2 chunks; overlap=2 -&gt; stride 6-2=4 -&gt; 3 chunks
+chunk counts code: overlap0=10 overlap2=14; offsets overlap2=[(0, 6), (4, 10), (8, 14), (12, 18), (16, 22), (20, 26), (24, 30), (28, 34), (32, 38), (36, 42), (40, 46), (44, 50), (48, 54), (52, 56)]
+boundary evidence: '30 calendar days'; zero-overlap chunks=['policy says renew wi', 'thin 30 calendar day', 's, no exceptions']; found=False
+boundary evidence: overlap-9 chunks=['policy says renew wi', ' renew within 30 cal', 'in 30 calendar days,', 'dar days, no excepti', 'o exceptions']; found=True
+mixed-topic one chunk can be matched by both terms: refund=True, password=True
+GPT-2 local token count for demo sentence=7; not the provider's tokenizer.
+straddled evidence on the real corpus: the buried-answer doc MKB-030 has 12464 chars -&gt; 6 chunks at 400 tokens; the transfer rule sits inside one chunk and is invisible to a whole-doc scan
+measured chunk-size sweep: all 32 Meridian docs chunked, 56 answerable questions, GloVe-average stand-in,
+chunk-level retrieval, doc-level recall@3 = gold doc(s) all present among the top-3 retrieved chunks' docs.
+strategy size overlap chunks recall_at_3
+tokens  100       0     86 38/56
+tokens  100      10     89 36/56
+tokens  100      25     94 33/56
+tokens  200       0     43 40/56
+tokens  200      20     44 40/56
+tokens  200      50     47 40/56
+tokens  400       0     37 40/56
+tokens  400      40     38 40/56
+tokens  400     100     39 40/56
+tokens  800       0     34 41/56
+tokens  800      80     35 41/56
+tokens  800     200     35 41/56
+markdown sections    -       -     32 41/56
+sentence groups    -       -     85 37/56
+NOTE: this sweep is one embedder on one small corpus; it shows there is no universal best size, not that 400 tokens is a magic number.
+self-checks: Chunk metadata retained; recursive splitter returned chunks.</code></pre><div class="code-note">Same capture as the relevance step; the boundary-evidence lines are the measured check of the hand arithmetic.</div></div>
+<p>The zero-overlap cut produced <code>'policy says renew wi'</code>, <code>'thin 30 calendar day'</code>, <code>'s, no exceptions'</code> - the phrase "30 calendar days" is complete in none of them (<code>found=False</code>). With overlap 9 the third window starts 9 characters earlier and the phrase survives whole. Notice the cost side too: the sweep later in this lesson shows overlap <em>hurting</em> recall at size 100 on this corpus - duplication pushed relevant-but-whole chunks out of top-3. Overlap is a measured trade, not a default.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">The same numbers from the library</h2>
+<p>The sweep below runs four token sizes at three overlaps over all 32 Meridian documents, embeds every chunk with the offline GloVe-average stand-in, retrieves for the 56 answerable questions, and scores whether the gold documents land in the top-3 chunks' documents:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Offline source: Meridian Support Cloud corpus (32 docs, 64 questions); GloVe-average stand-in; GPT-2 tokenizer from a local file (not a provider tokenizer).
+Chunk dataclass fields: doc_id, chunk_id, text, page, heading, char_start, char_end
+PDF handbook.pdf: pages=6 extract_chars=3051 clean_chars=2331 removed=720 repeated_lines_removed=['Internal help-centre reference. Policies in the source documents control if a summary differs.', 'MERIDIAN SUPPORT CLOUD']
+  preview: MERIDIAN SUPPORT CLOUD / HANDBOOK  |  SECTION 1 OF 6 / 1. Billing and invoices / Refund request | MERIDIAN SUPPORT CLOUD / HANDBOOK  |  SECTION 2 OF 6 / 2. Plans and workspace access / The curr
+PDF invoice_faq.pdf: pages=2 extract_chars=1156 clean_chars=1156 removed=0 repeated_lines_removed=[]
+  preview: Invoice FAQ / Every invoice carries a workspace name, invoice ID, billing period, currency, sub | Invoice FAQ - continued / Can a charge be refunded? / Open a refund request within 30 calendar 
+PDF messy_runbook.pdf: pages=4 extract_chars=3211 clean_chars=2333 removed=878 repeated_lines_removed=['CHECKS AND HANDOFF', 'Confirm whether the issue affects one workspace or all', 'Escalation copy - verify against the current policy', 'MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK', 'Record the export job ID and check the queue before', 'authenti-', 'cation failures should be compared with the most recent', 'respond-', 'timeline agree.', 'transac-', 'work-']
+  preview: MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK / Escalation copy - verify against the current policy | MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK / Escalation copy - verify against the current policy
+PDF scanned_notice.pdf: REFUSED no extractable text in scanned_notice.pdf; OCR not run here
+hand arithmetic: L=10 chars, size=6, overlap=0 -&gt; ceil(10/6)=2 chunks; overlap=2 -&gt; stride 6-2=4 -&gt; 3 chunks
+chunk counts code: overlap0=10 overlap2=14; offsets overlap2=[(0, 6), (4, 10), (8, 14), (12, 18), (16, 22), (20, 26), (24, 30), (28, 34), (32, 38), (36, 42), (40, 46), (44, 50), (48, 54), (52, 56)]
+boundary evidence: '30 calendar days'; zero-overlap chunks=['policy says renew wi', 'thin 30 calendar day', 's, no exceptions']; found=False
+boundary evidence: overlap-9 chunks=['policy says renew wi', ' renew within 30 cal', 'in 30 calendar days,', 'dar days, no excepti', 'o exceptions']; found=True
+mixed-topic one chunk can be matched by both terms: refund=True, password=True
+GPT-2 local token count for demo sentence=7; not the provider's tokenizer.
+straddled evidence on the real corpus: the buried-answer doc MKB-030 has 12464 chars -&gt; 6 chunks at 400 tokens; the transfer rule sits inside one chunk and is invisible to a whole-doc scan
+measured chunk-size sweep: all 32 Meridian docs chunked, 56 answerable questions, GloVe-average stand-in,
+chunk-level retrieval, doc-level recall@3 = gold doc(s) all present among the top-3 retrieved chunks' docs.
+strategy size overlap chunks recall_at_3
+tokens  100       0     86 38/56
+tokens  100      10     89 36/56
+tokens  100      25     94 33/56
+tokens  200       0     43 40/56
+tokens  200      20     44 40/56
+tokens  200      50     47 40/56
+tokens  400       0     37 40/56
+tokens  400      40     38 40/56
+tokens  400     100     39 40/56
+tokens  800       0     34 41/56
+tokens  800      80     35 41/56
+tokens  800     200     35 41/56
+markdown sections    -       -     32 41/56
+sentence groups    -       -     85 37/56
+NOTE: this sweep is one embedder on one small corpus; it shows there is no universal best size, not that 400 tokens is a magic number.
+self-checks: Chunk metadata retained; recursive splitter returned chunks.</code></pre><div class="code-note">Full sweep in the capture; the figure below plots the same run.</div></div>
+<figure class="diagram"><div class="diagram-body"><img src="../assets/img/m11/ingest_chunk_sweep.png" alt="Horizontal bar chart of doc-level recall at 3 for thirteen chunking configurations on the Meridian corpus, from 0.59 for 100-token chunks with overlap 25 up to 0.73 for markdown sections and 800-token chunks" loading="lazy"></div><figcaption><strong>Recall by chunking configuration.</strong> Every configuration was measured, not guessed: the biggest windows (800 tokens) and the corpus's own markdown sections lead on this corpus and stand-in embedder; heavy overlap at size 100 is worst. The labels carry the chunk counts - overlap inflates the index (94 chunks vs 86) while scoring lower.</figcaption></figure>
+<p>Three honest readings of that chart. <strong>One:</strong> at this corpus's document lengths (mostly 80-350 words), 800-token windows and the natural markdown sections do best (41 of 56 questions; 200 and 400 tokens got 40, one question fewer, a gap too small to call) - sections are how the documents were written, so the boundaries respect the topics. <strong>Two:</strong> overlap 10 and 25 percent at size 100 made recall <em>worse</em> (38, 36, then 33 of 56 questions: 0.68, 0.64, 0.59) while adding chunks. A plausible reason is that near-duplicate chunks fill the top-3, but this run did not test that explanation. <strong>Three:</strong> this is one embedder on one small corpus; the lesson is the procedure (sweep, measure with a labelled question set), not the specific numbers. Do not copy "400 tokens" into production because this chart says so.</p>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">Where real ingestion breaks</h2>
+<ul>
+<li><strong>Scanned PDFs and images.</strong> pypdf extracts the text layer; a scan has none. Indexing 0 characters silently means the document can never be retrieved and nobody notices. Refuse loudly, log, and route to an OCR step (not run here - this course does no OCR).</li>
+<li><strong>Tables.</strong> The invoice FAQ's drawn table extracts as "Plan Named seats SAML single sign-on / Basic 12 No / Pro 40 Yes / Enterprise 250 Yes" - one line per row, structure gone. For Q&amp;A that is usually still findable, but a question like "which plans have SAML" is now answered from a flattened grid; keep the row lines as chunks rather than merging them into prose.</li>
+<li><strong>Repeated page furniture.</strong> Headers, footers, page numbers and classification banners repeat on every page. The cleaner removed 720 characters from the handbook and 878 from the runbook - including the fragments "authenti-" and "cation" that were themselves repeated lines from the hyphen splits.</li>
+<li><strong>Two-column layouts.</strong> The runbook's manually-placed columns extract interleaved, so a sentence can continue from the right column into the next page's left column. No cleanup in this lesson fixes that; the honest note is that the runbook stays partly scrambled after cleaning.</li>
+</ul>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Ingestion at enterprise scale</h2>
+<ul>
+<li><strong>Idempotency and versioning.</strong> Key the index by (source id, content hash, chunker config). Re-running must be a no-op; a config change must be a full re-chunk with a new index version, swapped atomically.</li>
+<li><strong>Staleness policy.</strong> When a document updates, re-ingest it and retire its old chunks in the same transaction as the swap. Meridian's MKB-004/MKB-005 conflict pair shows the blast radius: retrieve stale chunks and the assistant quotes an archived seat limit as current.</li>
+<li><strong>Access control travels with the chunk.</strong> Copy the source's tenant/visibility metadata onto every chunk at ingestion time, so the filter in <a href="hybrid-metadata.html">m11/hybrid-metadata</a> never has to guess. The tenant-leak demo there starts from exactly this mistake.</li>
+<li><strong>Throughput and cost.</strong> Embedding is the expensive stage (one API call or one GPU pass per chunk); chunk count is the cost multiplier. The chart's chunk-count labels are the bill: overlap 25 percent at size 100 is 10 percent more chunks than overlap 0 at the same size, on this corpus.</li>
+</ul>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Failure patterns this lesson's runs expose</h2>
+<ul>
+<li><strong>Boundary amputation.</strong> Overlap 0 cut "30 calendar days" so no chunk held it (<code>found=False</code>). Any phrase that can straddle a cut is a candidate casualty; measure, don't assume your size is safe.</li>
+<li><strong>Silently indexing the unreadable.</strong> A 0-character extraction must be a refusal, not an empty index entry.</li>
+<li><strong>Cleaning after chunking.</strong> Clean first: cleaning after chunking would shift every character offset and silently invalidate the citations built on them.</li>
+<li><strong>Trusting extraction shape.</strong> The invoice table's rows and the runbook's interleaved columns are both "successful" extractions that are still wrong; read a preview of every new document type before you trust the pipeline.</li>
+<li><strong>Universal sizes cargo-culted.</strong> "512 tokens with 50 overlap" is someone else's measured answer on their corpus and embedder. The sweep is the method.</li>
+</ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">Strategy trade-offs in one table</h2>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  S{&quot;Do the documents&lt;br/&gt;carry real structure?&quot;} -- &quot;yes: headings/sections&quot; --&gt; M[&quot;Section chunking&lt;br/&gt;(best measured here: 0.73)&quot;]
+  S -- &quot;no / unreliable&quot; --&gt; T{&quot;Do you budget&lt;br/&gt;in tokens?&quot;}
+  T -- &quot;yes&quot; --&gt; W[&quot;Token windows&lt;br/&gt;+ measured overlap&quot;]
+  T -- &quot;no&quot; --&gt; C[&quot;Fixed character windows&lt;br/&gt;+ measured overlap&quot;]
+  M --&gt; V[&quot;Sweep sizes/overlaps&lt;br/&gt;on a labelled question set&quot;]
+  W --&gt; V
+  C --&gt; V
+  V --&gt; K[&quot;Lock config, version it,&lt;br/&gt;re-run when corpus or embedder changes&quot;]" role="img" aria-label="Choosing a chunking strategy"></div><noscript><pre>flowchart TB
+  S{"Do the documents&lt;br/&gt;carry real structure?"} -- "yes: headings/sections" --&gt; M["Section chunking&lt;br/&gt;(best measured here: 0.73)"]
+  S -- "no / unreliable" --&gt; T{"Do you budget&lt;br/&gt;in tokens?"}
+  T -- "yes" --&gt; W["Token windows&lt;br/&gt;+ measured overlap"]
+  T -- "no" --&gt; C["Fixed character windows&lt;br/&gt;+ measured overlap"]
+  M --&gt; V["Sweep sizes/overlaps&lt;br/&gt;on a labelled question set"]
+  W --&gt; V
+  C --&gt; V
+  V --&gt; K["Lock config, version it,&lt;br/&gt;re-run when corpus or embedder changes"]</pre></noscript></div><figcaption><strong>Choosing a chunking strategy.</strong> A decision order, not a ranking: structure first when the format has it, and always sweep with a labelled question set before locking the config.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>Strategy</th><th>Good for</th><th>Costs</th></tr></thead>
+<tbody>
+<tr><td>Fixed characters</td><td>Dead simple, predictable offsets, fast</td><td>Cuts sentences mid-thought; ignores document structure entirely</td></tr>
+<tr><td>Token windows</td><td>Budgets in the unit providers bill; comparable across docs</td><td>Needs a tokenizer at ingest time; still ignores structure</td></tr>
+<tr><td>Sentence groups</td><td>No sentence ever cut; good for short-answer corpora</td><td>Sentence detection is itself fallible; groups vary widely in size</td></tr>
+<tr><td>Markdown/HTML sections</td><td>Respects author structure; chunks align with topics (best here: 0.73)</td><td>Sections can be tiny (a one-line policy) or huge (a 2,000-word doc's long section); needs a parse per format</td></tr>
+<tr><td>Overlap (any of the above)</td><td>Rescues facts that straddle a boundary</td><td>Duplicates text, inflates index, can lower top-k precision (measured above)</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">What else people do, and when it earns its complexity</h2>
+<p><strong>Parent-document retrieval:</strong> embed small chunks for precision, but return the surrounding section (the "parent") as context, giving the model the neighbourhood the small chunk lost. It costs an extra mapping layer and larger context. <strong>Semantic chunking:</strong> cut where consecutive sentences' embedding similarity drops - it is the structure-aware idea driven by vectors instead of headings; it needs embeddings at ingest time and a threshold to tune. <strong>Late/structured parsing:</strong> layout-aware PDF parsers and table extractors fix the flattened-table problem properly, at the price of heavier dependencies. This course stays offline, so it demonstrates the refusal-and-clean path; <a href="advanced-rag.html">m11/advanced-rag</a> revisits the smarter ones.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why chunk documents at all - why not embed the whole document or every sentence?</summary><div class="answer">
+<p>Whole documents blur: a 2,000-word document's single embedding averages many topics, so it matches every question a bit and ranks nothing precisely, and the whole document is too big to paste as context. Single sentences are precise but lose the context needed to answer, and they multiply the index size and query cost. Chunks are the middle unit: big enough to carry a complete thought, small enough to rank precisely and pack into a budget.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does chunk overlap cost, and what does it buy?</summary><div class="answer">
+<p>It buys boundary safety: a fact that straddles a cut is whole in at least one window (the "30 calendar days" example was unretrievable at overlap 0 and found at overlap 9). It costs duplicated text - more chunks to embed and store, and near-duplicate chunks that compete for the same top-k slots. On this corpus at size 100, overlap made recall worse (0.68 to 0.59 as overlap grew from 0 to 25 percent). Treat it as a parameter to measure, not a default to copy.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>What metadata must a chunk carry, and what breaks if you drop each field?</summary><div class="answer">
+<p>doc_id and chunk_id: citations point at them - drop them and the answer cannot be checked against a source. page and heading: the UI link a reviewer clicks to verify. char_start/char_end: lets you prove the chunk text is a real substring of the source (the corpus self-test does exactly that) and lets you re-cut without re-extracting. Tenant/visibility copied from the source: without it, filtering at query time has nothing to filter on and access control leaks.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>A scanned PDF arrives with no text layer. What should the ingestion pipeline do, and why is silently skipping it also wrong?</summary><div class="answer">
+<p>Refuse it loudly - the course's loader raises "no extractable text in scanned_notice.pdf; OCR not run here". Silently indexing it produces a document that can never be retrieved: queries about it return other documents, the assistant answers from neighbours, and nothing in the system shows the gap. Silently skipping loses the audit trail. Either route it to OCR (a separate, measured step) or record it as failed ingestion so the count of indexed documents reconciles with the count of sources.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>How would you choose a chunk size for a new corpus, concretely?</summary><div class="answer">
+<p>Build or reuse a labelled question set with known gold documents (the corpus ships 64). Sweep sizes and overlaps over a fixed embedder, retrieve at the operational top-k, and score recall that the gold documents appear. Report the curve, not one number, and re-run when the embedder or corpus changes materially. On Meridian with the GloVe stand-in, sections and 800-token windows led (41/56 = 0.73 each, against 33/56 = 0.59 for 100-token windows with 25 percent overlap; 200 and 400 tokens were one question behind) - but the transferable part is the sweep procedure, not those numbers.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Why does repeated page furniture (headers/footers) matter if you embed with a semantic model rather than a keyword scorer?</summary><div class="answer">
+<p>Because every chunk's vector is an average that includes the repeated banner, so chunks from different topics drift toward the banner's meaning and pairwise differences shrink; with a keyword scorer it is worse - term frequency for banner words is inflated on every page. The cleaner removed 720 characters of it from the handbook and 878 from the runbook before any embedding happened.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Hands-on exercise: cut text five ways and catch the straddle</h2>
+<p>Open <code>examples/m11/solutions/ingest_chunking_exercise.py</code> only after you have tried; predict each printed number first. The task, about forty minutes:</p>
+<ol>
+<li><strong>Fixed characters:</strong> chunk a 171-character document at size 40 with overlap 0 and with overlap 10. Predict both chunk counts from <code>ceil((L-overlap)/stride)</code> before running, and check the printed offsets.</li>
+<li><strong>Token windows:</strong> count the whole document with the GPT-2 tokenizer, then cut at size 10/overlap 2 and size 25/overlap 6. Predict the counts.</li>
+<li><strong>Sentence groups:</strong> cut at <code>max_chars=100</code> and confirm no sentence is ever split (every chunk is whole sentences).</li>
+<li><strong>The straddle:</strong> a phrase lives at characters 29-45. At what overlap does exactly one chunk contain the whole phrase? Verify by search over the chunks, not by eye.</li>
+</ol>
+<details class="hint"><summary>What the reference solution printed (look after you have tried)</summary><div class="hint-body">
+<p>Fixed 40/0: ceil(171/40) = 5 chunks, offsets (0,40) through (160,171) - the last chunk is the 11-character remainder; 40/10: stride 30, 6 chunks. Whole doc = 36 GPT-2 tokens; size 10/overlap 2 gives 5 chunks, size 25/overlap 6 gives 2. Sentence groups: one chunk at the library's default budget (the 171-char doc fits whole), 3 chunks at 100 chars, each whole sentences. The straddle phrase needs overlap 12: at overlap 0 zero chunks contain it, at 12 exactly one does. Full output: capture <code>m11/ingest_exercise</code>.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">What a senior engineer worries about</h2>
+<div class="callout warn"><p class="callout-title">What this stand-in does not show</p>
+<p>Everything here ran on the offline Meridian corpus with two stand-ins you must not over-trust. The GloVe-average embedder averages word vectors and loses word order; its recall numbers demonstrate that the sweep <em>code</em> works and that chunking choices <em>move</em> the number - they are not evidence that 400 tokens is right for a real sentence-transformer. pypdf is one extraction library: its flattened tables and interleaved columns are real failure shapes, but a layout-aware parser would extract differently, and no OCR, table-structure or semantic-chunking model was run. The refusal message "OCR not run here" is literal. And all 64 questions plus their gold documents are synthetic: they are honest about being a test harness, not a user survey.</p>
+</div>
+<ul>
+<li><strong>Ingestion is where most "RAG is bad" bugs actually live.</strong> When retrieval disappoints, the first suspects are extraction quality, cleaning and chunk boundaries - not the embedder. The runbook needed 878 characters removed before it said anything useful.</li>
+<li><strong>The chunk record is a contract.</strong> Downstream systems (citations, filters, the PDF project) depend on doc_id, page and offsets; changing the chunker silently changes what those fields mean. Version the config.</li>
+<li><strong>Re-ingest deliberately.</strong> A corpus that grows by edits needs a re-ingestion policy (hash-based change detection, atomic index swap), or staleness accumulates as silent wrong answers - the MKB-004/MKB-005 trap.</li>
+</ul>
+</section>
+
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stages 7 into 8: Meridian's documents become retrievable chunks</header>
+<p>Meridian's 31 policy docs, the long MKB-030 and the four PDFs are now a measured ingestion pipeline: extract (refusing the scanned notice), clean (720/878 characters of page furniture removed), chunk (markdown sections as the current default, swept and recorded), every chunk carrying doc_id, chunk_id, page, heading and offsets so Stage 8's assistant can cite. Record in <code>PROJECT_TRACKER.md</code>: the chunker config and its sweep numbers, the scanned-PDF refusal policy, and the re-ingestion trigger (document hash change). The invoice FAQ's flattened table is a known limitation to revisit with the PDF assistant project.</p>
+</div>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m11/ingestion-chunking" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="rag-architecture.html"><span class="dir">Previous</span><span class="ttl">What RAG is, why it exists, and the complete architecture (diagram F)</span></a><a class="next" href="retrieval-reranking.html"><span class="dir">Next</span><span class="ttl">Retrieval, reranking and context construction</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

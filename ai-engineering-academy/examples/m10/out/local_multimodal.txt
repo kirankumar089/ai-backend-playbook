@@ -1,0 +1,10 @@
+wav_duration_seconds=1.00; sample_rate_hz=8000; channels=1; bytes_per_sample=2
+wav_bytes=16044; pcm_bytes_per_second=16000
+frame_energy_labels=['active', 'active', 'active', 'active', 'active', 'quiet', 'quiet', 'quiet', 'quiet', 'quiet']
+downsample_rate_hz=2000; samples=2000
+alias_max_abs_difference=2.000000
+alias_phase_flipped_difference=0.000000
+scripted_transcript=synthetic tone followed by silence
+image_shape=(4, 4, 3); image_bytes=48; flattened_values=48
+text_model_pipeline=record -> frame_energy -> scripted_transcribe -> text_stage
+recognition_and_voice_quality=not_demonstrated

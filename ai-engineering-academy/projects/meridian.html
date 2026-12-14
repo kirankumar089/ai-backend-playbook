@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian: the project we build throughout · AI Engineering Academy</title>
+<meta name="description" content="One realistic enterprise assistant, grown in eighteen stages. Every technology in this academy enters Meridian only when a concrete problem demands it, and each time we ask two questions: was it necessary, and what does it cost to run?">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="active">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="page-article"><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / Projects</span></p><h1>Meridian: the project we build throughout</h1><p class="lede">One realistic enterprise assistant, grown in eighteen stages. Every technology in this academy enters Meridian only when a concrete problem demands it, and each time we ask two questions: was it necessary, and what does it cost to run?</p></header>
+
+<section class="step" data-step="what" id="sec-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">The product</span></div><h2 data-toc="1. The product">What Meridian does</h2>
+<p>Meridian is an <strong>enterprise knowledge and automation assistant</strong> for a fictional company's support organisation. People send it questions and support tickets. It finds the answer in the company's own documents, says where the answer came from, and, only with a human's approval, takes actions in company systems such as replying to a customer or updating a ticket.</p>
+<p>It was chosen because one product contains every kind of AI work an engineer is asked to do: predicting numbers, sorting things into categories, understanding text, answering from documents, calling tools, and acting. It also contains the kinds of failure that matter at work: a confident wrong answer, a leaked document, a runaway bill.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Capability</th><th>Kind of AI problem</th><th>Why it is technically interesting</th></tr></thead>
+<tbody>
+<tr><td>Estimate how long a ticket will take</td><td>Regression</td><td>A number, not a category. Error is measured in hours, and a bad baseline is easy to beat by accident.</td></tr>
+<tr><td>Route a ticket to the right team</td><td>Classification</td><td>Different mistakes cost different amounts, so "accuracy" is the wrong metric.</td></tr>
+<tr><td>Read the text of a ticket</td><td>NLP</td><td>Language has to become numbers before any model can use it.</td></tr>
+<tr><td>Answer a question from company documents</td><td>Retrieval-augmented generation</td><td>The model must answer from <em>your</em> documents, cite them, and say when it does not know.</td></tr>
+<tr><td>Look up a ticket, draft a reply</td><td>Tool calling</td><td>The model proposes an action; ordinary code decides whether it is allowed.</td></tr>
+<tr><td>Carry out a multi-step task</td><td>Agent</td><td>A loop that can go wrong in many ways and needs a human approval gate.</td></tr>
+<tr><td>Serve many companies at once</td><td>Backend engineering</td><td>Tenant isolation, streaming, rate limits and per-tenant cost control.</td></tr>
+</tbody></table></div>
+<div class="callout key"><p class="callout-title">A rule that applies to every stage</p>
+<p>Each stage is measured against the simplest thing that could work: a fixed rule, an average, a keyword search. If the AI component does not beat that baseline by a margin you can defend, it does not ship. You will often find that the simple thing is good enough, and knowing that is part of the job.</p>
+</div>
+</section>
+
+<section class="step" data-step="why" id="sec-stages"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Eighteen stages</span></div><h2 data-toc="2. The stages">The stages</h2>
+<p>Stage numbers are fixed. The phase says when you build each one. On the build-first path the LLM stages come first, and stages 2 to 5 (the classical and neural models) come last, in phase 7, because you build the application before you build the models underneath it. That is also why stage 11 (tool calling, phase 2) is built before stages 9 and 10 (phase 3).</p>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Stage</th><th>Built in</th><th>Module</th><th>What you build</th></tr></thead><tbody><tr><td>1</td><td><strong>Python data processing</strong></td><td>Phase&nbsp;1</td><td>Module&nbsp;3</td><td>Load, clean and summarise a support-ticket dataset with Python, NumPy and Pandas.</td></tr><tr><td>2</td><td><strong>A prediction model</strong></td><td>Phase&nbsp;7</td><td>Module&nbsp;5</td><td>Predict how long a ticket will take to resolve, and measure how wrong the model is.</td></tr><tr><td>3</td><td><strong>A classification system</strong></td><td>Phase&nbsp;7</td><td>Module&nbsp;5</td><td>Route each ticket to the right team, and choose the metric that matches the cost of a mistake.</td></tr><tr><td>4</td><td><strong>A neural network</strong></td><td>Phase&nbsp;7</td><td>Module&nbsp;6</td><td>Replace the classifier with a small PyTorch network, and learn when that is not an improvement.</td></tr><tr><td>5</td><td><strong>An NLP application</strong></td><td>Phase&nbsp;7</td><td>Module&nbsp;8</td><td>Classify tickets from their text with TF-IDF, then with embeddings.</td></tr><tr><td>6</td><td><strong>An LLM chatbot</strong></td><td>Phase&nbsp;2</td><td>Module&nbsp;10</td><td>A chatbot over a hosted API and a local model, with prompts you can version.</td></tr><tr><td>7</td><td><strong>Embeddings and semantic search</strong></td><td>Phase&nbsp;3</td><td>Module&nbsp;11</td><td>Find the knowledge-base article most similar in meaning to a question.</td></tr><tr><td>8</td><td><strong>Document-based RAG</strong></td><td>Phase&nbsp;3</td><td>Module&nbsp;11</td><td>Answer questions from uploaded PDFs, with citations and measured retrieval quality.</td></tr><tr><td>9</td><td><strong>FastAPI integration</strong></td><td>Phase&nbsp;3</td><td>Module&nbsp;16</td><td>Serve it as a streaming API with authentication, rate limits and cost tracking.</td></tr><tr><td>10</td><td><strong>Conversation memory</strong></td><td>Phase&nbsp;3</td><td>Module&nbsp;16</td><td>Hold multi-turn conversations without overflowing the context window.</td></tr><tr><td>11</td><td><strong>Tool calling</strong></td><td>Phase&nbsp;2</td><td>Module&nbsp;10</td><td>Let the model look up a ticket, query a database and draft a reply through typed tools.</td></tr><tr><td>12</td><td><strong>AI agents</strong></td><td>Phase&nbsp;4</td><td>Module&nbsp;13</td><td>A loop that plans, calls tools, observes and stops, with a human approval gate.</td></tr><tr><td>13</td><td><strong>MCP integrations</strong></td><td>Phase&nbsp;4</td><td>Module&nbsp;14</td><td>Move the tools behind an MCP server any compatible client can use.</td></tr><tr><td>14</td><td><strong>Multi-agent workflows</strong></td><td>Phase&nbsp;4</td><td>Module&nbsp;13</td><td>A supervisor that delegates research, drafting and review to specialist agents.</td></tr><tr><td>15</td><td><strong>Evaluation and observability</strong></td><td>Phase&nbsp;5</td><td>Module&nbsp;18</td><td>A regression suite, traces for every run, and red-team tests for prompt injection.</td></tr><tr><td>16</td><td><strong>Docker deployment</strong></td><td>Phase&nbsp;6</td><td>Module&nbsp;17</td><td>Containerise the services and run them reproducibly.</td></tr><tr><td>17</td><td><strong>Cloud deployment</strong></td><td>Phase&nbsp;6</td><td>Module&nbsp;17</td><td>Deploy to a cloud environment with secrets, scaling and a rollback path.</td></tr><tr><td>18</td><td><strong>Production monitoring and optimisation</strong></td><td>Phase&nbsp;6</td><td>Module&nbsp;17</td><td>Dashboards, drift checks, cost and latency budgets, and a runbook.</td></tr></tbody></table></div>
+<p>Follow the <a href="../roadmap.html#order">order on the roadmap</a>, not the stage number, when deciding what to build next. The tracker with your ticks is <code>PROJECT_TRACKER.md</code>.</p>
+</section>
+
+<section class="step" data-step="internals" id="sec-evolution"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Architecture over time</span></div><h2 data-toc="3. Architecture evolution">How the architecture evolves</h2>
+<p>We start with the least that works and add a component only when the previous design visibly fails. Two snapshots are drawn here, at the two moments when the shape changes most. Every other stage is a smaller step between them, explained in its own module.</p>
+
+<h3 class="page-h3" id="snap-rag">Stages 7 and 8: the system can answer from documents</h3>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  subgraph ING[&quot;Ingestion: once per document, offline&quot;]
+    direction TB
+    PDF[&quot;PDF or document&quot;] --&gt; X[&quot;Extract text&quot;]
+    X --&gt; CH[&quot;Split into overlapping chunks&quot;]
+    CH --&gt; EM1[&quot;Embedding model:&lt;br/&gt;text to vector&quot;]
+  end
+  EM1 --&gt;|&quot;vector + text + source&quot;| VS[(&quot;Vector store&quot;)]
+  subgraph ASK[&quot;Answering: once per question, online&quot;]
+    direction TB
+    Q[&quot;User question&quot;] --&gt; EM2[&quot;Same embedding model&quot;]
+    EM2 --&gt;|&quot;query vector&quot;| R[&quot;Retrieve the&lt;br/&gt;nearest chunks&quot;]
+    R --&gt; P[&quot;Build prompt:&lt;br/&gt;question + chunks&quot;]
+    P --&gt; LLM[&quot;Language model&quot;]
+    LLM --&gt; A[&quot;Answer + citations&quot;]
+  end
+  VS --&gt;|&quot;top matches&quot;| R" role="img" aria-label="Meridian answers from documents (stage 8)"></div><noscript><pre>flowchart TB
+  subgraph ING["Ingestion: once per document, offline"]
+    direction TB
+    PDF["PDF or document"] --&gt; X["Extract text"]
+    X --&gt; CH["Split into overlapping chunks"]
+    CH --&gt; EM1["Embedding model:&lt;br/&gt;text to vector"]
+  end
+  EM1 --&gt;|"vector + text + source"| VS[("Vector store")]
+  subgraph ASK["Answering: once per question, online"]
+    direction TB
+    Q["User question"] --&gt; EM2["Same embedding model"]
+    EM2 --&gt;|"query vector"| R["Retrieve the&lt;br/&gt;nearest chunks"]
+    R --&gt; P["Build prompt:&lt;br/&gt;question + chunks"]
+    P --&gt; LLM["Language model"]
+    LLM --&gt; A["Answer + citations"]
+  end
+  VS --&gt;|"top matches"| R</pre></noscript></div><figcaption><strong>Meridian answers from documents (stage 8).</strong> Two separate flows share one vector store. Ingestion runs once per document, ahead of time. Answering runs once per question. The model never sees the whole document set, only the few passages retrieval hands it, which is why retrieval quality caps answer quality.</figcaption></figure>
+
+<h3 class="page-h3" id="snap-agent">Stages 12 to 14: the system can act</h3>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  U[&quot;Support agent (a person)&quot;] --&gt; API[&quot;Meridian API&lt;br/&gt;auth, rate limit, token budget&quot;]
+  API --&gt; LOOP[&quot;Agent loop&quot;]
+  LOOP &lt;--&gt;|&quot;prompt, tool request&quot;| LLM[&quot;Language model&quot;]
+  LOOP --&gt; POL{&quot;Policy check:&lt;br/&gt;does this change state?&quot;}
+  POL --&gt;|&quot;read-only&quot;| MCP[&quot;MCP server:&lt;br/&gt;tickets, documents, database&quot;]
+  POL --&gt;|&quot;changes state&quot;| HUM[&quot;Human approval&quot;]
+  HUM --&gt;|&quot;approved&quot;| MCP
+  HUM -.-&gt;|&quot;rejected: tell the model why&quot;| LOOP
+  MCP --&gt; SYS[(&quot;Company systems&quot;)]
+  MCP --&gt;|&quot;tool result&quot;| LOOP
+  LOOP --&gt; TR[(&quot;Trace store:&lt;br/&gt;every step recorded&quot;)]" role="img" aria-label="Meridian with an agent, MCP and a human gate (stage 14)"></div><noscript><pre>flowchart TB
+  U["Support agent (a person)"] --&gt; API["Meridian API&lt;br/&gt;auth, rate limit, token budget"]
+  API --&gt; LOOP["Agent loop"]
+  LOOP &lt;--&gt;|"prompt, tool request"| LLM["Language model"]
+  LOOP --&gt; POL{"Policy check:&lt;br/&gt;does this change state?"}
+  POL --&gt;|"read-only"| MCP["MCP server:&lt;br/&gt;tickets, documents, database"]
+  POL --&gt;|"changes state"| HUM["Human approval"]
+  HUM --&gt;|"approved"| MCP
+  HUM -.-&gt;|"rejected: tell the model why"| LOOP
+  MCP --&gt; SYS[("Company systems")]
+  MCP --&gt;|"tool result"| LOOP
+  LOOP --&gt; TR[("Trace store:&lt;br/&gt;every step recorded")]</pre></noscript></div><figcaption><strong>Meridian with an agent, MCP and a human gate (stage 14).</strong> The model never touches company systems directly. It asks for a tool call; the agent loop checks the request against a policy; anything that changes state waits for a person. Moving the tools behind MCP changes who can call them, not who is allowed to.</figcaption></figure>
+<div class="callout note"><p class="callout-title">These two diagrams are previews</p>
+<p>You do not need to understand every box yet. They are here so that, when a later lesson adds one, you can see where it belongs and what depends on it. Each box is explained, from the problem it solves to how it fails, in the module that introduces it.</p>
+</div>
+</section>
+
+<section class="step" data-step="lifecycle" id="sec-rules"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How the project is run</span></div><h2 data-toc="4. Ground rules">Ground rules</h2>
+<ul>
+<li><strong>Your code, your machine.</strong> Each stage is code you write and run in <code>projects/meridian/</code>, not code you read. The lesson says what to build and how to know it works.</li>
+<li><strong>Synthetic data, stated as such.</strong> Meridian's ticket data and documents are generated so that you can share and rerun them. Anywhere a number comes from synthetic data, the lesson says so, because a result on invented data tells you whether your code works, not whether the idea works in the real world.</li>
+<li><strong>Every stage records six things:</strong> what we are building and why; the architecture; the technologies; the internal execution flow; tests; and the performance, security and deployment notes. They go in <code>PROJECT_TRACKER.md</code>.</li>
+<li><strong>Cost is a requirement.</strong> From stage 6 onward, every stage records what one request costs in tokens, time and money.</li>
+</ul>
+</section>
+</div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

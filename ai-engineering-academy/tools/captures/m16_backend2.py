@@ -1,0 +1,15 @@
+# Capture list for the m16 backend2 author (background-ingestion, auth-multitenancy,
+# routing-cost, production-errors).
+add("m16/bg_pipeline", cmd=["bg_pipeline_demo.py"], timing=True)
+add("m16/bg_crashtest", cmd=["bg_crashtest.py"], timing=True)
+add("m16/bg_ingest_corpus", cmd=["apps/bg_ingestion_api.py"], timing=True)
+add("m16/bg_exercise", cmd=["solutions/bg_reingest_solution.py"])
+add("m16/auth_tokens", cmd=["auth_tokens_demo.py"])
+add("m16/auth_api", cmd=["apps/auth_tenant_api.py"])
+add("m16/auth_exercise", cmd=["solutions/auth_tenant_fix_solution.py"])
+add("m16/cost_demo", cmd=["cost_router_demo.py"], timing=True)
+add("m16/cost_api", cmd=["apps/cost_router_api.py"], timing=True)
+add("m16/cost_exercise", cmd=["solutions/cost_budget_solution.py"])
+add("m16/errors_api", cmd=["apps/errors_api.py"])
+add("m16/errors_gameday", cmd=["errors_gameday.py"])
+add("m16/errors_exercise", cmd=["solutions/errors_contract_solution.py"])

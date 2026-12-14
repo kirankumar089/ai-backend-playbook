@@ -1,0 +1,26 @@
+the setup: response times for four tickets, and an 'urgent' flag to fill in
+  ticket_id  minutes  urgent
+0       T-1    240.0   False
+1       T-2    310.5   False
+2       T-3     90.0   False
+3       T-4    620.0   False
+
+the broken line:   df[df['minutes'] > 240]['urgent'] = True
+what Python does: raises a ChainedAssignmentError
+    A value is being set on a copy of a DataFrame or Series through chained assignment.
+the data after the broken line: urgent = [False, False, False, False]
+    <- every flag is still False: the assignment wrote into a temporary
+       copy that was thrown away; the code below never notices
+
+the diagnosis: the two square brackets are two separate __getitem__ calls;
+the second one returns a COPY under pandas 3's Copy-on-Write, and writing to
+a copy cannot change the frame. The rule from pandas 3: chained assignment
+never works - it warns (ChainedAssignmentError) and does nothing.
+
+the fix: ONE indexing operation that selects rows and column together:
+    df.loc[df['minutes'] > 240, 'urgent'] = True
+the data after the fix: urgent = [False, True, False, True]
+
+prevention: never write df[...][...] = on the left of an assignment; use
+.loc[rows, columns] (or .iloc by position). If you get this warning, treat
+it as a failed write, not noise - the value you think you set is not there.

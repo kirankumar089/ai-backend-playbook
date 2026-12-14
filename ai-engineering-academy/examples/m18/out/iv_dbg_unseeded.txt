@@ -1,0 +1,5 @@
+run 1 accuracy: 0.469
+run 2 accuracy: 0.438
+run 3 accuracy: 0.469
+symptom: same code, same data, different scores; only the repeated seed repeats
+fix: seed every random draw, record the seed in the report, re-run before believing a diff

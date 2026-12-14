@@ -1,0 +1,39 @@
+A. pathlib and encodings
+    found week_01.txt (51 bytes)
+    found week_02.txt (12 bytes)
+    p.name / p.suffix: week_01.txt -> name week_01, suffix .txt
+    with_suffix('.csv'): week_01.csv
+    (folder / '..' / 'datasets').resolve().name = datasets   (no manual '/' or backslash joining)
+    every read/write above passed encoding="utf-8"; before Python 3.15 open()
+    without an encoding used the machine's locale encoding (often cp1252 on Windows).
+
+B. JSON round trips: what survives, and what does not
+    round trip equal: True
+    sorted+indented bytes: 151 chars
+    datetime value  : raises TypeError
+    with default=str: {"at": "2026-03-14 09:12:00"}
+    with isoformat   : {"at": "2026-03-14T09:12:00"}
+    a set           : raises TypeError
+    tuple  -> JSON -> back: [['login', 51.7], ['spam', 0.0]]   (types: str, float)
+    float('nan') dumped  : {"minutes": NaN}   (Python's default writes NaN)
+    loaded back          : nan (type float)
+    int keys dumped      : {"1": "first", "2": "second"}
+    loaded back          : {'1': 'first', '2': 'second'}  (keys are now strings)
+    malformed JSON       : JSONDecodeError: Expecting ',' delimiter (line 1, col 37)
+
+C. JSON lines: one record per line
+    3 records, 138-byte lines, total minutes 67.2
+    line length: 138 bytes (measured from LINE)
+    truncated copy (370 of 382 bytes): 2 records read, 1 bad line skipped - the damage stops at the broken line
+
+D. Reading a big file line by line: measured peak memory
+    test file: 20000 lines x 138 bytes = 2,760,000 bytes (2.6 MB)
+    read_text().splitlines(): peak   6.19 MB (2.4x the file)
+    f.readlines()         : peak   3.59 MB (1.4x the file)
+    for line in f         : peak   0.02 MB (0.8% of the file)
+    readlines() holds about 170x more memory than iterating the file
+    ARITHMETIC (not measured at 1 GB): a 1 GB file of 138-byte lines has about 7,780,737 lines;
+    readlines() peak scales to about 1.4 GB of RAM -
+    iterating stays at about 8.2 MB.
+    (Memory numbers are for THIS Python build and these object sizes;
+     the ratio is the durable fact, the absolute bytes are not.)

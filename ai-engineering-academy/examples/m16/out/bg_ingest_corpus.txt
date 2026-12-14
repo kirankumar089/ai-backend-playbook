@@ -1,0 +1,52 @@
+submitted 36 jobs; statuses right after submission:
+  queued: 36
+(all 202 Accepted; the client polls /jobs/{id} for the rest)
+
+job table after the worker drained it (job_id doc_id status attempts progress/total -> message):
+    1 MKB-001            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+    2 MKB-002            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+    3 MKB-003            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+    4 MKB-004            succeeded  1 2/2 -> indexed as v1: 2 chunk(s)
+    5 MKB-005            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+    6 MKB-006            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+    7 MKB-007            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+    8 MKB-008            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+    9 MKB-009            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   10 MKB-010            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   11 MKB-011            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   12 MKB-012            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   13 MKB-013            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   14 MKB-014            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   15 MKB-015            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   16 MKB-016            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   17 MKB-017            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   18 MKB-018            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   19 MKB-019            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   20 MKB-020            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   21 MKB-021            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   22 MKB-022            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   23 MKB-023            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   24 MKB-024            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   25 MKB-025            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   26 MKB-026            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   27 MKB-027            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   28 MKB-028            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   29 MKB-029            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   30 MKB-030            succeeded  1 23/23 -> indexed as v1: 23 chunk(s)
+   31 MKB-031            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   32 MKB-032            succeeded  1 1/1 -> indexed as v1: 1 chunk(s)
+   33 handbook           succeeded  1 6/6 -> indexed as v1: 6 chunk(s)
+   34 invoice_faq        succeeded  1 2/2 -> indexed as v1: 2 chunk(s)
+   35 messy_runbook      succeeded  1 6/6 -> indexed as v1: 6 chunk(s)
+   36 scanned_notice     failed     1 0/0 -> extraction produced 0 characters from 'scanned_notice.pdf' (an empty file, or a scanned PDF with no text layer; OCR is not run here)
+
+35 documents indexed: 35 jobs succeeded, 1 failed, 69 chunks and vectors stored
+
+search 'What is the refund request deadline?' (top 3):
+  0.794 MKB-001#0 Refund requests must be opened within 30 calendar days of the original
+  0.791 invoice_faq#1 calendar days. Update the saved payment method in Workspace settings. 
+  0.764 MKB-010#0 The Meridian API accepts up to 120 requests per minute per workspace, 
+
+deleting MKB-001 (right-to-be-forgotten):
+  removed 1 chunks; documents row gone
+  same search now returns 3 hits for MKB-001: 0

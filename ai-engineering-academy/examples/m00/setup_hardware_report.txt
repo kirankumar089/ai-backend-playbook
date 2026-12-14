@@ -1,0 +1,5 @@
+CPU model: fill from your Windows system information
+GPU name: fill from nvidia-smi
+GPU memory total/free: fill from nvidia-smi
+CUDA compute capability: fill from the PyTorch CUDA check
+What did you measure, and what did you not measure?

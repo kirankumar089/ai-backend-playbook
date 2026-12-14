@@ -1,0 +1,32 @@
+One task, 200 test tickets held back in Module 1 Lesson 1 (56 of them labelled urgent).
+
+Way 1 and Way 2 (the same code Lesson 1 ran):
+counting  accuracy 94.5%   urgent caught (recall) 80.4%   flagged that were urgent (precision) 100.0%   missed  11   false alarms   0
+rule      accuracy 71.5%   urgent caught (recall) 21.4%   flagged that were urgent (precision) 48.0%   missed  44   false alarms  13
+
+Way 3, 'ask the chat model' (the stand-in is a hand-written script, not a model):
+ask-model accuracy 76.0%   urgent caught (recall) 25.0%   flagged that were urgent (precision) 70.0%   missed  42   false alarms   6
+
+What Way 3 actually received, reply by reply:
+  180 x 'I do not have a scripted answer for that.'
+   20 x 'This ticket looks urgent.'
+  A real model's replies would vary in wording; this script's do not.
+
+The request the client library sent for one ticket (as logged by the server):
+{
+ "max_tokens": 64,
+ "messages": [
+  {
+   "role": "user",
+   "content": "hi team, the export deleted our records on chrome"
+  }
+ ],
+ "model": "<model-id>",
+ "system": "You triage support tickets for a software company. Reply urgent or not-urgent only."
+}
+
+The reply it parsed:
+  stop_reason=end_turn  text='This ticket looks urgent.'  usage: input_tokens=24 output_tokens=5
+
+Every number above is from the synthetic tickets and, for Way 3, from a hand-written script.
+Which way is best on real tickets is not decidable from here: that needs an evaluation set (Module 18).

@@ -1,0 +1,5 @@
+Namespaced registry: meridian.lookup_ticket, meridian.search_kb
+ 1 model  step 1: lookup_ticket({"ticket_id": "T-00001"})  | says: I will look the ticket up.
+ 2 tool   lookup_ticket -> '{\n  "status": "closed",\n  "priority": "high",\n  "plan": "pro",\n  "reso'
+ 3 model  step 2: no tool call  | says: Ticket T-00001 is closed (priority high).
+ 4 final  'Ticket T-00001 is closed (priority high).'

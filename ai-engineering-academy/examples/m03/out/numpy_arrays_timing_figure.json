@@ -1,0 +1,12 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-12",
+ "packages": {
+  "matplotlib": "3.11.2",
+  "numpy": "2.5.5",
+  "seaborn": "0.13.2"
+ },
+ "timing": true,
+ "cmd": "python numpy_arrays_timing_figure.py"
+}

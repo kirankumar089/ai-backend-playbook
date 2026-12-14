@@ -1,0 +1,11 @@
+"""Captures owned by the prompts author (Module 10: genai-landscape, prompting, structured-outputs)."""
+add("m10/prompts_landscape_three_ways")
+add("m10/prompts_roles_shapes")
+add("m10/prompts_fewshot_budget")
+add("m10/prompts_golden_tests")
+add("m10/prompts_injection_channel")
+add("m10/prompts_structured_retries")
+add("m10/prompts_json_traps")
+add("m10/prompts_exercise_ways", cmd=["solutions/prompts_exercise_ways.py"], timing=True)
+add("m10/prompts_exercise_prompting", cmd=["solutions/prompts_exercise_prompting.py"])
+add("m10/prompts_exercise_triage", cmd=["solutions/prompts_exercise_triage.py"])

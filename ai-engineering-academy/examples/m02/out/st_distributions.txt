@@ -1,0 +1,6 @@
+accuracy=41/64=0.6406 standard_error=0.0600
+normal_95_range=0.523..0.758
+sampling_means_trials=20000 mean=0.6408 sd=0.0600
+theoretical_mean=41.0000 theoretical_se=0.0600
+lognormal_latency_median=2.71 p95=14.56 mean=4.55
+bernoulli_question: correct=1 with p=0.6406, wrong=0 otherwise; binomial_count_expected=41.0

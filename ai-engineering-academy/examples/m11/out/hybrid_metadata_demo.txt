@@ -1,0 +1,39 @@
+BM25 hand-worked corpus: D1='refund refund', D2='refund invoice invoice', D3='invoice' ; query='refund'
+N=3, n(refund)=2 => idf=ln((3-2+0.5)/(2+0.5)+1)=ln(1.6)=0.470.
+At k1=1.2,b=0.75: avgdl=(2+3+1)/3=2. D1 tf=2,len=2 => norm=1.2*(1-.75+.75*1)=1.2; factor=2*2.2/(2+1.2)=1.375; D2 tf=1,len=3 => norm=1.2*1.375=1.65; factor=2.2/(1+1.65)=.830; scores .470*1.375=.646 and .470*.830=.390, D3=0.
+BM25 k1=1.2 b=0.75 scores=[0.646, 0.39, 0.0] rank=[0, 1, 2]
+BM25 k1=0.2 b=0.75 scores=[0.513, 0.442, 0.0] rank=[0, 1, 2]
+BM25 k1=2.0 b=0.75 scores=[0.705, 0.376, 0.0] rank=[0, 1, 2]
+BM25 k1=1.2 b=0.00 scores=[0.646, 0.47, 0.0] rank=[0, 1, 2]
+BM25 k1=1.2 b=1.00 scores=[0.646, 0.369, 0.0] rank=[0, 1, 2]
+k1 controls how quickly repeated terms saturate; b controls how strongly document length is normalized; measure both on your corpus.
+BM25 differs from TF-IDF: BM25 saturates term frequency and normalizes length; review m08/bow-tfidf-ngrams for TF-IDF.
+BM25 implemented from the Okapi BM25 formula; IDF=ln((N-df+0.5)/(df+0.5)+1); score sums IDF*tf*(k1+1)/(tf+k1*(1-b+b*len/avgdl)).
+scale-bug fixture (real q20, gold MKB-004): query='How many people can belong to the second paid offering?'
+  dense rank=1 (cosine 0.886); BM25 rank=12 (score 1.046); BM25 max=6.508 on MKB-003
+  raw 50/50 weighted-sum gold rank=10; RRF gold rank=3
+The paraphrase hides the lexical terms (BM25 rank 12), so the larger-scale BM25 component drags the dense-correct answer from rank 1 to rank 10 in a raw average.
+Raw weighted sums let the larger-scale method dominate; normalize or use rank fusion.
+RRF hand example: ranking A: d1,d2,d3,d4; ranking B: d2,d3,d1,d4. With k=0, d1=1+1/3=1.333; d2=1/2+1=1.5; d3=1/3+1/2=.833; d4=1/4+1/4=.5; order d2,d1,d3,d4.
+RRF code k=0 -> [(1, 1.5), (0, 1.3333333333333333), (2, 0.8333333333333333), (3, 0.5)]
+RRF same rankings k=60 -> [(1, 0.03252247488101534), (0, 0.032266458495966696), (2, 0.03200204813108039), (3, 0.03125)]; tune k against measured data.
+k=60 is shown as a run value, not asserted as a universal default.
+Meridian corpus, 56 answerable questions, doc-level recall@3 (all gold docs in top-3), GloVe-average stand-in + hand-coded BM25:
+category            dense    bm25    hybrid
+  lexical         15/16   15/16   14/16 
+  paraphrase      10/14    6/14   12/14 
+  exact-value      8/10   10/10    9/10 
+  conflict         4/5     4/5     4/5  
+  negation         1/4     4/4     1/4  
+  multi-doc        3/6     4/6     6/6  
+  buried           0/1     1/1     0/1  
+  TOTAL           41/56   44/56   46/56 
+  MRR            0.712   0.814   0.816
+paraphrase and negation queries favor one method each; hybrid lifts multi-doc; the 8 unanswerable questions are excluded above.
+metadata field demo: MKB-004 last_updated=2026-08-20 title=Current plan limits
+metadata field demo: MKB-005 last_updated=2025-02-14 title=Archived plan limits, 2025 edition
+filter last_updated >= 2026-01-01 -> ['MKB-004']; newest policy=MKB-004 wins the conflict questions
+tenant-leak fixture: filter owner=support, plan=basic -> ['policy-old', 'policy-new']; latest policy=policy-new (2025-06-01)
+access-control boundary demo: omitting the tenant predicate -> leaked=private-tenant-b; this fixture demonstrates the consequence, not a security audit.
+pre-filter selects authorized candidates before top-k; post-filter can return fewer than k. Access-control predicates must be enforced server-side, not user-controlled.
+Vector databases store vectors plus metadata in product-specific APIs; see m11/vector-databases. No hosted database is used here.

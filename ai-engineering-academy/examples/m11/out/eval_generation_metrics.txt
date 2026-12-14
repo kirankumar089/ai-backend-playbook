@@ -1,0 +1,46 @@
+pipeline under test: GloVe top-3 whole documents -> grounded stand-in, threshold 1
+
+=== Four worked examples ===
+q01 What is the refund request deadline?
+   reply  : Refund requests must be opened within 30 calendar days of the original charge. [MKB-001#0]
+   score  : correct; cites ['MKB-001'] -> precision 1.00, recall 1.00   (everything passes)
+q42 What is the current Basic seat limit, rather than the 2025 figure?
+   reply  : The table is the current Meridian plan limit reference, effective on the date in this head...
+   score  : answered, evidence sentence missing; cites ['MKB-004'] -> precision 1.00, recall 0.50   (two gold documents, only one cited)
+q56 What is the founder's middle name?
+   reply  : I could not find that in the provided documents.
+   score  : refusal correct   (unanswerable, refused: correct)
+q58 What is the monthly Enterprise subscription price in dollars?
+   reply  : Meridian's monthly availability target is 99. [MKB-011#0]
+   score  : answered but should refuse   (unanswerable, answered anyway: wrong)
+
+=== All 56 answerable + 8 unanswerable, threshold 1 ===
+answer correctness (reply contains the labelled evidence sentence): 21/56
+citation validity  (every cited doc was in the context): 52/52 citing replies
+   - the stand-in cites only what it was given, so this is 100% BY CONSTRUCTION;
+     a real model can cite a document that is not there, which is why the check exists
+citation precision 0.750   citation recall 0.635   (averaged over the 52 citing replies; the 4 refusals cite nothing)
+multi-gold questions where only ONE gold doc is cited: 12 -> q41, q42, q43, q44, q45, q46, q47, q48, q50, q51, q53, q55
+faithfulness (claims verbatim in context): 52/56 - the 4 refusals fail
+   this naive proxy (the refusal sentence is not in the context); a real faithfulness
+   grader special-cases abstentions. Measure means read the failures.
+refusal correctness: refused 1/8 unanswerable (correct), and false-refused 4/56 answerable
+-> retrieval hit 46/56 but only 21/56 replies carry the labelled evidence: the
+   answer stage is its own failure surface and needs its own metrics.
+
+=== One knob, two error types: the refusal threshold sweep ===
+threshold  refuses unanswerable  false-refuses answerable
+        1              1/8                   4/56
+        2              4/8                  21/56
+        3              7/8                  36/56
+        4              8/8                  46/56
+-> the SAME threshold that catches more unanswerable questions refuses more
+   answerable ones. There is no correct value; pick the error you can afford,
+   and record the choice with the metric.
+
+What these proxies cannot see: paraphrased correct answers (only verbatim evidence
+counts), partly-right answers, wrong numbers inside a copied sentence, tone, and
+completeness beyond the single labelled sentence. Ragas frames production evaluation
+as "reference-free" (arXiv 2309.15217, abstract read 13 December 2026) and Module 18
+builds an LLM-as-judge for those - both are Not run here; this course has no model.
+Until then: crude, deterministic, reproducible beats unmeasured.

@@ -1,0 +1,27 @@
+Small hand-check BPE training corpus; learned merges:
+  o+w -> ow
+  l+ow -> low
+  e+r -> er
+  er+</w> -> er</w>
+  e+</w> -> e</w>
+  low+</w> -> low</w>
+  n+e -> ne
+  ne+w -> new
+unseen 'lowest' with the learned rules: low | e | s | t | </w>
+saved GPT-2 tokenizer; offline comparisons:
+ticket: 9 whitespace words, 11 tokens
+  pieces: 'The' | '\u0120whole' | '\u0120site' | '\u0120is' | '\u0120down' | ',' | '\u0120and' | '\u0120customers' | '\u0120cannot' | '\u0120pay' | '!'
+  ids: [464, 2187, 2524, 318, 866, 11, 290, 4297, 2314, 1414, 0]
+code: 6 whitespace words, 18 tokens
+  pieces: 'def' | '\u0120ret' | 'ry' | '_' | 'request' | '(' | 'delay' | '_' | 'seconds' | '):' | '\u0120return' | '\u0120response' | '.' | 'status' | '_' | 'code' | '\u0120==' | '\u0120503'
+  ids: [4299, 1005, 563, 62, 25927, 7, 40850, 62, 43012, 2599, 1441, 2882, 13, 13376, 62, 8189, 6624, 44541]
+non_English: 6 whitespace words, 15 tokens
+  pieces: 'Bon' | 'j' | 'our' | ',' | '\u0120le' | '\u0120p' | 'ai' | 'ement' | '\u0120ne' | '\u0120f' | 'on' | 'ction' | 'ne' | '\u0120pas' | '.'
+  ids: [20682, 73, 454, 11, 443, 279, 1872, 972, 497, 277, 261, 596, 710, 38836, 13]
+long_number: 3 whitespace words, 12 tokens
+  pieces: 'T' | 'icket' | '\u0120123' | '45' | '67' | '89' | '01' | '23' | '45' | '678' | '90' | '\u0120failed'
+  ids: [51, 9715, 17031, 2231, 3134, 4531, 486, 1954, 2231, 30924, 3829, 4054]
+leading-space comparison 'down': 1 tokens; pieces: 'down'; ids: [2902]
+leading-space comparison ' down': 1 tokens; pieces: '\u0120down'; ids: [866]
+vocabulary size: 50257
+special token example: the tokenizer configuration defines an end-of-text token; ordinary text here does not insert it automatically.

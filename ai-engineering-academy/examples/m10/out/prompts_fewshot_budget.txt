@@ -1,0 +1,41 @@
+The same text, counted two ways (the stand-in's crude counter vs the real GPT-2 tokenizer):
+text                                                       crude  gpt2
+system prompt                                                 17    19
+example 1 block                                               14    18
+example 2 block                                               13    18
+example 3 block                                               15    21
+example 4 block                                               12    17
+user message                                                   9     9
+
+One example block, as GPT-2 really splits it (U+0120, a leading space, printed as '#'):
+  tokens: ['T', 'icket', ':', '#the', '#whole', '#site', '#is', '#down', ',', '#customers', '#cannot', '#pay', '<nl>', 'T', 'riage', ':']
+  ids:    [51, 9715, 25, 262, 2187, 2524, 318, 866, 11, 4297, 2314, 1414, 198, 51, 4087, 25]  (18 tokens for 69 characters)
+
+Budget 120 tokens, counted with the crude counter:
+  examples that fit: 6 of 6   tokens used: 98
+
+Budget 120 tokens, counted with the GPT-2 tokenizer:
+  examples that fit: 4 of 6   tokens used: 94
+
+The assembled prompt (GPT-2 counting):
+You triage support tickets for a software company. Reply urgent or not-urgent only.
+
+Ticket: the whole site is down, customers cannot pay
+Triage: urgent
+
+Ticket: how do I reset my password
+Triage: not-urgent
+
+Ticket: our checkout page is borked and sales are losing orders
+Triage: urgent
+
+Ticket: question about the invoice format
+Triage: not-urgent
+
+Ticket: status page shows errors and nobody can log in
+
+Pieces counted one by one (GPT-2): head 20 + examples 18 + 18 + 21 + 17 = 74 + final line 12 = 106
+Whole string counted at once (GPT-2): 111  -> counting pieces and counting the whole differ by 5
+
+Whole prompt tokens, GPT-2: 111 (budget 120); crude counter says 82 - the two counters disagree, and a provider bills by its own.
+A real provider's count comes from ITS tokenizer and differs from both of these.

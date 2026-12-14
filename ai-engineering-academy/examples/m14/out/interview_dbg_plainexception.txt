@@ -1,0 +1,5 @@
+plain ValueError : isError=True text='Error executing tool lookup_ticket'
+as ToolError     : isError=True text="Error executing tool lookup_ticket: ticket_id must look like T-00001, got 'nope'"
+
+[stderr]
+Tool 'lookup_ticket' failed: "Error executing tool lookup_ticket: ticket_id must look like T-00001, got 'nope'"

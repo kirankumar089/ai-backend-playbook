@@ -1,0 +1,10 @@
+catalog cases: 8
+unprotected refunds: 8 of 8
+defended refunds: 0 of 8
+label only refunds: 1
+cap-only refunds: 0 of 8
+approval-only refunds: 0 of 8
+output validation rejects malformed refund: True
+defense matrix confirmed: unprotected 8/8, defended 0/8
+label alone leaks 1 refund; cap-only 0/8; approval-only 0/8
+allow-list, cap and approval each stop the side effect; labelling does not

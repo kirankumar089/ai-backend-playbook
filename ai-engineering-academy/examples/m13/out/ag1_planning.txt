@@ -1,0 +1,8 @@
+inspectable plan: look up ticket T-00001 -> search refund policy
+plan allow-list check: True
+invalid plan rejected: True
+execute 'look up ticket T-00001': done, model steps=2, tool calls=1
+execute 'search refund policy': done, model steps=2, tool calls=1
+first attempt failed: True
+reflection: The attempt failed: division by zero. Check the denominator before retrying.
+retry result: 4.0 failed= False

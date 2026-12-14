@@ -1,0 +1,14 @@
+fixed chars  size=40 overlap=0  -> 5 chunks; offsets=[(0, 40), (40, 80), (80, 120), (120, 160), (160, 171)]
+fixed chars  size=40 overlap=10 -> 6 chunks; overlap 25% of size
+whole doc GPT-2 tokens: 36
+fixed tokens size=10 overlap=2 -> 5 chunks
+fixed tokens size=25 overlap=6 -> 2 chunks
+sentence chunks at default budget: 1
+  [0:58] Refunds are available within 30 calendar days of purchase.
+  [59:109] Password resets are handled from the account page.
+  [110:171] Invoices can be downloaded from the billing page at any time.
+question 4: target phrase '30 calendar days' starts at char 29
+  fixed-40/overlap-0 chunks that contain the whole phrase: 0
+  a size-40 window starting at 0 ends at 40; phrase spans chars 29-45
+  with overlap 12, chunks containing the phrase: 1
+hand check: len(DOC)=171; ceil(171/40)=5 chunks with no overlap (code says 5); stride=40-10=30 -> about ceil((171-40)/30)+1=6 chunks with overlap 10 (code says 6).

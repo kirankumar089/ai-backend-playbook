@@ -1,0 +1,25 @@
+the setup: predictions shape (4,), targets read from a file as shape (4, 1)
+the broken line:   mse = ((preds - targets) ** 2).mean()
+    preds - targets has shape (4, 4)   <- (4, 4), not (4,): every
+    prediction was compared with EVERY target, and the mean of 16 mostly-zero
+    squares diluted the 4 real errors
+    broken mse: 3.125
+
+the diagnosis: predict the shape BEFORE the values - right-align (4,) and
+(4, 1): 4 meets 1 -> stretch, 1 meets 4 -> stretch: (4, 4). The (n,) vector
+and the (n, 1) column are 'the same data' to you and DIFFERENT shapes to NumPy.
+
+the fix: put both sides in the same shape before subtracting (ravel the column):
+    targets.ravel() has shape (4,); mse: 1.125
+
+the loud version (the same habit, catching it earlier):
+a (5, 3) feature matrix plus a (5,) per-row scale:
+    the broken line: _ = features + scale
+    ValueError: operands could not be broadcast together with shapes (5,3) (5,) 
+    -> NumPy right-aligns (5,) against (5, 3): 5 meets 3 -> no rule matches,
+       ValueError. Read the two shapes in the message back-to-front and ask
+       'which side did I mean to be the 5?' (here: scale.reshape(5, 1)).
+
+prevention: after every reshape or file read, print .shape once. Shapes are
+part of the arithmetic: a silent (n, n) is worse than a loud ValueError, which
+is why np.broadcast_shapes exists (it asks the shape question without the math).

@@ -1,0 +1,8 @@
+system                                                  parameters     fp16 memory   how the count arises
+hand-written rule (AI, not machine learning)                     5        10 bytes   a person chose these five words
+counting model from Lesson 1 (machine learning)                115       230 bytes   found by counting; one number per word plus a bias
+small neural network (deep learning)                         1,857     3,714 bytes   114 inputs -> 16 hidden units -> 1 output
+GPT-3 (deep learning, large language model)            175 billion          350 GB   stated in the GPT-3 paper's abstract
+
+GPT-3 has about 1.5 billion times as many parameters as our counting model.
+Check the small network by hand: 114*16 + 16 (hidden layer) + 16*1 + 1 (output layer) = 1857

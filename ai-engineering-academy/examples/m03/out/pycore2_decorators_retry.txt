@@ -1,0 +1,36 @@
+demo 0: the timing decorator
+    [timed] count_words took 0.000005 s
+    result: {'after': 1, 'again': 1, 'broken': 1, 'login': 1, 'password': 2, 'reset': 2}
+
+demo 1: a flaky call that recovers (fake clock, seeded jitter)
+    attempt 1 failed: simulated outage on call 1 -> sleep 0.065 s (limit 0.20)
+    attempt 2 failed: simulated outage on call 2 -> sleep 0.060 s (limit 0.40)
+    attempt 3 failed: simulated outage on call 3 -> sleep 0.521 s (limit 0.80)
+    result: {'ticket_id': 'T-00042', 'priority': 'high'}
+    calls made: 4
+    sleeps recorded: [0.065, 0.06, 0.521]
+    fake total wait: 0.646 s
+    worst case without jitter: 0.20 + 0.40 + 0.80 = 1.40 s
+
+demo 2: a call that never recovers -> the last exception is chained
+    attempt 1 failed: simulated outage -> sleep 0.065 s (limit 0.20)
+    attempt 2 failed: simulated outage -> sleep 0.060 s (limit 0.40)
+    caught: gave up after 3 attempts
+    direct cause: FlakyServiceError: simulated outage
+    sleeps recorded: [0.065, 0.06]
+
+demo 3: functools.lru_cache, seen through its counters
+    words:  ['login', 'LOGIN', 'outage', 'login', 'billing', 'outage', 'login', 'spam']
+    scores: [11.4, 11.4, 11.5, 11.4, 9.29, 11.5, 11.4, 12.25]
+    cache_info: hits=3 misses=5 maxsize=128 currsize=5
+    check: 8 calls, 5 distinct argument strings -> misses=5, hits=3
+    'LOGIN' and 'login' are DIFFERENT cache keys: lru_cache keys on the
+    argument as passed, not on what the function does with it (5 stored, not 4).
+    after one more exact repeat of 'login': hits=4 misses=5
+    a list argument cannot be a cache key: TypeError
+
+demo 4: what functools.wraps protects
+    without @wraps: __name__='wrapper', __doc__=None
+    with    @wraps: __name__='b', __doc__='original docstring B'
+    the name is what tracebacks, loggers and help() print - without @wraps
+    every decorated function reports itself as 'wrapper'.

@@ -1,0 +1,29 @@
+1000 tickets: 800 to learn from, 200 held back for testing (56 of them urgent)
+
+Measured on the held-back test tickets:
+baseline  accuracy 72.0%   urgent caught (recall)  0.0%   flagged that were urgent (precision)  nan%   missed  56   false alarms   0
+rule      accuracy 71.5%   urgent caught (recall) 21.4%   flagged that were urgent (precision) 48.0%   missed  44   false alarms  13
+learned   accuracy 94.5%   urgent caught (recall) 80.4%   flagged that were urgent (precision) 100.0%   missed  11   false alarms   0
+
+Check 1: 114 of the 200 test tickets have exactly the same text as a training ticket.
+         Scoring only the 86 whose text the model has never seen:
+baseline  accuracy 60.5%   urgent caught (recall)  0.0%   flagged that were urgent (precision)  nan%   missed  34   false alarms   0
+rule      accuracy 61.6%   urgent caught (recall) 35.3%   flagged that were urgent (precision) 52.2%   missed  22   false alarms  11
+learned   accuracy 95.3%   urgent caught (recall) 88.2%   flagged that were urgent (precision) 100.0%   missed   4   false alarms   0
+
+Check 2: the learned model missed 11 urgent tickets. Read them:
+         labelled urgent: 'hello, thanks for the quick fix last week please advise'
+         labelled urgent: 'just curious, the report page is a little slow today on chrome'
+         labelled urgent: 'hello, how do I change the colour of my dashboard thanks'
+         labelled urgent: 'how do I reset my password since yesterday'
+         labelled urgent: 'the report page is a little slow today'
+
+The model has 114 learned numbers (one per word) plus a bias of -1.20.
+Words pushing hardest towards urgent:  after (+4.4), data (+4.4), missing (+4.4), update (+4.4), an (+4.3), and (+4.3), loads (+4.3), nothing (+4.3)
+Words pushing hardest away from urgent: time (-2.2), when (-2.2), fix (-2.1), last (-2.1), quick (-2.1), week (-2.1), about (-1.9), format (-1.9)
+
+Two tickets typed by hand:
+  'the whole site is down'
+    score +9.19 -> URGENT   (knows 5 of its 5 words; this exact text was in the training tickets: yes)
+  'our checkout page is borked, customers cannot pay'
+    score +1.26 -> URGENT   (knows 4 of its 8 words; this exact text was in the training tickets: no)

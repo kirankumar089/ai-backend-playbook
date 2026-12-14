@@ -1,0 +1,1 @@
+positional, varargs, keyword-only, kwargs: ('T-7', ('outage', 'vip'), 'high', {'retry': True})

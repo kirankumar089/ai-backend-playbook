@@ -1,0 +1,7 @@
+happy path log:
+  SUBMITTED -> WORKING (agent accepted the task and started work)
+  WORKING -> INPUT_REQUIRED (agent asks the user which plan the question is about)
+  INPUT_REQUIRED -> WORKING (user answered; work resumes)
+  WORKING -> COMPLETED (agent produced the artifact)
+terminal-state attempt: COMPLETED -> WORKING is not a legal transition (someone tries to reopen a finished task)
+skip-the-queue attempt: SUBMITTED -> COMPLETED is not a legal transition (skip the queue)

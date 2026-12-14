@@ -1,0 +1,21 @@
+mode=bad_args; status=done; steps=3
+ 1 model  step 1: lookup_ticket({"id": "T-00001"})
+ 2 tool   lookup_ticket -> ERROR 'missing required argument(s): ticket_id'
+ 3 model  step 2: lookup_ticket({"ticket_id": "T-00001"})  | says: I will look the ticket up.
+ 4 tool   lookup_ticket -> '{"plan": "pro", "priority": "high", "resolution_hours": 12.24, "status'
+ 5 model  step 3: no tool call  | says: Ticket T-00001 is closed (priority high).
+ 6 final  'Ticket T-00001 is closed (priority high).'
+mode=unknown_tool; status=done; steps=3
+ 1 model  step 1: fetch_ticket({"ticket_id": "T-00001"})
+ 2 tool   fetch_ticket -> ERROR "unknown tool 'fetch_ticket'; available: calculator, draft_reply, issue"
+ 3 model  step 2: lookup_ticket({"ticket_id": "T-00001"})  | says: I will look the ticket up.
+ 4 tool   lookup_ticket -> '{"plan": "pro", "priority": "high", "resolution_hours": 12.24, "status'
+ 5 model  step 3: no tool call  | says: Ticket T-00001 is closed (priority high).
+ 6 final  'Ticket T-00001 is closed (priority high).'
+schema error: missing required argument(s): ticket_id
+side effects: lookup_ticket=read, search_kb=read, read_doc=read, calculator=read, draft_reply=write, issue_refund=dangerous
+retry: {"refunded": 25, "ticket_id": "T-00001"} error= False
+retry: {"refunded": 25, "ticket_id": "T-00001"} error= False
+ledger entries after two non-idempotent attempts: 2
+three-result text chars: 395
+dangerous action after approval denied: done ledger entries: 0

@@ -1,0 +1,38 @@
+A. one thread, two coroutines, explicit hand-backs
+   asyncio.sleep(0) = 'nothing to wait for, just take someone else'
+    worker-1 step 1
+    worker-2 step 1
+    worker-1 step 2
+    worker-2 step 2
+    worker-1 step 3
+    worker-2 step 3
+   -> the two workers alternate: the loop runs whoever is ready.
+   -> no parallelism: nothing happened at the same instant.
+
+B. four waits of 0.25 s each, gathered (the measured bug)
+   time.sleep x4                 1.02 s   (serialized: the loop never ran)
+   asyncio.sleep x4              0.25 s   (overlapped: the loop switched)
+   -> a blocking call does not just wait - it STOPS EVERYTHING.
+   -> 'async' buys nothing until the blocking call is replaced or moved out.
+
+C. gather: completion order vs result order
+   finished in this order:  T-102, T-103, T-101
+   gather returns this order: T-101=3ms, T-102=1ms, T-103=2ms
+   -> the awaitables run in the order given; they FINISH whenever their
+      wait ends; gather hands back a list in the ARGUMENT order.
+
+D. tasks, a timeout, and a cancellation
+   task created (it is already running; nothing awaits it yet)
+   asyncio.timeout(0.05): TimeoutError raised, the job was cancelled
+   awaiting the cancelled task: CancelledError (the job is gone)
+   task.cancel() then await: CancelledError - cancellations are
+   cooperative: the job stops at its next await point
+   asyncio.wait_for(sleep, 0.05): same TimeoutError, older spelling
+
+E. a semaphore as a concurrency limit (this is rate limiting)
+   10 jobs x 0.05 s, semaphore(3): 0.20 s, max simultaneously inside: 3
+   -> the limit is enforced by the semaphore, not by luck: no more than
+      3 jobs were 'with the resource' at any instant, and the count proves it.
+
+one thread, one loop, many waits in flight: await is the mechanism,
+and a blocking call is the one thing that breaks it.

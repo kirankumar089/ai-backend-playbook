@@ -1,0 +1,3 @@
+module top-level code ran
+module initialized
+value: 7

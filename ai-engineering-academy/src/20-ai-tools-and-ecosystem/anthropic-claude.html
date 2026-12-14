@@ -1,0 +1,147 @@
+<lede>Anthropic is the company behind Claude, and the Claude API is the same Messages endpoint that powers the chat product and Claude Code. This lesson maps what the official documentation actually names - models, Messages API, tool use, structured outputs - onto the provider-API ideas you already built by hand.</lede>
+<objectives><li>State what the Claude Platform offers, quoting the documentation you can re-read yourself</li><li>Describe the Messages API request/response shape and the tool-use round trip</li><li>Explain client tools versus server tools, and where Managed Agents fits</li><li>Cost a small workload by hand with clearly invented numbers</li></objectives>
+<prereq><a href="lesson:m10/provider-apis">Provider APIs</a>, <a href="lesson:m10/function-tool-calling">Function tool calling</a>, <a href="lesson:m13/agent-loop">The agent loop</a>.</prereq>
+
+<step id="what" title="What Anthropic and Claude are, per the documentation">
+Anthropic is the AI company that develops Claude, and the Claude Platform is its developer surface. The documentation home page, read 13 December 2026, says the platform "gives you programmatic access to the same Claude models used in claude.ai and Claude Code" - one sentence worth memorising, because it explains a design decision you met in <a href="lesson:m10/provider-apis">Provider APIs</a>: the API is not a special developer-only model, it is the product model behind a programmatic door. The models overview page, read the same day, describes Claude as "a family of state-of-the-art large language models developed by Anthropic" and lists a current lineup of four model lines: Claude Fable ("for demanding reasoning and long-horizon agentic work"), Claude Opus ("for long-running agentic coding and knowledge work"), Claude Sonnet ("the best combination of speed and intelligence") and Claude Haiku ("for high-volume, latency-sensitive tasks such as classification, extraction, and routing"). Those quoted phrases are the vendor's own words for what each line is for, and they map cleanly onto the routing tiers you built in <a href="lesson:m16/routing-cost">routing and cost</a>: a family, not one model, is the unit you route across.
+</step>
+
+<step id="why" title="Why a backend engineer cares about this platform">
+You already know the why from having built a provider client by hand: an HTTP endpoint that takes a JSON request and returns a JSON response is exactly the shape your Spring controllers produce, so "calling an LLM provider" is not a new programming paradigm, it is one more remote service. What makes the Claude Platform worth a focused read is that the same request can carry *capabilities*, not just a prompt. The features overview the home page links names custom tools, structured outputs, vision, prompt caching, streaming, an MCP connector and computer use as features of a single Messages endpoint. That is the load-bearing shift since the plain chat APIs you first met: the endpoint accepts tool definitions and returns machine-readable calls back to you, which turns one HTTP call into the seed of an agent loop (<a href="lesson:m13/agent-loop">the agent loop</a>). If you skip this and treat Claude as a "text in, text out" service, you will rebuild tool calling badly on top of string parsing - the exact antipattern <a href="lesson:m10/structured-outputs">structured outputs</a> exists to prevent.
+</step>
+
+<step id="relevance" title="Where this sits in your mental model">
+This lesson is the Anthropic column of the ecosystem map, and its job is narrow: report what the vendor's own pages say, dated today, so you can re-check them later. Every product fact below is attributed to a page read on 13 December 2026. The things you should *transfer* from earlier modules rather than re-learn here are the mechanics: tokens and context windows (<a href="lesson:m10/provider-apis">Provider APIs</a>), the tool-call loop (<a href="lesson:m10/function-tool-calling">function tool calling</a>), JSON schema validation (<a href="lesson:m10/structured-outputs">structured outputs</a>) and protocol-based tool integration (<a href="lesson:m14/why-mcp">why MCP</a>). What is new is only the naming: which endpoint, which fields, which model lines, and which building blocks (Messages API versus Managed Agents) the vendor offers. When you later read the sibling lessons - <a href="lesson:m20/google-ecosystem">Google</a>, <a href="lesson:m20/developer-tools">developer tools</a>, <a href="lesson:m20/openai-ecosystem">OpenAI</a> - hold them to the same standard: one-sentence description, named surfaces, then stop; ranking and "best" are out of scope, because products change faster than any ranking survives.
+</step>
+
+<step id="internals" title="The Messages API and the tool-use round trip">
+The documentation's "Choose how to build" table contrasts two surfaces. The Messages API is "direct access to Claude models", where "you write the tool loop" and "you manage the conversation history"; Claude Managed Agents is "a prebuilt agent harness that runs on managed infrastructure", where "Anthropic runs the tool loop and multiagent orchestration" and sessions "keep history and files for you". That is precisely the split you met in <a href="lesson:m13/frameworks-overview">frameworks overview</a>: own the loop, or rent one. A Messages API request carries `model`, `max_tokens`, `messages`, optionally `system` and `tools`; the response returns `content` as a list of typed blocks plus a `stop_reason`. The tool-use page, read 13 December 2026, defines tool use (also called function calling) as letting "Claude call functions that you define or that Anthropic provides", and splits the world in two: **client tools** "run in your application - Claude responds with `stop_reason: 'tool_use'` and one or more `tool_use` blocks. Your code runs the operation and sends back a `tool_result`"; **server tools** such as web search "run on Anthropic's infrastructure: you see the results directly without handling execution". A `PreToolUse`-style gate is your job, not the API's: the page notes that with the default `tool_choice` of `auto`, Claude decides per turn whether a tool fits, steerable from the system prompt, and that `strict: true` on a tool definition makes arguments validate against your schema exactly - the same contract as <a href="lesson:m10/structured-outputs">structured outputs</a>.
+<diagram title="The Messages API tool round trip" caption="The loop you built by hand in m13 is the same loop the docs describe: request, tool_use, execution, tool_result, final answer.">
+flowchart TD
+    A["Your service: request with tools"] --> B["Claude Messages API"]
+    B -->|"stop reason tool_use: a tool_use block"| C["Your code runs the function"]
+    C -->|"tool_result block sent back"| B
+    B -->|"stop reason end_turn: final text"| D["Your service returns the answer"]
+</diagram>
+</step>
+
+<step id="lifecycle" title="Lifecycle of an integration, and of the models themselves">
+A Claude integration has a boring, healthy lifecycle the documentation walks in order: quickstart (first API call), authentication, Messages API guide, model choice, features. Two lifecycle facts deserve your attention because they are vendor commitments, not vibes. First, model IDs are pinned snapshots: the models overview page states "every Claude model ID is a pinned snapshot, including the dateless IDs used from the 4.6 generation on" - so `claude-opus-5-5` in your code is a fixed artifact, not a moving pointer. Second, models retire: the same page publishes a retirement commitment per line ("not sooner than" a named date, read 13 December 2026 - dates change, re-read the page), and older entries such as Claude Opus 4 are marked retired except on some partner clouds. The practical consequence is the migration habit from <a href="lesson:m05/evaluation-metrics">evaluation metrics</a>: pin an ID, and when you move to a newer model, re-run your evals rather than trusting that "the same family" behaves identically. The page also names where else Claude runs - Amazon Bedrock, Claude Platform on AWS, Claude Models on Google Cloud, Microsoft Foundry - with the pitch "keep the account and billing you already have".
+<diagram title="Integration lifecycle, as the docs walk it" caption="Read the stages in order: each one answers a question the next one assumes settled.">
+flowchart TD
+    A["Quickstart: first API call"] --> B["Authentication: key or federated identity"]
+    B --> C["Messages API: request and response model"]
+    C --> D["Model choice: pin an ID"]
+    D --> E["Features: tools, caching, structured outputs"]
+    E -->|"when a model retires"| F["Migration: re-run evals, new pinned ID"]
+    F --> D
+</diagram>
+</step>
+
+<step id="visual" title="The platform at a glance">
+The diagram below is the whole platform on one page, as the documentation organises it: two build surfaces over one model family, with features layered on a single endpoint. Nothing here was run or installed; it is a picture of what the vendor's pages name.
+<diagram title="Claude Platform surfaces and features" caption="One model family, two ways to build: you own the loop with the Messages API, or Anthropic runs the loop with Managed Agents.">
+flowchart TD
+    M["Claude model family: Fable, Opus, Sonnet, Haiku"] --> P["Messages API: you write the tool loop"]
+    M --> G["Managed Agents: Anthropic runs the loop"]
+    P --> F["Features: tools, structured outputs, caching, vision"]
+    G --> F
+    F --> C["Your application"]
+</diagram>
+Read the diagram top-down as an architecture decision, not a feature list: first the model family (the thing you route across), then the build-surface fork (own the loop or rent it), then the features that sit on the endpoint in both cases, and finally your application that consumes all of it. The reason to memorise the picture rather than the feature names is that features churn release by release while the fork - Messages API versus Managed Agents - is the decision that shapes your code. When you sketch this for a colleague, draw the same two boxes in the middle; the rest can be looked up on the day.
+<callout type="tip" title="Products change quickly">Everything in this lesson was read from Anthropic's own documentation on 13 December 2026. Model names, prices and features change - check the vendor's page before relying on any of it.</callout>
+</step>
+
+<step id="analogy" title="A Spring analogy that actually holds">
+If you are coming from Java and Spring, two analogies are exact and one is not. Exact: the Messages API is a controller endpoint with a typed request body - `model`, `max_tokens`, `messages` are the `@RequestBody`, `content` blocks and `stop_reason` are the response DTO, and `stop_reason` is the status field your switch statement reads, exactly like an enum return code. Also exact: client tool use is a callback pattern - you hand the service a description of what you can do, it responds with "call this, here are the arguments", and you must POST the result back to continue; dropping the second half of the round trip leaves the conversation in a stuck state, the same way forgetting to reply to a `@Async` callback loses the work. Not exact, and worth saying plainly: prompt caching is *not* a Hibernate second-level cache. It is a prefix match over the byte-identical start of your request - change one token near the top and everything after re-bills - which is the invalidation-hierarchy discipline you met in <a href="lesson:m16/caching-rate-limits">caching and rate limits</a>, applied to the request body itself rather than to your service's responses.
+</step>
+
+<step id="numeric" title="Cost a small workload by hand (invented numbers)">
+The models overview page, read 13 December 2026, lists per-million-token input and output prices for each line and says batch requests are discounted and cache reads cost a fraction of base input price; it also says prices change. So the arithmetic below uses **invented** rates, clearly labelled, to rehearse the method - never a real vendor price. Scenario: your support queue wants a classifier that labels each inbound ticket. Invented assumptions: 40,000 tickets per month; each request carries a 700-token system prompt and ticket text of 200 tokens, so 900 input tokens per call; each response is 30 tokens; invented price of $2 per million input tokens and $10 per million output tokens.
+Input tokens per month: 40,000 calls x 900 tokens = 36,000,000 tokens = 36 million. Cost at invented $2 per million: 36 x $2 = **$72**.
+Output tokens per month: 40,000 x 30 = 1,200,000 = 1.2 million. Cost at invented $10 per million: 1.2 x $10 = **$12**.
+Total: $72 + $12 = **$84 per month at invented prices**. Notice what dominates: input, by 6 to 1. The lesson that transfers is the one from <a href="lesson:m16/routing-cost">routing and cost</a> - before optimising the model, shrink and cache the *input*, and recompute this table with the real, current prices from the vendor's pricing page when you actually build it.
+</step>
+
+<step id="python" title="Read the real code (nothing run here)">
+Nothing in this phase was run, installed or called; the snippets below appear on pages fetched today and are shown only so you can recognise the shapes when you open the docs yourself. The documentation home page (read 13 December 2026) shows a first call in Python:
+<codeblock lang="python" level="learning" title="Not run here: quickstart from the Claude documentation home page, read 13 December 2026">
+import anthropic
+
+client = anthropic.Anthropic()
+message = client.messages.create(
+    model="claude-opus-5-5",
+    max_tokens=1024,
+    messages=[{"role": "user", "content": "Hello, Claude"}],
+)
+print(message.content)
+</codeblock>
+The tool-use page shows the client-tool round trip; condensed to its skeleton (full example on that page, read 13 December 2026):
+<codeblock lang="python" level="learning" title="Not run here: tool-use skeleton condensed from the tool-use overview page, read 13 December 2026">
+tools = [{
+    "name": "get_weather",
+    "description": "Get the current weather for a given location.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"location": {"type": "string"}},
+        "required": ["location"],
+    },
+}]
+response = client.messages.create(
+    model="claude-opus-5-5",
+    max_tokens=1024,
+    tools=tools,
+    messages=messages,
+)
+tool_use = next(b for b in response.content if b.type == "tool_use")
+messages += [
+    {"role": "assistant", "content": response.content},
+    {"role": "user", "content": [
+        {"type": "tool_result",
+         "tool_use_id": tool_use.id,
+         "content": weather_result}]},
+]
+</codeblock>
+Notice what the second snippet does not contain: there is no loop here, just one call, one extraction of the `tool_use` block, and the messages list growing by two entries - the loop that repeats those lines is yours to write, exactly as you did it by hand in m10. If you want the full source with all comments, read the tool-use overview page in the order: the server-tool example first (one call, no loop), then the client-tool example (the loop), then the "When Claude uses tools" section (the steering boundary).
+</step>
+
+<step id="realworld" title="What the documentation suggests people build">
+The home page's own starter prompts, read 13 December 2026, are a fair picture of what the platform is being used for in practice: an agent that "triages our support queue nightly", a "support chatbot over our help-center docs", a service that "turns uploaded invoices into structured JSON", and a tool that "generates on-brand email copy from briefs". Notice that three of the four are backend services, not chat windows - and that you have already built the shape of every one of them by hand in this course: the nightly triage is a scheduled agent loop (<a href="lesson:m13/agent-loop">agent loop</a>), the chatbot over docs is RAG (<a href="lesson:m11/rag-architecture">RAG</a>), the invoice service is extraction with schema validation (<a href="lesson:m10/structured-outputs">structured outputs</a>), and the copy generator is a plain one-shot generation route behind a FastAPI endpoint (<a href="lesson:m16/fastapi-llm">FastAPI and LLMs</a>). The platform did not invent those architectures; it productises the calls they need.
+</step>
+
+<step id="enterprise" title="Enterprise concerns the pages name">
+For team use the documentation names four deployment routes - "Amazon Bedrock: operated by AWS, inside the AWS security boundary", "Claude Platform on AWS: operated by Anthropic and billed through AWS Marketplace", "Claude Models on Google Cloud", and "Microsoft Foundry: Azure-native endpoints" - which is the vendor acknowledging the procurement pattern you know from enterprise work: many shops can only consume AI through the cloud contract they already have. Authentication has a matching story: the get-started section on the home page distinguishes signing in with the CLI on your own machine, Workload Identity Federation "in CI or on a server with an identity provider", and a Developer API key where neither works. Treat these as the same decision tree as any other third-party credential (<a href="lesson:m16/auth-multitenancy">auth and multi-tenancy</a>): a long-lived key in source control is the failure mode, federated identity is the fix, and which one you can use depends on where the code runs. The pages also list admin features (workspace and spend controls, compliance APIs) that matter only once an organisation, not an individual, pays the bill.
+</step>
+
+<step id="mistakes" title="Mistakes to avoid, from the pages' own warnings">
+Four mistakes the documentation itself warns about, each of which you have hit in a cheaper form already. First, ignoring `stop_reason`: the response tells you whether the turn ended, hit a cap, or stopped for a tool call; code that reads `content[0].text` unconditionally breaks the day a tool call comes back first - the tool-use page's own example searches for the `tool_use` block rather than assuming position. Second, trusting an old thinking configuration: the models overview page says the manual `budget_tokens` mode "is deprecated on Claude Opus 4.6 and Claude Sonnet 4.6 and not accepted on later models" - carried-forward config from an old tutorial fails loudly. Third, cache-hostile request construction: prompt caching is a prefix match, so a timestamp in the system prompt quietly re-bills the whole conversation; this is the invalidator checklist from <a href="lesson:m16/caching-rate-limits">caching</a> applied to request bodies. Fourth, treating tool descriptions as comments: the tool-use page says Claude decides "based on the user's request and the tool's description", and that missing required parameters may cause the model to *infer* values - so a vague description is not cosmetic, it changes runtime behaviour, exactly as it did in <a href="lesson:m10/function-tool-calling">function tool calling</a>.
+</step>
+
+<step id="proscons" title="What you gain and what you give up">
+Stated as method, not endorsement, because this course ranks nothing. What the Messages API gives you: a small, documented request shape across four model lines with one SDK family; tool calling, structured outputs, caching and streaming as first-class fields rather than add-ons; and published lifecycle commitments (pinned snapshots, retirement dates) that make dependency planning possible. What you accept: a provider-coupled data path - your prompts traverse Anthropic-operated or partner-operated infrastructure, which for sensitive data is a procurement question before it is a technical one; a fast-moving surface, where a tutorial's parameter names can be rejected a year later (the deprecation note above); and, if you choose Managed Agents instead of the Messages API, less visibility into the loop you are paying for - the trade you already weighed in <a href="lesson:m13/frameworks-overview">frameworks overview</a>. None of these are verdicts; they are the checklist items to re-run against the current vendor pages when the decision is real.
+</step>
+
+<step id="alternatives" title="Alternatives within and around the platform">
+Within the platform, the docs give you a genuine fork: Messages API ("you write the tool loop") versus Managed Agents ("Anthropic runs the tool loop and multiagent orchestration"). Choose the first when your loop is the product - you need custom approval gates, observability and the injection defenses of <a href="lesson:m13/agent-security">agent security</a>; choose the second when the job is self-contained and long-running and you would rather not own a sandbox. Around the platform, the same job can be done with other providers' APIs (<a href="lesson:m20/openai-ecosystem">OpenAI</a>, <a href="lesson:m20/google-ecosystem">Google</a>), through a gateway that fronts several of them (<a href="lesson:m10/serving-litellm-vllm">LiteLLM</a>), or against open weights served locally (<a href="lesson:m10/hugging-face-ollama">Hugging Face and Ollama</a>) when the data cannot leave the machine. The decision criteria - data sensitivity, offline need, cost model, lock-in - are the ones the <a href="lesson:m20/comparisons">comparisons</a> lesson works through; this lesson only supplies the Anthropic facts.
+</step>
+
+<step id="interview" title="Interview questions on this material">
+Interviewers who ask about "the Claude API" are usually probing whether you know it is an ordinary HTTP service with agentic fields, not a mystery box.
+<qa level="fundamental" q="In one sentence, what does the Claude Platform give you, and what is the main alternative surface it offers?">Programmatic access to the same Claude models used in claude.ai and Claude Code (the vendor's own words, read 13 December 2026), either through the Messages API where you write the tool loop, or through Managed Agents where Anthropic runs the loop, tools and sandbox.</qa>
+<qa level="fundamental" q="What does a Messages API response's `stop_reason` tell you, and why must code read it?">It says how the turn ended - e.g. a normal stop, a length cap, or a tool call (`tool_use`). Code that does not branch on it will try to read text that is not there when the model's response is a tool call instead.</qa>
+<qa level="intermediate" q="Explain client tools versus server tools in the Claude API.">Client tools (your functions, with your `input_schema`) run in your application: the response carries `tool_use` blocks, you execute them, and you send `tool_result` blocks back. Server tools (the docs name web search and code execution) run on Anthropic's infrastructure and their results arrive in the same response without you writing execution code.</qa>
+<qa level="intermediate" q="Why is prompt caching described as a prefix match, and what breaks it?">The cache matches the byte-identical start of the request; any change early in the render order (tools, then system, then messages) invalidates everything after it. A timestamp or request ID in the system prompt silently re-bills the whole prefix.</qa>
+<qa level="advanced" q="You are charged with migrating a service from an older Claude model to a current one. What do you re-check before shipping?">That the pinned model ID in code is replaced with the new ID; that removed parameters (e.g. the deprecated manual thinking-budget configuration) are gone from the request; that the eval suite from m05/m18 is re-run on the new model rather than assumed; and that the vendor's current pricing and retirement pages are re-read, because both change.</qa>
+<qa level="advanced" q="When would you route Claude traffic through a partner cloud (Bedrock, Google Cloud, Foundry) rather than the first-party API?">When procurement, security boundary or billing dictates it - the docs pitch these routes as "keep the account and billing you already have". You accept that partner-operated platforms set their own lifecycle dates and may lag first-party features, so the trade is contract fit versus surface freshness.</qa>
+</step>
+
+<step id="exercise" title="Paper exercise: cost and design a ticket classifier">
+On paper, no tools. You are designing the nightly ticket triage the home page mentions. Requirements: 25,000 tickets per month; each request = 500-token system prompt + 300-token ticket = 800 input tokens; each response is a 40-token JSON label. Invented prices (never real): $3 per million input tokens, $12 per million output tokens; prompt caching makes 90% of input billable at one-tenth of the input rate. Tasks: (1) monthly input and output cost without caching; (2) the same with caching, assuming the 500-token system prompt is the cached prefix; (3) one sentence on which number you would attack first.
+Worked answer: (1) input = 25,000 x 800 = 20,000,000 tokens = 20M; 20 x $3 = $60. Output = 25,000 x 40 = 1,000,000 = 1M; 1 x $12 = $12. Total $72. (2) The cached prefix is 500 of 800 input tokens: cached tokens = 25,000 x 500 = 12.5M, at $3 x 0.1 = $0.30 per million = 12.5 x $0.30 = $3.75. Uncached input = 25,000 x 300 = 7.5M at $3 = $22.50. Output stays $12. Total = $3.75 + $22.50 + $12 = $38.25. (3) Input dominates in both cases, so the first lever is input hygiene - shrink the system prompt and keep the prefix stable so the cache actually hits - exactly the free-wins-first order from <a href="lesson:m13/reliability-cost">reliability and cost</a>. Re-run with real current prices from the vendor's pricing page before believing any of it.
+</step>
+
+<step id="senior" title="The senior view: treat the platform as a dependency, not a religion">
+A senior engineer reads a model provider's documentation the way they read a database vendor's: as a dependency with a lifecycle, a security posture and an exit cost. Three habits follow. First, isolate the vendor behind an interface you own - the adapter pattern you used in <a href="lesson:m10/provider-apis">Provider APIs</a> - so that model-line changes, price changes and deprecations are a one-file diff, not a codebase-wide search. Second, encode the vendor's published facts (pinned IDs, retirement dates, per-feature availability) as configuration with a re-read date, not as tribal knowledge; this lesson itself is dated 13 December 2026 and should be treated the same way. Third, keep the evaluation harness from <a href="lesson:m18/eval-tooling">evaluation tooling</a> provider-agnostic, because the only durable defence against a fast-moving vendor surface is the ability to measure whether a switch changes quality before customers notice. That is the real content of this lesson: not "Claude is good", but "here is how to read any vendor's AI platform so that your architecture survives its next release".
+</step>
+
+<meridian title="Where this meets Meridian">For Meridian's support pipeline, this page tells you what you would do next (not now): pick the Message API rather than Managed Agents for the nightly triage, because your loop already exists and you want the approval gates from agent security; define one classifier tool with `strict: true`; pin a model ID; and re-run the m18 eval set on it before anything reaches production. No code for this - the exercise above is the deliverable.</meridian>

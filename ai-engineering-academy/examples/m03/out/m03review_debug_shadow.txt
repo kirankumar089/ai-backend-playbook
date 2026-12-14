@@ -1,0 +1,29 @@
+the symptom: 0.2.0 is installed, the bug report says it is still broken
+
+A. flat layout - run the import from the project root:
+   cwd = project root, installed 0.2.0 also importable
+       meridian_core 0.1.0 -> local source-tree copy, FLAT layout (stale: bug 12 still here)
+       <- sys.path[0] is the script's folder and it is searched FIRST:
+          the local stale 0.1.0 shadowed the installed 0.2.0. No error,
+          no warning - just the wrong copy answering.
+
+B. the same import from an unrelated folder:
+   cwd = unrelated folder, installed 0.2.0 importable
+       meridian_core 0.2.0 -> installed-copy, as pip puts in site-packages (bug 12 fixed)
+       <- from anywhere else the import is honest: 0.2.0 answers.
+          One project, two behaviours - the flat layout did it.
+
+the diagnosis: check WHICH copy answered before doubting the fix:
+   python -c "import meridian_core, inspect; print(inspect.getfile(meridian_core))"
+   if the printed path is your project folder, you are running the
+   source tree, not the installed package.
+
+the fix: a src layout - the package sits under src/, which is NOT on the
+path by accident, so only one copy can ever answer:
+   cwd = project root, PYTHONPATH=src (or a real pip install)
+       meridian_core 0.2.0 -> source-dir copy, SRC layout (one copy, imported explicitly)
+
+prevention: use a src layout in every project (pyproject.toml with the
+package under src/), install it with pip install -e ., and never name a
+module after a stdlib module (a stray json.py next to your script wins
+against the standard library for the same reason).

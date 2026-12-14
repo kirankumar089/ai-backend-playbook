@@ -1,0 +1,26 @@
+the number 0.1 in each format (sign | exponent | mantissa):
+  fp32  0 01111011 10011001100110011001101   stored value 0.10000000149011612    error 1.49e-09
+  fp16  0 01011 1001100110                   stored value 0.0999755859375        error 2.44e-05
+  bf16  0 01111011 1001101                   stored value 0.10009765625          error 9.77e-05
+
+range and precision:
+        bits            largest finite      gap just above 1.0
+  fp32    32               3.40282e+38               1.192e-07
+  fp16    16                     65504               0.0009766
+  bf16    16               3.38953e+38                0.007812
+
+70000 is a perfectly ordinary number, but:
+  fp16 -> OverflowError: float too large to pack with e format
+  bf16 -> 70144.0   (in range, but only about 3 significant digits survive)
+  fp32 -> 70000.0
+
+adding 1 to a number, then storing it (the gap between neighbouring values grows with the number):
+  100 + 1 ->  fp32 101   fp16 101   bf16 101
+  1000 + 1 ->  fp32 1001   fp16 1001   bf16 1000
+  2048 + 1 ->  fp32 2049   fp16 2048   bf16 2048
+
+int8 and a first taste of quantisation: 5 weights squeezed into one byte each
+  scale = largest |w| / 127 = 0.01654
+  stored int8 values: [50, -85, 3, 127, -20]
+  recovered:          [0.827, -1.406, 0.05, 2.1, -0.331]
+  worst error:        0.0068

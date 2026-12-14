@@ -1,0 +1,1 @@
+verified claims scope alice to acme as viewer

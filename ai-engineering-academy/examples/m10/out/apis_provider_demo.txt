@@ -1,0 +1,16 @@
+anthropic plain: This ticket looks urgent.
+anthropic usage fields: input_tokens,output_tokens
+anthropic stream: This ticket looks urgent.
+openai plain: This ticket looks urgent.
+openai usage fields: completion_tokens,prompt_tokens,total_tokens
+openai stream: This ticket looks urgent.
+redacted wire: {"body_keys": ["max_tokens", "messages", "model", "system"], "headers": {"anthropic-version": "2026-10-21", "authorization": "<redacted>", "content-type": "application/json"}, "path": "/v1/messages"}
+redacted wire: {"body_keys": ["messages", "model"], "headers": {"authorization": "<redacted>", "content-type": "application/json"}, "path": "/v1/chat/completions"}
+tenant token units: 40 of 100
+canonical cache hit after key reordering: True
+canonical cache miss after prompt change: True
+key scan: 2 Python files checked; findings: 0 synthetic canary detected: True
+Anthropic injected 429 then retry: end_turn local attempts: 3
+OpenAI injected 500 then retry: local attempts: 2
+OpenAI slow local response: APITimeoutError; first attempt timed out: True
+OpenAI oversized prompt: BadRequestError status: 400 code: context_length_exceeded

@@ -1,0 +1,377 @@
+<lede>Module 9 gave you the model: a machine that predicts the next token. This lesson is about everything around it. An LLM application is mostly ordinary backend code, and the interesting engineering is the boundary between your deterministic code and that statistical component: what you send across it (one prompt string), what comes back (free text), and what you must build to make free text safe to act on. By the end you will have run one classification task three ways, through the real client library against an offline stand-in server, and you will know exactly which of the three numbers you measured and which you did not.</lede>
+
+<objectives>
+<li>Explain the difference between predictive and generative AI, and what changes for the engineer when the output is free text</li>
+<li>Name the parts of an LLM application (input assembly, the model call, output handling) and say which are ordinary code and which are not</li>
+<li>Read a real Messages-API request and response: system, messages, max_tokens, content blocks, stop_reason, usage</li>
+<li>Count the tokens of a prompt by hand with the stand-in's counter, and say why a real provider's count differs</li>
+<li>Run one task three ways (learned classifier, hand-written rule, model call) and state honestly what that comparison does and does not show</li>
+</objectives>
+
+<prereq>The three Module 9 lessons before this one: <a href="lesson:m09/language-models">the language model</a>, <a href="lesson:m09/tokenization-bpe">tokenization</a> and <a href="lesson:m09/inference-sampling">inference and sampling</a>, plus <a href="lesson:m01/what-is-ai">What is AI?</a> and <a href="lesson:m01/ai-ml-dl-landscape">the AI / ML / DL landscape</a> from Module 1. Activate the same virtual environment as Module 9 and install the phase-2 requirements into it once: <code>python -m pip install -r requirements/phase2.txt</code>. Nothing here needs an API key, a network or a GPU: every call goes to a local stand-in server. Run the commands from the <code>examples/m10</code> folder (<code>python</code> inside the venv; <code>py</code> outside it on Windows).</prereq>
+
+<step id="what" title="A model that writes, and the application wrapped around it">
+<p>You met the distinction in <a href="lesson:m01/ai-ml-dl-landscape">Module 1</a>: <strong>predictive</strong> AI maps an input to a value from a set you chose in advance (spam or not spam, urgent or not urgent, a price), and <strong>generative</strong> AI produces new content of the same kind as its input (text from text, an image from a prompt). Module 9 showed you the mechanism behind the text kind: a language model is a next-token predictor, trained on huge amounts of text, and "generation" is repeatedly sampling the next token (<a href="lesson:m09/inference-sampling">sampling lesson</a>). We will not repeat that here. This lesson is about what the generative side changes for <em>you</em>, the engineer consuming it.</p>
+<p>One sentence of it: <strong>the output stops being a value you chose, and becomes any possible text</strong>. That single change moves most of the engineering difficulty from the model to the code around it, and it is worth walking slowly.</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Predictive: <code>classify_urgency(ticket)</code></th><th>Generative: "reply to this ticket"</th></tr></thead>
+<tbody>
+<tr><td><strong>Output space</strong></td><td>Two values you chose: urgent, not urgent.</td><td>Every possible string. Unbounded, and never exactly specified.</td></tr>
+<tr><td><strong>Can a test assert it?</strong></td><td>Yes: the output equals one of two values.</td><td>Not exactly: you can only check shape (length, format, forbidden strings) or grade it against an evaluation set.</td></tr>
+<tr><td><strong>How code acts on it</strong></td><td><code>if pred == 1: page_oncall()</code>.</td><td>First parse the text into data, then validate, then act. All three steps are yours to build.</td></tr>
+<tr><td><strong>Failure looks like</strong></td><td>A wrong label.</td><td>Fluent text that parses fine and is subtly wrong, or text that does not parse at all.</td></tr>
+<tr><td><strong>Where the bugs live</strong></td><td>Features, labels, thresholds.</td><td>The prompt, the parsing, the validation, the retry policy, the budget.</td></tr>
+</tbody></table></div>
+<p>And one definition to carry through Module 10:</p>
+<callout type="key" title="Working definition">
+<p>An <strong>LLM application</strong> is an application whose request path assembles a <strong>prompt</strong> (instructions, examples, history and data as text), sends it to a language model as an HTTP-style call, receives <strong>free text</strong> back, and turns that text into something the rest of the system can act on. The model is an off-the-shelf component. The application, and most of its code, is yours. (LLM = large language model; expand it on first use in your own docs too.)</p>
+</callout>
+<p>To a backend engineer this shape is an old friend with one new component: it is your service calling a downstream dependency over HTTP, except the dependency answers in prose. You do not unit test the dependency; you test your client code, and you validate what the dependency returns. That is the whole posture of this module.</p>
+</step>
+
+<step id="why" title="Because the work moved out of training and into the request path">
+<p>In <a href="lesson:m01/what-is-ai">Module 1</a> a machine-learning system was two programs: a training program, run rarely, and an inference program, run constantly. A large language model keeps that shape, with one enormous difference: <strong>you run neither</strong>. Somebody else did the training, at a scale you will not repeat, and serves the result. What is left for you is entirely in the second program, the request path, which is why it deserves a whole module.</p>
+<p>Look at what that inverts. The Module 1 bottleneck was labelled examples. The Module 10 bottleneck is different: you have a component that reads and writes fluent text but has no specification, and your job is to make its output <em>usable and bounded</em> anyway. Everything in this module is one of four answers to that:</p>
+<ul>
+<li><strong>Specify better inputs</strong>: prompts (<a href="lesson:m10/prompting">the next lesson</a>).</li>
+<li><strong>Better outputs to code</strong>: structured output and validation (<a href="lesson:m10/structured-outputs">the lesson after</a>).</li>
+<li><strong>More capability</strong>: tool calling, provider APIs, local models (the rest of this module's lessons).</li>
+<li><strong>Proof it works</strong>: evaluation, because none of the first three can be believed without it (Module 18).</li>
+</ul>
+<callout type="warn" title="Why "generation" tempts you differently than "prediction"">
+<p>Fluent text looks finished. A classifier's 0.9 does not tempt anyone to paste it into a customer's ticket; a well-written paragraph does, every day. The failure mode of generative AI in production is not crashes, it is confident, well-formatted output that happens to be wrong. The remedies (validation, evaluation, human checkpoints) are the rest of this lesson and the rest of this module.</p>
+</callout>
+</step>
+
+<step id="relevance" title="Mostly familiar ground, with three genuinely new problems">
+<p>Here is the honest map of what you already know versus what is new. It is a shorter list of new things than the hype suggests, and each new thing has a lesson of its own.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Part of an LLM application</th><th>Already your skill?</th><th>Where it is taught</th></tr></thead>
+<tbody>
+<tr><td>HTTP client, auth, base URLs, typed exceptions</td><td>Yes: any downstream service</td><td>This module's tool-calling and provider-API lessons</td></tr>
+<tr><td>Timeouts, retries, circuit-breaking, logging</td><td>Yes</td><td>This lesson (the shell around the call)</td></tr>
+<tr><td>Versioned artifacts, config, code review</td><td>Yes: prompts and prompt templates join this list</td><td><a href="lesson:m10/prompting">Prompting</a></td></tr>
+<tr><td>Designing prompts that work</td><td>No: specification without a spec, measured not proven</td><td><a href="lesson:m10/prompting">Prompting</a>, Module 18</td></tr>
+<tr><td>Free text &rarr; data you can act on</td><td>No: parsing, schemas, validation, retries with feedback</td><td><a href="lesson:m10/structured-outputs">Structured outputs</a></td></tr>
+<tr><td>Cost and latency shaped by tokens</td><td>Partly: like a bill per request, but priced on the <em>text length</em>, both directions</td><td>This lesson, <a href="lesson:m09/tokenization-bpe">tokenization</a></td></tr>
+</tbody></table></div>
+<p>The third new problem is the deepest one: <strong>evaluation replaces specification</strong>. With ordinary dependencies, a green integration test settles the question. With a model, a green test settles only the plumbing; whether the answers are <em>good</em> needs a measured set of examples and a baseline to beat, exactly the discipline of <a href="lesson:m01/what-is-ai">Module 1</a>, now applied to prompts and parsers. You will see that pattern in every remaining lesson: deterministic code asserts the shape, evaluation asserts the quality, and never confuse the two.</p>
+</step>
+
+<step id="internals" title="The anatomy of one model call: what is actually sent">
+<p>Every LLM provider call you will write in this module has the same three layers. Let us read them off a real request that this lesson's script sends through the <strong>real</strong> Anthropic client library, pointed at a local stand-in server (<code>examples/offline_llm/server.py</code>). The stand-in is a hand-written script, not a model; the client code, the HTTP shape and the reply parsing are the real thing, and only the intelligence behind the reply is fake.</p>
+<codeblock src="examples/m10/prompts_landscape_three_ways.py" lines="51-58" level="learning" title="The whole model call: five arguments and a reply"/>
+<p>Reading the call layer by layer:</p>
+<ol>
+<li><strong>Input assembly</strong> (your code, deterministic): the <code>system</code> prompt states role, task and output rules; the <code>messages</code> list carries the conversation as <code>{role, content}</code> pairs; <code>max_tokens</code> caps the reply length. In real applications this layer also injects retrieved documents, database rows and tool results, all as text. It is string assembly, testable like any other function.</li>
+<li><strong>The model call</strong> (the boundary): the library serialises your arguments to JSON, POSTs them, and parses the JSON reply into a typed object. Field names matter and are provider-specific: this is the Anthropic Messages shape, where the system prompt is a <em>top-level</em> field and the response carries <code>content</code> (a list of blocks), <code>stop_reason</code> and <code>usage</code>. The next lesson shows the OpenAI and Ollama shapes side by side.</li>
+<li><strong>Output handling</strong> (your code again): <code>r.content[0].text</code> is a string like any other, and what happens to it next is entirely your problem. This is where the generative difference lands, and it is the subject of <a href="lesson:m10/structured-outputs">structured outputs</a>.</li>
+</ol>
+<p>The request body and the parsed reply are in the script's output below; read both slowly now, because the rest of the module refers to them constantly. The stand-in's token counting has one quirk worth noticing: it counts the user message as <em>JSON-encoded</em> text, so the quotes around it count too. That is the stand-in's choice, stated in its docstring, not a provider behaviour.</p>
+<output id="m10/prompts_landscape_three_ways"/>
+<callout type="warn" title="What the stand-in does not show">
+<p><code>FakeServer</code> and the scripted model behind it are hand-written code in <code>examples/offline_llm/</code>. They demonstrate <strong>shapes</strong>: the real client library, the HTTP request, the typed reply, the token-count plumbing. They do <strong>not</strong> show: how a real model phrases answers (a real model's replies vary and can refuse, hedge or hallucinate); real latency or price; how a real provider counts tokens; or any real model's accuracy on any task. Every Way 3 number in this lesson is a measurement of a script, and it says so at the time. The client code is exactly what you will later run with a key; only <code>base_url</code> and the key change.</p>
+</callout>
+<codeblock lang="python" level="production" title="Not run here: the same client pointed at a real provider">
+import anthropic
+
+client = anthropic.Anthropic(api_key="sk-...")        # no base_url: the real provider
+r = client.messages.create(model="<model-id>",        # a real model id: check the provider's current page
+                           max_tokens=64,
+                           system="You triage support tickets. Reply urgent or not-urgent only.",
+                           messages=[{"role": "user", "content": ticket}])
+print(r.content[0].text)
+</codeblock>
+<p>That block is the only code in this lesson that is not executed, per this academy's rule: its shape comes from the SDK's documentation (read 13 December 2026; field names as listed on the sources page). No model id, price, latency or error text is quoted, because none was verified. When you have a key, the only differences from the code you ran are the two you can see.</p>
+</step>
+
+<step id="lifecycle" title="One request, end to end, including everything that can go wrong">
+<p>The lifecycle of a single LLM-backed request is short, but each stage has a failure mode, and the stage list is the same whether the model is a hosted API or a local process. This diagram is the map for the rest of the module; the boxed <em>retry, budget, logging</em> stages are what turn a demo into a service, and they are ordinary code.</p>
+<diagram title="The lifecycle of one LLM-backed request" caption="The request path of the triage function, with the failure handling that surrounds the model call. Note the two crossings of the dashed boundary: the assembled prompt going in, and free text coming out. Everything outside the boundary is deterministic code you can unit test; the box inside it is the only statistical component.">
+flowchart TB
+  TICK["New ticket arrives<br/>(from the support system)"] --> ASSEMBLE
+  subgraph ASSEMBLE["Input assembly: deterministic"]
+    SYS["System prompt<br/>(role, task, output rule)"] --> PROMPT
+    CTX["Data as text<br/>(ticket, history, retrieved rows)"] --> PROMPT["The prompt:<br/>a list of messages"]
+  end
+  PROMPT -->|"one JSON body"| CALL["The model call<br/>(HTTP client, timeout)"]
+  CALL -->|"free text in a typed reply"| OUT
+  subgraph OUT["Output handling: deterministic"]
+    PARSE["Parse text to data"] --> VALIDATE["Validate the data"]
+  end
+  VALIDATE -->|"valid"| ACT["Act: route, escalate, write to the queue"]
+  VALIDATE -->|"rejected"| RETRY["Bounded retry with the error fed back"]
+  RETRY -->|"attempt 2"| PROMPT
+  RETRY -->|"budget used up"| FALLBACK["Fallback: human queue, rule-based answer"]
+  CALL -->|"timeout or transport error"| RETRY
+  BUDGET["Token budget check<br/>(before sending)"] -.->|"over budget: trim or reject"| PROMPT
+  LOG["Log request and reply<br/>(for audit and evaluation)"] -.-> CALL
+  LOG -.-> VALIDATE
+</diagram>
+<p>Three observations the diagram is drawn to force:</p>
+<ul>
+<li><strong>The boundary is crossed exactly twice.</strong> Once going in (everything must already be text: instructions, examples, database rows, tool results), once coming out (text that must become data). Neither crossing is typed; you build the types on both sides, with prompt discipline on the way in and parsing plus validation on the way out.</li>
+<li><strong>Failures route to code, not to the user.</strong> A timeout, a parse error and a validation error are different failures with different handlers: retry the first, retry-with-feedback the second (if the provider allows re-asking), and never silently retry the third as if nothing happened.</li>
+<li><strong>The log is not optional.</strong> Every request and reply pair is the raw material for later evaluation (Module 18) and for debugging "why did it say that". Log the prompt and the raw reply, not only the parsed result.</li>
+</ul>
+</step>
+
+<step id="visual" title="Diagram: where ordinary code ends and the model begins">
+<p>This is the picture to keep in your head for the whole module. Everything in the two grey bands is deterministic, unit-testable code; the one coloured box in the middle is the statistical component. The arrows crossing the boundary carry untyped text.</p>
+<svgdiagram title="The boundary in an LLM application" caption="Above the boundary: input assembly turns everything (rules, examples, history, data) into one prompt. Below it: output handling turns free text back into decisions. The boundary itself is crossed by strings only. The highlighted box is the only part you do not control - and notice how small it is next to the code around it.">
+<svg viewBox="0 0 920 482" role="img" aria-label="Input assembly boxes for system prompt, conversation history, user input and retrieved context flow into one prompt, which crosses a dashed boundary into the model box, which returns free text across the boundary to the output-handling chain of parse, validate and act, with a rejected path leading to a bounded retry that re-enters input assembly." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:920px">
+<defs><marker id="arrL1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="20" y="14" width="880" height="150" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="38" y="38" font-weight="700">Input assembly: deterministic code, yours</text>
+<rect x="48" y="56" width="150" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="123" y="75" text-anchor="middle">System prompt<tspan x="123" dy="15" font-size="11.5" fill-opacity="0.7">role, task, rules</tspan></text>
+<rect x="228" y="56" width="150" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="303" y="75" text-anchor="middle">History<tspan x="303" dy="15" font-size="11.5" fill-opacity="0.7">earlier turns</tspan></text>
+<rect x="408" y="56" width="150" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="483" y="75" text-anchor="middle">User input<tspan x="483" dy="15" font-size="11.5" fill-opacity="0.7">the ticket</tspan></text>
+<rect x="588" y="56" width="150" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="663" y="75" text-anchor="middle">Retrieved context<tspan x="663" dy="15" font-size="11.5" fill-opacity="0.7">rows, docs (Module 11)</tspan></text>
+<rect x="300" y="122" width="320" height="30" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="460" y="142" text-anchor="middle">one prompt: messages + system + max_tokens</text>
+<line x1="123" y1="102" x2="380" y2="120" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL1)"/>
+<line x1="303" y1="102" x2="425" y2="120" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL1)"/>
+<line x1="483" y1="102" x2="495" y2="120" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL1)"/>
+<line x1="663" y1="102" x2="545" y2="120" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL1)"/>
+
+<line x1="20" y1="224" x2="900" y2="224" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 5" stroke-opacity="0.6"/>
+<text x="30" y="218" font-size="11.5" font-style="italic">the boundary: text crosses, nothing typed</text>
+<g style="color:var(--accent)"><rect x="340" y="196" width="240" height="56" rx="10" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/></g>
+<text x="460" y="219" text-anchor="middle" font-weight="700">The model<tspan x="460" dy="16" font-size="11.5" font-weight="400" fill-opacity="0.8">trained by someone else; no spec</tspan></text>
+<line x1="460" y1="152" x2="460" y2="194" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL1)"/>
+<text x="472" y="178" font-size="11.5">prompt string in</text>
+<path d="M580 224 H860 V300 H140 V346" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL1)"/>
+<text x="700" y="216" font-size="11.5">free text out</text>
+
+<rect x="20" y="306" width="880" height="160" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="170" y="330" font-weight="700">Output handling: deterministic code, yours</text>
+<path d="M820 346 H140" fill="none" stroke="none"/>
+<rect x="60" y="348" width="160" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="140" y="367" text-anchor="middle">Parse<tspan x="140" dy="15" font-size="11.5" fill-opacity="0.7">text to data</tspan></text>
+<rect x="270" y="348" width="170" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="355" y="367" text-anchor="middle">Validate<tspan x="355" dy="15" font-size="11.5" fill-opacity="0.7">schema, types, ranges</tspan></text>
+<rect x="490" y="348" width="160" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="570" y="367" text-anchor="middle">Act<tspan x="570" dy="15" font-size="11.5" fill-opacity="0.7">route, escalate, store</tspan></text>
+<line x1="220" y1="371" x2="268" y2="371" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL1)"/>
+<line x1="440" y1="371" x2="488" y2="371" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL1)"/>
+<rect x="270" y="410" width="170" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="355" y="427" text-anchor="middle">Bounded retry<tspan x="355" dy="14" font-size="11.5" fill-opacity="0.7">error fed back, then fallback</tspan></text>
+<line x1="355" y1="394" x2="355" y2="408" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL1)"/>
+<text x="470" y="404" font-size="11.5">rejected</text>
+<path d="M270 430 H140 V396" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL1)"/>
+<text x="470" y="436" font-size="11.5">then: call again with the error quoted,</text>
+<text x="470" y="451" font-size="11.5">or hand the ticket to a human queue</text>
+</svg>
+</svgdiagram>
+<p>Two things to notice that prose hides. First, <strong>retrieved context is drawn as just another input box</strong>: database rows and documents reach the model only by being rendered into the prompt as text, which is why "the model saw your data" and "the model was given your data as text" are the same statement. Second, <strong>the retry arrow re-enters input assembly</strong>: a retry is a new request with new content (usually the failing reply plus the error), not a replay of the same bytes. That becomes a whole technique in <a href="lesson:m10/structured-outputs">structured outputs</a>.</p>
+</step>
+
+<step id="analogy" title="A contractor you reach over HTTP">
+<p>Imagine Meridian hires an experienced support contractor. You did not train them; they arrived already good at this. Everything you can control about their work fits in three moves: <strong>the brief</strong> you send with each request (the system prompt: role, task, output rules), <strong>the worked examples</strong> you attach (few-shot examples in the prompt, next lesson), and <strong>the acceptance checks</strong> you run on what they hand back (parsing and validation, the lesson after). You cannot open their head, and if their work is not good enough, you cannot fix them; you can improve the brief, or hire differently, or route the hard cases to a human.</p>
+<p>The backend-engineering version: it is a call to a third-party service that returns prose. You would never unit test another company's service to learn your own behaviour; you test your client, your timeout policy and your response validation, and you run a contract test on shapes. Same here. And, like any external dependency, it can be slow, rate-limited or unavailable, so it belongs behind the same resilience patterns you already use for flaky dependencies - with the difference that a "successful" response can still be wrong, which no retry can fix.</p>
+<callout type="warn" title="Where the analogy breaks">
+<p>A human contractor knows when they do not know, and will say "I am not sure". A language model has no such channel by default: it predicts the next token, and a fluent wrong answer is produced by exactly the same mechanism as a fluent right one. In the toy terms of <a href="lesson:m09/language-models">Module 9</a>: there is nothing in the probabilities that distinguishes confident knowledge from confident invention. The checks you build are the only substitute, which is why this module spends two lessons on them.</p>
+</callout>
+</step>
+
+<step id="numeric" title="Counting the tokens of one real request, by hand">
+<p>Every request is metered in tokens, so you should be able to count them by hand at least once. The stand-in's counter (<code>count_tokens</code> in <code>offline_llm/fakechat.py</code>) is deliberately crude: it counts a <em>word</em> or a <em>punctuation mark</em> as one token, by the regular expression <code>\w+|[^\w\s]</code>. Take the system prompt this lesson's script sends:</p>
+<p style="text-align:center"><code>You triage support tickets for a software company. Reply urgent or not-urgent only.</code></p>
+<p>Count word by word: <code>You</code>(1) <code>triage</code>(2) <code>support</code>(3) <code>tickets</code>(4) <code>for</code>(5) <code>a</code>(6) <code>software</code>(7) <code>company</code>(8) <code>.</code>(9) <code>Reply</code>(10) <code>urgent</code>(11) <code>or</code>(12) <code>not</code>(13) <code>-</code>(14) <code>urgent</code>(15) <code>only</code>(16) <code>.</code>(17) &mdash; note that <code>company.</code> is two tokens (the full stop counts alone) and <code>not-urgent</code> is three (both pieces plus the hyphen). That is <strong>17</strong>.</p>
+<p>Now the user message, <code>"the whole site is down"</code>. The stand-in counts the message as JSON-encoded text, so the quotes are part of the string: <code>"</code>(1) <code>the</code>(2) <code>whole</code>(3) <code>site</code>(4) <code>is</code>(5) <code>down</code>(6) <code>"</code>(7) &mdash; that is <strong>7</strong>. Total: 17 + 7 = <strong>24</strong>, which is exactly the <code>input_tokens=24</code> in the script's output above. The reply <code>This ticket looks urgent.</code> counted 5: <code>This</code> <code>ticket</code> <code>looks</code> <code>urgent</code> <code>.</code> &mdash; matching <code>output_tokens=5</code>.</p>
+<p>Now the honest part. Run the same system prompt through the real GPT-2 tokenizer you loaded from a file in <a href="lesson:m09/tokenization-bpe">the tokenization lesson</a>, and it counts <strong>19</strong>, not 17, because it splits text its own way. The lesson on prompting shows this side by side. A real provider meters by its own tokenizer, which we have not verified for any provider, so the rule in production is: <strong>ask the provider's own token-counting endpoint or reply usage, treat your local estimate as an estimate</strong>, and set your budgets with margin. The <code>usage</code> block you see in every reply is the measured truth after the fact.</p>
+</step>
+
+<step id="python" title="One task, three ways: the experiment">
+<p>Here is the whole lesson compressed into one program. The task is Meridian's, and it is the one from <a href="lesson:m01/what-is-ai">Module 1</a>: <code>classify_urgency(ticket_text)</code>, on the same 200 held-back test tickets (56 of them urgent). Way 1 is the Module 1 counting model, unchanged. Way 2 is the five-word keyword rule, unchanged. Way 3 is new: <em>ask a chat model</em>, through the real Anthropic client library pointed at the local stand-in server. No training, no labelled data, just the call.</p>
+<p>Way 3 hides one design decision that is easy to miss, so it gets a name now: the model replies with free text, but <code>evaluate()</code> wants 0 or 1. Something must bridge that, and the bridge is ordinary code:</p>
+<codeblock src="examples/m10/prompts_landscape_three_ways.py" lines="30-34" level="learning" title="Output handling: free text must become a decision before code can act"/>
+<p>Look at what that function is: a keyword rule applied to the <em>model's</em> words, of the same kind as Way 2's rule applied to the customer's words. Every LLM application has one somewhere, unless the reply is structured (next lessons) or a human reads the text. Now run it:</p>
+<codeblock lang="bash" title="Run it">
+cd examples/m10
+python prompts_landscape_three_ways.py      # offline: the server starts inside the script
+</codeblock>
+<p>Read the three result lines together, and remember what each one is:</p>
+<ul>
+<li><strong>Way 1 (counting), 94.5% accuracy / 80.4% recall:</strong> a learned model, 800 training tickets, measured on held-back data. Real numbers about a real (tiny) learned system.</li>
+<li><strong>Way 2 (rule), 71.5% / 21.4%:</strong> five hand-picked words. Real numbers about a rule.</li>
+<li><strong>Way 3 (ask-model), 76.0% / 25.0%:</strong> numbers about <em>a hand-written script</em>. The stand-in answered "This ticket looks urgent." to 20 tickets and "I do not have a scripted answer for that." to the other 180, and the keyword bridge called 20 of the 200 urgent. A real model's replies would vary, and its real accuracy is unknown from here.</li>
+</ul>
+<p>So can we conclude "the counting model beats asking a chat model"? <strong>No, and the direction of the error matters.</strong> On this stand-in, asking a model looks mediocre; on a real model it might have done much better or much worse, and you would need an evaluation set of real tickets with real labels to find out (<a href="lesson:m18/model-llm-evaluation">Module 18</a>). What the experiment does prove is plumbing: the client call, the request body, the typed reply, the token counts, the output bridge and the evaluation harness all work, and you can now swap the stand-in for a real endpoint by changing two arguments. That is exactly what a first LLM-application milestone should deliver.</p>
+<deep title="Why 180 tickets got "no scripted answer"">
+<p>The stand-in's reply rules match on patterns like <em>urgent, down, outage, cannot</em> in the ticket text. Only 20 of the 200 held-back tickets happen to contain one; the rest fall through to the default reply. This is worth staring at, because it is the offline mirror of a real production failure: the model you call is a black box with unknown coverage, and a prompt that never tested the input distribution gives you a silent 90% "dunno" rate. In a real system, you would measure reply coverage on an evaluation set, not discover it from the eval numbers.</p>
+</deep>
+</step>
+
+<step id="realworld" title="Text, images, audio, video: the generative landscape in four paragraphs">
+<p>Text generation is the case this academy can demonstrate offline, because a next-token predictor small enough to run in your head produces the same kind of output as the largest model: strings. Applications: drafting and rewriting, summarising long text, classifying by asking rather than training (Meridian's case), translating, and chat interfaces with history. The engineering of this lesson and the next two - prompt, parse, validate, evaluate - is the same at every scale of text model.</p>
+<p>Image generation is dominated by diffusion models: instead of predicting the next token, the model is trained to remove a small amount of noise from a corrupted image, and generation runs that backwards, starting from pure noise and "denoising" it towards a picture that matches the prompt. The input includes text because a second model has translated the prompt into a representation the image model conditions on. Meridian has no image needs, and the lesson on diffusion comes later in this module; here it is enough that the output space is pixels rather than strings, and the same boundary applies: your code assembles a prompt and handles an artifact, and evaluation (does the image match the request?) is harder still, because there is no ground truth to parse.</p>
+<p>Audio splits along the generative/predictive line you already know. Speech-to-text maps a recording to a text transcript - a predictive task with a big output space (the transcript), and the Whisper paper behind it was covered in Module 9's open-weights lesson. Text-to-speech goes the other way and generates a waveform from text. The engineering concerns for both are the familiar ones: payload size, latency, cost per minute of audio, and validation (a transcript that parses as text can still be wrong text).</p>
+<p>Video generation extends image generation over time: a model that produces a sequence of frames conditioned on a prompt and sometimes on an initial image. It is the least mature of the four, and this academy demonstrates none of it. The lesson to carry is the boundary diagram again: whichever of the four you consume, your code's job is the same - assemble a prompt, call a component you do not control, and validate what comes back before acting on it.</p>
+</step>
+
+<step id="enterprise" title="Meridian stage 6: the model call inside a real service">
+<meridian title="Stage 6 groundwork: where the chatbot will sit">
+<p>Meridian's stage-6 chatbot is an LLM application exactly the shape of this lesson. The support API already exists (Modules 1 and 3); the chatbot adds the request-path box between "ticket arrives" and "ticket routed". Its first deliverable is not clever prompting, it is the boring shell: a config item for the endpoint (stand-in today, a real provider or a local model later, switched by configuration only), a timeout, a bounded retry, a token budget, and a log of every request/reply pair. The prompt registry, structured triage answers and the lookup-ticket tool arrive over the next three lessons. Record the shell's design decisions in <code>PROJECT_TRACKER.md</code>: budget per request, retry count, fallback path, and what gets logged.</p>
+</meridian>
+<p>Here is the enterprise version of the boundary diagram: the same model call, wearing the reliability shell a backend engineer would recognise from any flaky dependency. The one box that has no equivalent in ordinary services is the <em>evaluation feedback</em> loop at the bottom: because a "successful" reply can still be wrong, the logged request/reply pairs feed a periodic evaluation, and its verdict - not the service's uptime - is what tells you the feature still works.</p>
+<svgdiagram title="The model call inside a backend service" caption="The triage service with the reliability shell around the model call: budget check before, timeout and bounded retry around, raw logging beside, and a fallback path for the failures. Note the feedback loop from the log to evaluation: for an ordinary dependency, a 200 response settles the question; here only an evaluation over logged pairs does, which is why the log exists.">
+<svg viewBox="0 0 920 430" role="img" aria-label="A ticket arrives at the support API, which assembles the prompt from the system prompt template, ticket data and history, checks the token budget, then calls the model with a timeout. The reply is logged raw, parsed and validated. Valid answers route to on-call or the normal queue; invalid answers take a bounded retry, then a fallback to the human queue. The log feeds a periodic evaluation whose verdict tunes the prompt and budget." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:920px">
+<defs><marker id="arrL2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="470" y="14" width="150" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="545" y="39" text-anchor="middle">Ticket arrives</text>
+<line x1="545" y1="54" x2="545" y2="76" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL2)"/>
+<rect x="430" y="78" width="230" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="545" y="103" text-anchor="middle">Support API: assemble prompt</text>
+<rect x="700" y="78" width="160" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="780" y="96" text-anchor="middle">Token budget check<tspan x="780" dy="15" font-size="11.5" fill-opacity="0.7">over budget: trim or reject</tspan></text>
+<line x1="660" y1="98" x2="698" y2="98" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL2)"/>
+<line x1="780" y1="118" x2="780" y2="140" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrL2)"/>
+
+<rect x="250" y="140" width="420" height="88" rx="10" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-dasharray="6 4"/>
+<text x="268" y="162" font-weight="600">The shell around the call</text>
+<g style="color:var(--accent)"><rect x="330" y="174" width="170" height="42" rx="6" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/></g>
+<text x="415" y="191" text-anchor="middle" font-weight="700">Model call<tspan x="415" dy="15" font-size="11.5" font-weight="400" fill-opacity="0.8">endpoint from config</tspan></text>
+<rect x="540" y="174" width="118" height="42" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="599" y="191" text-anchor="middle">Timeout<tspan x="599" dy="15" font-size="11.5" fill-opacity="0.7">seconds, not forever</tspan></text>
+<rect x="262" y="174" width="58" height="42" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="291" y="192" text-anchor="middle" font-size="11.5">Retry<tspan x="291" dy="14" font-size="11.5">x2 max</tspan></text>
+<line x1="545" y1="118" x2="545" y2="138" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL2)"/>
+<line x1="291" y1="195" x2="328" y2="195" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL2)"/>
+
+<line x1="545" y1="228" x2="545" y2="252" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL2)"/>
+<rect x="430" y="254" width="230" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="545" y="279" text-anchor="middle">Parse + validate the reply</text>
+<rect x="700" y="254" width="160" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="780" y="272" text-anchor="middle">Raw log<tspan x="780" dy="15" font-size="11.5" fill-opacity="0.7">request + reply pairs</tspan></text>
+<line x1="545" y1="274" x2="698" y2="274" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrL2)"/>
+<line x1="428" y1="274" x2="300" y2="274" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrL2)"/>
+<text x="365" y="268" font-size="11.5">valid</text>
+<rect x="120" y="254" width="180" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="210" y="272" text-anchor="middle">Route: on-call / queue<tspan x="210" dy="15" font-size="11.5" fill-opacity="0.7">ordinary code</tspan></text>
+<line x1="330" y1="216" x2="330" y2="252" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4"/>
+<line x1="330" y1="252" x2="545" y2="252" stroke="currentColor" stroke-width="1.5"/>
+<text x="452" y="248" font-size="11.5">invalid or timed out: retry, then fallback</text>
+<rect x="120" y="316" width="180" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="210" y="341" text-anchor="middle">Fallback: human queue</text>
+<line x1="210" y1="294" x2="210" y2="314" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrL2)"/>
+
+<path d="M860 294 V370 H545 V316" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrL2)"/>
+<rect x="560" y="370" width="280" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="700" y="388" text-anchor="middle">Periodic evaluation over the log<tspan x="700" dy="15" font-size="11.5" fill-opacity="0.7">verdict tunes prompt, budget, fallback (Module 18)</tspan></text>
+<path d="M560 393 H40 V98 H428" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrL2)"/>
+<text x="240" y="386" font-size="11.5">the only loop that tells you it still works</text>
+</svg>
+</svgdiagram>
+<p>The boxes a backend engineer would demand are all here, and the one that looks optional is not: the <strong>raw log</strong>. It is the only artifact that can answer "what did we actually send, and what did it actually say?" when a customer disputes a routing decision - and the only training data a later evaluation (or a fine-tuning experiment, Module 12) can be built from. Deleting it to save storage is the classic false economy of the first LLM feature.</p>
+</step>
+
+<step id="mistakes" title="Misconceptions and common mistakes">
+<callout type="misconception" title="Generative AI is a different kind of AI from what I learned in Module 1">
+<p>It is the same learned-model idea with a different output type. The counting classifier and a 500-billion-parameter model both map input to output by learned parameters; one writes tickets' labels, the other writes text. The boundary diagram of this lesson fits both, with a smaller or bigger box in the middle.</p>
+</callout>
+<callout type="misconception" title="The model is the application">
+<p>Count the boxes in the diagram: input assembly, budget, timeout, retry, parse, validate, route, log, evaluate. The model is one box, and the only one you do not write. Teams that start by shopping for a model and design nothing else build the unshelled version, and meet the failure modes one by one in production.</p>
+</callout>
+<callout type="misconception" title="The reply is a return value">
+<p>It is free text. Feeding <code>r.content[0].text</code> into a decision without a parse-and-validate step is the LLM version of <code>eval</code> on user input: it works on the examples you tried and explodes or, worse, silently misroutes on the ones you did not. The bridge function in the experiment is the smallest honest version of that step.</p>
+</callout>
+<callout type="misconception" title="Way 3's 76.0% tells me how good the model is">
+<p>It tells you how good <em>this stand-in's script</em> is on these tickets. Any number about a model's quality, quoted without the model and the evaluation set it was measured on, is not a fact. That habit - asking "measured on what, against what baseline?" - is the Module 1 discipline, and it applies with extra force here because stand-ins make demos look alive.</p>
+</callout>
+<ul>
+<li><strong>No <code>max_tokens</code> cap.</strong> A prompt whose reply runs long is a cost and latency bug you can prevent with one argument. Always set it; pick the cap from the reply lengths you actually expect.</li>
+<li><strong>No timeout.</strong> A model endpoint can hang like any other dependency; without a timeout your request thread hangs with it.</li>
+<li><strong>Assuming determinism.</strong> Even at temperature 0, treat the reply as variable; assert shapes, not exact strings, except where a stand-in's script makes them fixed (and then say so).</li>
+<li><strong>Forgetting input-token cost.</strong> The bill is input + output tokens; a prompt that grew "just a little" across three commits is a budget regression, which is why the budget check is a box in the diagram.</li>
+</ul>
+</step>
+
+<step id="proscons" title="Way 3 versus Ways 1 and 2: what each costs">
+<div class="cols-2">
+<div class="card"><h4>Asking a model (Way 3): advantages</h4><ul>
+<li>No labelled examples, no training, no model to deploy: one HTTP-style call.</li>
+<li>Handles wording it was never shown ("borked") - potentially; not demonstrated here.</li>
+<li>One call can be re-specified at runtime: change the prompt, not the training set.</li>
+<li>The same component does many tasks: classify, summarise, draft, translate.</li>
+</ul></div>
+<div class="card"><h4>Asking a model (Way 3): disadvantages</h4><ul>
+<li>Priced per token, every call, both directions (no verified figures: check the provider's page).</li>
+<li>No specification: correctness is a measured rate, and never 100%.</li>
+<li>Output must be parsed and validated before ordinary code can act.</li>
+<li>New failure modes: prompt injection, fluent-but-wrong answers, refusal-shaped text.</li>
+<li>Latency of seconds, not microseconds; needs the whole shell of timeouts and retries.</li>
+</ul></div>
+</div>
+<p>Set against the alternatives you already have: the counting model costs 800 labelled tickets plus a training run and <em>never</em> changes behaviour after deployment, but it is free per call, fast, and measurable; the rule costs ten minutes and is fully understood, but only as good as your foresight. A real Meridian decision would measure all three on real tickets - that comparison is Module 18's work, not this lesson's.</p>
+</step>
+
+<step id="alternatives" title="Choosing among rule, trained model, model call - and hybrid">
+<div class="table-wrap"><table>
+<thead><tr><th>Situation</th><th>Prefer</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Rule is known exactly and stable (check digits, routing rules)</td><td>Written rule</td><td>An approximation of an exact rule is strictly worse.</td></tr>
+<tr><td>Many labelled examples, task and vocabulary stable</td><td>Trained classifier</td><td>Cheap per call, measurable, no per-token cost; Module 1 built one in an afternoon.</td></tr>
+<tr><td>No labels yet, wording varies wildly, need to ship something now</td><td>Model call</td><td>Zero training; the prompt is the specification. Start logging replies as your future labels.</td></tr>
+<tr><td>Hard limits plus fuzzy judgement (payments, legal)</td><td>Hybrid: rules for the limits, model to rank and suggest, human on top</td><td>Never let the statistical component be the only safeguard.</td></tr>
+<tr><td>Costs or privacy forbid a hosted call</td><td>Local model (this module covers Ollama) or the rule/classifier</td><td>Data never leaves the machine; you trade cost for capability.</td></tr>
+<tr><td>Task reappears a thousand times a day with the same shape</td><td>Distil: log model calls, label them, train the cheap classifier</td><td>The model call bootstraps your labels; the classifier runs the traffic. (Fine-tuning vs prompting trade-offs: Module 12.)</td></tr>
+</tbody></table></div>
+<p>The one row that is not a choice: <em>evaluation</em>. Whichever way you pick, the comparison must be measured on held-back, real examples with a baseline, exactly as <a href="lesson:m01/what-is-ai">Module 1</a> taught. An offline stand-in can never make this choice for you, and neither can a vendor's marketing page.</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="What is the difference between predictive and generative AI?">
+<p>Predictive AI maps an input to a value from a set you chose in advance - a label, a score, a price. Generative AI produces new content of the same kind as its input, such as text from text or an image from a prompt. Mechanically, both are learned functions; the difference is the output space. For the engineer, generative output is unbounded text (or pixels), so code cannot act on it directly: it must be parsed, validated, and only then acted upon, and tests can only assert shape, not correctness.</p>
+</qa>
+<qa level="fundamental" q="What are the three parts of an LLM application?">
+<p>Input assembly (turning instructions, examples, history and data into one prompt - deterministic code), the model call (the boundary: an HTTP-style call to a component with no specification), and output handling (turning free text back into data a system can act on - deterministic code again). Around the three sit the operational shell: timeout, retries, token budget, logging, and evaluation.</p>
+</qa>
+<qa level="intermediate" q="You are handed a finished 'AI feature'. What do you check first about its model calls?">
+<p>Whether <code>max_tokens</code> is capped, whether there is a timeout, what happens on a transport error (bounded retry? crash? hang?), whether the reply is validated before being acted on, what is logged (raw request and reply, ideally), and how cost is bounded (input tokens are the quiet half of the bill). All five are ordinary engineering, and their absence predicts production incidents better than any model choice does.</p>
+</qa>
+<qa level="intermediate" q="Why is a green test suite not enough for an LLM feature?">
+<p>Tests assert deterministic behaviour, and an LLM's correctness is not deterministic. Tests can cover the plumbing: the request is well-formed, the reply parses, the fallback fires. Whether the answers are good is a property of the model-plus-prompt pair, and it is established by evaluation on a set of examples with a baseline - Module 18's subject. Confusing the two is how teams ship features whose dashboards are green and whose answers have quietly degraded.</p>
+</qa>
+<qa level="intermediate" q="In this lesson's experiment, is Way 3 (ask the model) worse than Way 1 (the counting model)?">
+<p>The measured numbers say 76.0% accuracy for Way 3 against 94.5% for Way 1 - but the measured Way 3 is a hand-written script, so the comparison shows nothing about real models. On a real model the result is unknown until measured on a real evaluation set. What the experiment does establish is that the plumbing works and the measurement harness is reusable, which is the honest deliverable of a first LLM experiment.</p>
+</qa>
+<qa level="advanced" q="Your service calls a hosted model and pagers fire with timeouts at 3am. Walk through your handling.">
+<p>First the shell: the timeout should be short, retries bounded with backoff, and after the budget of attempts the request must fall back - route to a human queue or a rule-based answer - not fail the user's request. The incident then splits: transport-level unavailability (retry helps) versus semantic failures (retry does not; check the log for what was sent and returned). After the incident, the log decides whether the outage was provider-side or self-inflicted (a prompt change that blew the budget), and an evaluation over logged pairs confirms nothing regressed silently.</p>
+</qa>
+<qa level="advanced" q="Why does token accounting matter on the input side, not just the output?">
+<p>Because every provider meters both directions, and input is the quiet half: system prompts, retrieved documents and history arrive on every request, and their size is set by developers, not users, so input cost is the part you directly control. A budget check before the call bounds it; the <code>usage</code> block in each reply measures it after the fact; drift between the two is a bug. Real counts come from the provider's own tokenizer, so local counting is an estimate (our stand-in's crude counter and the real GPT-2 tokenizer disagree on the same prompt, 17 against 19, as the next lesson measures).</p>
+</qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: wording changes and dead ports">
+<p>Two short parts, about thirty minutes together. Reference solution: <code>examples/m10/solutions/prompts_exercise_ways.py</code> - try before you look. Predict, then run.</p>
+<ol>
+<li><strong>A wording change, measured.</strong> Re-run the Way 3 experiment with a second system prompt that differs only in wording: <code>"You triage support tickets. Be terse."</code> Before running, predict: will the 200 replies change? Will the accuracy change? Then measure the reply texts, the share of replies containing "urgent", and the output tokens of the first 20 calls. Explain what changed and, crucially, check <code>offline_llm/scenarios.py</code> to see <em>why</em> it changed.</li>
+<li><strong>The shell, tested.</strong> Point the same client at a port with nothing listening (the reference solution binds a port, then closes it). Compare <code>max_retries=0</code> and <code>max_retries=2</code> with a timeout set: which exception type do you catch, and how much longer does the retrying client take to fail? Now say in one sentence each: what is the right retry policy for a transport error, and what is the right policy for a validated-but-wrong answer?</li>
+</ol>
+<hint title="What the reference solution printed (look after you have tried)">
+<p>Part 1: prompt A (<code>Reply urgent or not-urgent only.</code>) produced 180 &times; "I do not have a scripted answer for that." and 20 &times; "This ticket looks urgent."; prompt B (<code>Be terse.</code>) produced 180 &times; the same default and 20 &times; "Urgent.". Classification did not change (20 of 200 contain "urgent" either way), because the stand-in's script keys on the word "terse" in the system prompt - read its rules - while our output bridge keys on the word "urgent" in the reply. The reply <em>text</em> changed for a scripted reason, not a model reason.</p>
+<p>Part 2: the dead port raised <code>anthropic.APIConnectionError</code> in both cases: immediately with <code>max_retries=0</code>, and only after a wait with <code>max_retries=2</code> (the library's backoff; the capture timed it at 1.34 s on the author's Mac, and yours will differ). Transport errors are retryable; a validated-but-wrong answer is not - retrying it re-asks the same question and hopes differently, which is an evaluation problem, not a resilience one.</p>
+</hint>
+</step>
+
+<step id="senior" title="What a senior engineer worries about">
+<callout type="senior" title="Design the boundary first, shop for the model second">
+<p>The survivable design decision in an LLM application is the boundary: one function that assembles prompts, one that calls the model, one that parses and validates replies, and configuration for the endpoint. Teams that draw that boundary can swap the stand-in for a hosted API or a local model by editing configuration; teams that let model calls leak through the codebase re-write the feature for each provider. This lesson's stand-in exists precisely so that the boundary, not the model, is what you built.</p>
+</callout>
+<ul>
+<li><strong>Log raw pairs, not summaries.</strong> The request and the reply, verbatim, with the parsed result beside them. Every debugging session, evaluation and dispute resolution starts there, and the storage is trivial next to what you will learn from it.</li>
+<li><strong>Stand-ins make honest engineers lie by accident.</strong> A scripted reply that looks like model behaviour is the most dangerous demo artifact in this field. Every number in this lesson is labelled with what produced it; keep that habit in design documents, where nobody will force you to.</li>
+<li><strong>The bill is a design surface.</strong> Input tokens are chosen by developers; caps and budgets are one-line decisions made at design time and enforced forever. Decide them when the feature is still a drawing.</li>
+<li><strong>Fluency is not correctness.</strong> The product owner who reads a beautiful reply and asks "so it works?" needs the same answer every time: works is a rate, measured on an evaluation set, and here is today's rate. Building that answer before the demo impresses anyone is the difference between a feature and a liability.</li>
+<li><strong>Fallbacks are features too.</strong> The human queue that receives what the model could not handle is not a failure state; it is the design. Budget it, staff it, and measure how full it gets - that share is your real quality metric.</li>
+</ul>
+<p>Next on the path: <a href="lesson:m10/prompting">prompt engineering</a>, where the input side of the boundary gets its own lesson - prompts as versioned, tested data, few-shot examples under a token budget, and the one channel that everything must fit through.</p>
+</step>

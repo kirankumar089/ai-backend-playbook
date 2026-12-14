@@ -1,0 +1,30 @@
+{"channel": "email", "created_at": "2026-03-03 17:33:00", "minutes": "51.7", "plan": "pro", "priority": "high", "subject": "Can we sort the table by date", "ticket_id": "T-00001"}
+{"channel": "phone", "created_at": "2026-04-28 08:42:00", "minutes": "92.4", "plan": "pro", "priority": "normal", "subject": "Please add a dark mode", "ticket_id": "T-00002"}
+{"channel": "phone", "created_at": "2026-03-05 13:34:00", "minutes": "300.2", "plan": "free", "priority": "high", "subject": "How do I invite a teammate", "ticket_id": "T-00003"}
+{"channel": "chat", "created_at": "2026-01-08 09:11:00", "minutes": "174.8", "plan": "pro", "priority": "low", "subject": "Invoice shows the wrong amount", "ticket_id": "T-00004"}
+{"channel": "chat", "created_at": "2026-03-26 11:23:00", "minutes": "30.9", "plan": "pro", "priority": "normal", "subject": "Invoice shows the wrong amount", "ticket_id": "T-00005"}
+{"channel": "email", "created_at": "2026-01-29 10:14:00", "minutes": "348.9", "plan": "free", "priority": "normal", "subject": "Can we sort the table by date", "ticket_id": "T-00006"}
+{"channel": "email", "created_at": "2026-03-23 17:50:00", "minutes": "", "plan": "free", "priority": "urgent", "subject": "Cannot log in after password reset", "ticket_id": "T-00007"}
+{"channel": "email", "created_at": "2026-01-21 16:15:00", "minutes": "69.0", "plan": "pro", "priority": "low", "subject": "Request: bulk user import", "ticket_id": "T-00008"}
+{"channel": "phone", "created_at": "2026-04-27 16:14:00", "minutes": "40.2", "plan": "pro", "priority": "normal", "subject": "Charged twice this month", "ticket_id": "T-00009"}
+{"channel": "chat", "created_at": "2026-01-13 10:09:00", "minutes": "376.3", "plan": "free", "priority": "normal", "subject": "How do I invite a teammate", "ticket_id": "T-00010"}
+{"channel": "phone", "created_at": "2026-01-12 08:47:00", "minutes": "139.5", "plan": "free", "priority": "normal", "subject": "Question about the pro plan", "ticket_id": "T-00011"}
+{"channel": "chat", "created_at": "2026-01-07 09:16:00", "minutes": "303.2", "plan": "free", "priority": "normal", "subject": "Export button does nothing", "ticket_id": "T-00012"}
+{"channel": "email", "created_at": "2026-03-06 09:19:00", "minutes": "107.1", "plan": "pro", "priority": "normal", "subject": "Invoice shows the wrong amount", "ticket_id": "T-00013"}
+{"channel": "phone", "created_at": "2026-04-27 15:06:00", "minutes": "96.9", "plan": "pro", "priority": "normal", "subject": "Question about the pro plan", "ticket_id": "T-00014"}
+{"channel": "email", "created_at": "2026-01-07 11:55:00", "minutes": "34.3", "plan": "enterprise", "priority": "low", "subject": "Thanks for the quick fix", "ticket_id": "T-00015"}
+{"channel": "chat", "created_at": "2026-05-04 15:32:00", "minutes": "176.8", "plan": "free", "priority": "low", "subject": "Please add a dark mode", "ticket_id": "T-00016"}
+{"channel": "chat", "created_at": "2026-05-02 13:24:00", "minutes": "226.4", "plan": "free", "priority": "normal", "subject": "How do I update my card", "ticket_id": "T-00017"}
+{"channel": "chat", "created_at": "2026-04-22 15:43:00", "minutes": "109.4", "plan": "free", "priority": "high", "subject": "Dashboard shows an error", "ticket_id": "T-00018"}
+{"channel": "email", "created_at": "2026-01-08 12:32:00", "minutes": "290.2", "plan": "free", "priority": "low", "subject": "Charged twice this month", "ticket_id": "T-00019"}
+{"channel": "chat", "created_at": "2026-03-06 17:07:00", "minutes": "193.8", "plan": "pro", "priority": "low", "subject": "Report page is very slow", "ticket_id": "T-00020"}
+{"channel": "chat", "created_at": "2026-01-16 15:00:00", "minutes": "22.6", "plan": "enterprise", "priority": "normal", "subject": "Two-factor code never arrives", "ticket_id": "T-00021"}
+{"channel": "chat", "created_at": "2026-04-25 10:06:00", "minutes": "31.9", "plan": "enterprise", "priority": "urgent", "subject": "Report page is very slow", "ticket_id": "T-00022"}
+{"channel": "email", "created_at": "2026-04-13 12:41:00", "minutes": "262.8", "plan": "free", "priority": "low", "subject": "How do I update my card", "ticket_id": "T-00023"}
+{"channel": "phone", "created_at": "2026-04-03 15:30:00", "minutes": "27.0", "plan": "enterprise", "priority": "normal", "subject": "How do I update my card", "ticket_id": "T-00024"}
+{"channel": "email", "created_at": "2026-05-01 17:33:00", "minutes": "259.6", "plan": "free", "priority": "normal", "subject": "Thanks for the quick fix", "ticket_id": "T-00025"}
+{"channel": "chat", "created_at": "2026-03-12 14:50:00", "minutes": "107.1", "plan": "free", "priority": "urgent", "subject": "Invoice shows the wrong amount", "ticket_id": "T-00026"}
+{"channel": "email", "created_at": "2026-03-09 10:10:00", "minutes": "223.5", "plan": "free", "priority": "high", "subject": "Please add a dark mode", "ticket_id": "T-00027"}
+{"channel": "email", "created_at": "2026-02-10 13:29:00", "minutes": "68.9", "plan": "pro", "priority": "low", "subject": "Can we sort the table by date", "ticket_id": "T-00028"}
+{"channel": "phone", "created_at": "2026-02-26 17:02:00", "minutes": "", "plan": "pro", "priority": "normal", "subject": "Thanks for the quick fix", "ticket_id": "T-00029"}
+{"channel": "phone", "created_at": "2026-03-23 13:22:00", "minutes": "15.9", "plan": "enterprise", "priority": "low", "subject": "Locked out of my account", "ticket_id": "T-00030"}

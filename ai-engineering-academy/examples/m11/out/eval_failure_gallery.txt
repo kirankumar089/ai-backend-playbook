@@ -1,0 +1,82 @@
+pipeline under test: GloVe top-3 whole documents -> grounded stand-in (threshold 1)
+
+=== Failure 1: paraphrase + out-of-vocabulary word: the retrieval miss (q49) ===
+SYMPTOM  Which plan has the unsupported SAML feature, and which plans have it?
+   label: Basic does not; Pro and Enterprise do.   gold: ['MKB-004', 'MKB-007']
+   glove top-3 ['MKB-023', 'MKB-005', 'MKB-018'] - no gold document retrieved
+   reply : This older version did not list SAML availability. [MKB-005#0]
+DETECT   hit@3 = 0 for this question; embedder coverage 6/7 content words,
+   out-of-vocabulary: ['saml'] - the ONE distinctive word is dropped by the embedder
+FIX      switch retriever: keyword top-3 ['MKB-004', 'MKB-005', 'MKB-007'] (gold MKB-004 retrieved)
+   reply : | Plan | Named seats | SAML single sign-on | | --- | ---: | --- | | Basic | 12 | No | | Pro | 40 | Yes | | Ent...
+COST     keyword overlap ignores word order and meaning; it aces exact vocabulary and
+   collapses on paraphrases (eval_metrics.py: 5/14 vs GloVe's 10/14). Run both (hybrid).
+
+=== Failure 2: wrong granularity: a 2,000-word document and one buried sentence (q64) ===
+SYMPTOM  Who may request a workspace transfer and what confirms that it takes effect?
+   gold MKB-030 ranks 13 of 32 whole documents - missed at top-3
+   MKB-030 is 2029 words (longest; median doc is 111), and the gold sentence is one line inside it
+DETECT   gold-rank >> k plus doc length >> median: the whole-doc average dilutes
+   one sentence into 2,000 words of other topics
+FIX A    chunk into paragraphs (48 across the corpus): the gold evidence lives in chunk
+   MKB-030#9; its GloVe rank improves 13 -> 8 - better, STILL missed at top-3
+FIX B    switch retriever: keyword ranks MKB-030 1 of 32 -> answered:
+   A workspace transfer can be requested only by the current workspace owner; the transfer takes e...
+COST     chunking alone did NOT fix this question; it is still needed (context budget),
+   and chunk-level retrieval has its own ties (MKB-030#9 ties MKB-017#0 at keyword
+   score 4) - ranking chunk results needs the same care as ranking documents.
+
+=== Failure 3: a stale document wins: the archived edition outranks the current one (q42) ===
+SYMPTOM  What is the current Basic seat limit, rather than the 2025 figure?
+   label: 12 seats under the 2026-08-20 policy, not 10.
+   glove top-2: ['MKB-005', 'MKB-004'] - the 2025 archived edition ranks FIRST
+   reply at k=1: This archived seat table was used before the August 2026 review and is retained for historical tickets only. [MKB-005#0]
+DETECT   the cited document's last_updated (2025-02-14) is older than another document
+   in the same context (MKB-004, 2026-08-20) covering the same theme
+FIX      metadata filter (keep documents updated in 2026): context ['MKB-004', 'MKB-011', 'MKB-012'] ->
+   reply: The table is the current Meridian plan limit reference, effective on the date in this header. [MKB-0
+TWIST    the same filter breaks a legitimate historical question: 'What was the Pro seat limit in the 2025 archived edition?'
+   glove top-3 ['MKB-005', 'MKB-027', 'MKB-011'] -> This archived seat table was used before the August 2026 review and is retained 
+   MKB-005 is the RIGHT document here - the filter must be question-dependent,
+   i.e. a policy decision recorded with the metric, not a blanket rule.
+
+=== Failure 4: negation polarity: the asked yes/no is never stated (q48) ===
+SYMPTOM  A Pro policy says SAML is available, but we are on Basic; is it available to us?
+   label: No; Basic does not support SAML, although Pro does.
+   glove top-3 ['MKB-005', 'MKB-025', 'MKB-004'] - the archived edition ranks first AND the reply is a table dump:
+   reply : | Plan | Named seats | SAML single sign-on | | --- | ---: | --- | | Basic | 12 | No | | Pr...
+   the polarity ('No') exists only as a table cell; no sentence answers the user.
+DETECT   label polarity is negative ('No; Basic does not support...') but the reply
+   contains no SENTENCE with the asked plan and a negation - deterministic flag.
+FIX      switch retriever: keyword top-3 ['MKB-005', 'MKB-007', 'MKB-004'] -> It is available on Pro and Enterprise plans; Basic does not support SAML single sign-on. [MKB-007#0]
+   the explicit sentence states the polarity in words.
+COST     keyword retrieval has its own paraphrase weakness (5/14, eval_metrics.py),
+   and with the right documents retrieved the echo can STILL pick a tied sentence:
+   q06 'Which plans include SAML single sign-on?' with BOTH its gold documents in context ->
+   Basic does not include SAML single sign-on. [MKB-004#0]
+   - a true sentence answering a different polarity. That residue is a GENERATION
+   problem (answer the asked polarity), unreachable offline - Not run here.
+
+=== Failure 5: context order flips the answer: a scoring tie (q47) ===
+SYMPTOM  Does the Pro plan support SAML single sign-on?   label: Yes. Pro includes SAML single sign-on.
+   context [MKB-004, MKB-007, MKB-005] -> | Plan | Named seats | SAML single sign-on | | --- | ---: | --- | | Basic | 12 |...
+   context [MKB-007, MKB-004, MKB-005] -> It is available on Pro and Enterprise plans; Basic does not support SAML single ...
+   SAME three documents; only the order changed, and so did the answer. The two
+   candidate sentences tie on the stand-in's overlap score and the tie is broken by
+   passage position - a small-scale cousin of position sensitivity in long contexts.
+   Liu et al. (arXiv 2307.03172) show real long-context models degrade when the
+   relevant information sits in the MIDDLE of the context - that U-shaped effect
+   is Not run here; what we CAN run is the tie.
+DETECT   run the same context in two orders; different answers = order-sensitive scoring.
+FIX      canonicalize the context before answering (newest document first: ['MKB-004', 'MKB-007', 'MKB-005']);
+   whatever order the retriever produced, the answerer sees one fixed order.
+   input order 1 -> | Plan | Named seats | SAML single sign-on | | --- | ---: | --- | | Ba...
+   input order 2 -> | Plan | Named seats | SAML single sign-on | | --- | ---: | --- | | Ba...
+   identical answers: True - order no longer decides
+COST     recency is one convention; a policy table might legitimately outrank a newer
+   prose page. Any tie-break is a choice - write it down and test it. With a real
+   long-context model, order effects are mitigated by re-ranking, not by hope.
+
+All five failures reproduce deterministically (PYTHONHASHSEED=0); ties break by
+document order unless a fix above changes the rule. eval_diagnose.py wraps these
+checks into one per-question diagnostic.

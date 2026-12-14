@@ -1,0 +1,15 @@
+bg_crashtest: what a crash does to work-in-progress (all on 127.0.0.1, offline)
+
+1. FastAPI BackgroundTasks (work queued in the process's memory)
+   child: POST answered 200 in 22 ms (the response left BEFORE the 0.2 s task: True)
+   after the crash, the background task's file exists: False
+   the work is lost: it lived in a thread of a dead process, and nothing says it ever existed
+
+2. The same crash with a JOB TABLE (the work is a row in SQLite, not a thread)
+   child: upload answered 202 with body {'job_id': 1, 'status': 'queued', 'document': 'crash-doc'}
+   the crashed process left a PERSISTED row: job 1 doc=crash-doc status=queued
+   this (different) process now drains the queue:
+   job finished by the new process: status=succeeded attempts=1 message=indexed as v1: 1 chunk(s)
+   and the document is retrievable: top hit = crash-doc#0 (14 words)
+
+the difference is WHERE the work lives: a thread dies with the process; a row does not

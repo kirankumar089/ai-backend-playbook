@@ -1,0 +1,38 @@
+auth_tenant_api: two tenants, one index, and what the tenant filter is worth
+(all tokens below are minted by this run; secrets are fixed teaching values)
+
+1. AUTHENTICATION: exchange API keys for JWTs (wrong key -> 401)
+   alice  key ...4f9a2c -> 200 (token: 204 chars, expires in 3600 s)
+   bob    key ...b7e1d3 -> 200 (token: 191 chars, expires in 3600 s)
+   carol  key ...08c5f2 -> 200 (token: 207 chars, expires in 3600 s)
+   alice  key ...-WRONG -> 401 (bad_credentials)
+
+2. WHO IS CALLING: GET /me, straight from the verified token (no token -> 401)
+   no Authorization header -> 401 missing_token
+   alice's token -> 200 {'user_id': 'alice', 'tenant_id': 'acme', 'roles': ['admin', 'viewer']}
+
+3. TENANT ISOLATION: carol (globex admin) asks the same question twice
+   /search (tenant from token):
+     globex-refunds   score=0.792  Globex refund policy: refunds must be requested with...
+     globex-support   score=0.517  Globex support is available 24 hours a day, 7 days a...
+   /search-unsafe (NO tenant filter):
+     globex globex-refunds   score=0.792  Globex refund policy: refunds must be requested with...
+     acme   acme-refunds     score=0.78  Acme refund policy: refunds must be requested within...
+     acme   acme-support     score=0.6  Acme support is available 9am to 5pm, Monday to Frid...
+   the leak, counted: carol's top-3 hits include 2 acme document(s) she must never see (their 30-day refund policy)
+
+4. AUTHORISATION: the 401 vs 403 vs 404 matrix on DELETE /documents/{doc_id}
+   bob (acme, viewer) deletes acme-support   -> 403 (identity proven, role missing)
+   carol (globex, admin) deletes acme-support -> 404 (exists, but not in her tenant - and that is all she learns)
+   carol (globex, admin) deletes globex-support -> 200 {'deleted': 'globex-support', 'chunks_removed': 1}
+
+5. EXPIRY AND TAMPERING, through the same API
+   expired token -> 401 (token has expired)
+   tampered payload -> 401 (token rejected: InvalidSignatureError)
+
+6. LOG REDACTION: the token never reaches the log sink
+   user alice authenticated; Authorization: Bearer ***
+   the raw token appears in the log line: False
+   (the filter rewrote the message BEFORE any handler wrote it)
+
+no network, no key server, no identity provider: PyJWT + sqlite3 + FastAPI, offline

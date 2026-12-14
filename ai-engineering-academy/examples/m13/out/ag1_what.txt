@@ -1,0 +1,12 @@
+workflow: fixed lookup then search; model calls=2; tool calls=2
+workflow results: closed and policy hit: MKB-017
+workflow final: The fixed workflow has both results.
+agent: status=done; model calls=3; tool calls=2
+agent trace:
+ 1 model  step 1: lookup_ticket({"ticket_id": "T-00001"})  | says: I will look the ticket up.
+ 2 tool   lookup_ticket -> '{"plan": "pro", "priority": "high", "resolution_hours": 12.24, "status'
+ 3 model  step 2: search_kb({"query": "refund policy ticket"})  | says: I will search the knowledge base.
+ 4 tool   search_kb -> 'MKB-017 | Cancellation and renewal (updated 2026-07-01): A workspace o'
+ 5 model  step 3: no tool call  | says: Ticket T-00001 is closed (priority high). Policy: A workspac
+ 6 final  'Ticket T-00001 is closed (priority high). Policy: A workspace owner can schedule cancellat'
+failure mode=give_up; status=done; tool calls=0; final=I could not complete this.

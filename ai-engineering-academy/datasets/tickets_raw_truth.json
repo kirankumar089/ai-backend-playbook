@@ -1,0 +1,31 @@
+{
+  "seed": 11,
+  "n_unique_tickets": 2000,
+  "unit_error_ticket_ids": [
+    "T-00086",
+    "T-00345",
+    "T-00404",
+    "T-00842",
+    "T-01156",
+    "T-01183",
+    "T-01296",
+    "T-01550",
+    "T-01560",
+    "T-01760",
+    "T-01785",
+    "T-01974"
+  ],
+  "n_open_tickets": 267,
+  "n_negative_first_response": 6,
+  "true_plan_counts": {
+    "free": 1080,
+    "pro": 673,
+    "enterprise": 247
+  },
+  "n_day_first_dates": 160,
+  "n_messy_plan_spellings": 306,
+  "n_exact_duplicate_rows": 60,
+  "n_conflicting_duplicate_rows": 20,
+  "n_rows_in_file": 2080,
+  "note": "An exact duplicate is a repeated row. A conflicting duplicate repeats a ticket_id but differs in channel. If a sampled row was already duplicated, counts in the file can differ by a few from these; the numbers here describe what was planted."
+}

@@ -1,0 +1,10 @@
+route=anthropic; text=This ticket looks urgent.
+usage_log=[{'backend': 'anthropic', 'input_tokens': 6, 'output_tokens': 5}]
+fallback_backend=ollama; text=This ticket looks urgent.
+fallback_log=[{'backend': 'broken', 'status': 404}, {'backend': 'ollama', 'input_tokens': 6, 'output_tokens': 5}]
+step=1 served=2 waiting=0
+step=2 served=1 waiting=0
+step=3 served=2 waiting=1
+step=4 served=1 waiting=0
+simulation_steps=4; simulated_time=4
+simulation_only=true; no vLLM performance claim

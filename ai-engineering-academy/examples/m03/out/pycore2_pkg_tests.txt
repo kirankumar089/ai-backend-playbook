@@ -1,0 +1,37 @@
+A. python -m meridian_core: the package's command line
+   from the package folder, no PYTHONPATH, no install:
+   exit code 1, stderr: No module named meridian_core
+
+   with PYTHONPATH=examples/m03/pycore2_pkg/src (the developer's shortcut):
+   the BROKEN data file: exit code 1, stderr: data/pycore2_tickets.jsonl: line 12: not valid JSON (Expecting ',' delimiter)
+   the CLEAN data file: exit code 0
+   stderr (the package logs one INFO line): INFO meridian_core.tickets loaded 30 records from pycore2_tickets_clean.jsonl
+   stdout:
+   | {
+   |   "channels": {
+   |     "chat": 11,
+   |     "email": 11,
+   |     "phone": 8
+   |   },
+   |   "records": 30,
+   |   "total_minutes": 4181.3
+   | }
+   -> the strict loader aborts on the broken line with its line number,
+      and the CLI prints the summary as sorted, indented JSON.
+
+   running the FILE directly instead of -m (the classic mistake):
+   exit code 1: ImportError: attempted relative import with no known parent package
+   -> as a bare script the file has no parent package, so its relative
+      imports (`from . import ...`) cannot resolve. -m imports the package
+      FIRST and then runs __main__.py inside it - always -m for packages.
+
+B. pytest: the package's tests, with and without the import
+   without the package importable: exit code 2
+   | E   ModuleNotFoundError: No module named 'meridian_core'
+   | ERROR tests/test_tickets.py
+   | !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+   with PYTHONPATH=src: exit code 0
+   | 3 passed
+   -> importing is a precondition for testing: PYTHONPATH (or a real
+      `pip install -e .`) is what makes the import work before anything
+      is published anywhere.

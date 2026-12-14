@@ -1,0 +1,24 @@
+1. ingest v1 of refund-policy
+  upload refund-policy.md -> 202, job 1
+  job 1: status=succeeded message=indexed as v1: 1 chunk(s)
+  document row: version=1 chunks=1
+  search says: refund-policy#0 score=0.685 'Meridian policy v1: refunds must be requ...'
+
+2. re-ingest a CHANGED refund-policy (v2: 45 days, invoice ID required)
+  upload refund-policy.md -> 202, job 2
+  job 2: status=succeeded message=indexed as v2: 1 chunk(s)
+  document row: version=2 chunks=1
+  search says: refund-policy#0 score=0.732 'Meridian policy v2: refunds must be requ...'
+  the 45-day sentence is served: True, the 30-day sentence is gone: True
+
+3. re-ingest a SCANNED PDF under the same doc_id (must fail, and change nothing)
+  upload refund-policy.pdf -> 202, job 3
+  job 3: status=failed message=extraction produced 0 characters from 'refund-policy' (an empty file, or a scanned PDF with no text layer; OCR is not run here)
+  document row: version=2 chunks=1 (unchanged)
+  search still serves v2: True
+  -> the chunk swap is ONE transaction: it commits, or nothing changes
+
+4. delete refund-policy (right-to-be-forgotten)
+  DELETE -> 200 {'deleted': 'refund-policy', 'chunks_removed': 1}
+  search hits from the deleted document: 0
+  GET /documents/refund-policy -> 404

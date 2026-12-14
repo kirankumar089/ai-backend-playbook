@@ -1,0 +1,39 @@
+1) A valid JSON reply, parsed and validated:
+  attempt 1: validated OK
+  urgent=True reason='site is down' confidence=0.9   (attempts: 1)
+
+2) The stand-in's broken reply (no closing brace), and the retry that recovers:
+  attempt 1: rejected (not valid JSON: Expecting ',' delimiter (line 1, column 42))
+  attempt 2: validated OK
+  urgent=True reason='site is down' confidence=0.9   (attempts: 2)
+
+3) The wording trap: feedback that says 'broken' re-triggers the broken reply:
+  feedback sent: 'Your reply was broken JSON. Try again.'
+  reply to it:   '{"urgent": true, "reason": "site is down"'
+  (still broken: our own corrective message carried the trigger word)
+
+4) A reply with wrong-TYPED values (constructed here; it parses but breaks the schema):
+  raw reply: {"urgent": "maybe", "reason": 12, "confidence": "high"}
+  pydantic raises 3 validation error(s):
+    3 validation errors for Triage
+    urgent
+      Input should be a valid boolean, unable to interpret input [type=bool_parsing, input_value='maybe', input_type=str]
+        For further information visit https://errors.pydantic.dev/2.14/v/bool_parsing
+    reason
+      Input should be a valid string [type=string_type, input_value=12, input_type=int]
+        For further information visit https://errors.pydantic.dev/2.14/v/string_type
+    confidence
+      Input should be a valid number, unable to parse string as a number [type=float_parsing, input_value='high', input_type=str]
+        For further information visit https://errors.pydantic.dev/2.14/v/float_parsing
+  feeding the first error back: 'Your reply did not satisfy the contract: urgent: Input should be a valid boolean, unable to interpret input [bool_parsing]. Try again and reply with only JSON.'
+  reply after feedback: '{"urgent": true, "reason": "site is down", "confidence": 0.9}'
+  validated: urgent=True reason='site is down' confidence=0.9
+  (the stand-in simply returned its valid reply again; whether a REAL model corrects its
+   types after seeing the error is model behaviour, not demonstrated offline)
+
+5) The schema, as JSON Schema (the shape tool input_schema uses):
+  {"additionalProperties": false, "properties": {"urgent": {"title": "Urgent", "type": "boolean"}, "reason": {"title": "Reason", "type": "string"}, "confidence": {"maximum": 1.0, "minimum": 0.0, "title": "Confidence", "type": "number"}}, "required": ["urgent", "reason", "confidence"], "title": "Triage", "type": "object"}
+
+6) 'confidence' from the stand-in is always 0.9, whatever the ticket:
+  'the site is down'                       -> confidence 0.9   (a scripted constant, not a calibrated probability)
+  'how do I reset my password'             -> confidence 0.9   (a scripted constant, not a calibrated probability)

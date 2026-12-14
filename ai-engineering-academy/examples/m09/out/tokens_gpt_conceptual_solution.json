@@ -1,0 +1,11 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-13",
+ "packages": {
+  "numpy": "2.5.5",
+  "safetensors": "0.8.0"
+ },
+ "timing": false,
+ "cmd": "python solutions/tokens_gpt_conceptual_solution.py"
+}

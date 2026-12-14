@@ -1,0 +1,160 @@
+<lede>The model does not remember your conversation. Every request must carry whatever history it needs; your service owns that history, decides what still fits, and sends it again. This lesson makes that invisible state visible: five turns with and without a budget, a request that the stand-in refuses because its context is too long, and a trim that preserves the newest question before trying again. We will work the token growth by hand and keep the difference clear between token budgeting in our service and a provider's actual tokenizer.</lede>
+<objectives><li>Explain why chat history belongs to the application and is resent on each model call</li><li>Estimate how request size and cost grow as turns accumulate</li><li>Apply a context budget before the model call, dropping old turns while keeping the newest turn intact</li><li>Distinguish the model's maximum context window from the smaller budget the application should enforce</li><li>Explain why position inside a long context can affect retrieval quality, even when the prompt fits</li></objectives>
+<prereq>Know the AI backend's context-assembly responsibility from <a href="lesson:m16/architecture">Designing AI-powered backend applications</a>, model request shapes from <a href="lesson:m10/provider-apis">provider APIs</a>, and the basic idea of tokenization from <a href="lesson:m09/tokenization-bpe">BPE tokenization</a>. This lesson's offline FakeServer uses a deliberately crude word-piece counter so you can inspect the budget mechanics; it is not a substitute for the provider tokenizer.</prereq>
+
+<step id="what" title="Your service is the memory">
+<p>The model endpoint receives one request and returns one answer; it does not carry a hidden conversation into your next call. For a chat turn, the service loads its state, builds the full prompt (system instruction plus selected prior turns plus the new message), sends it, then stores the completed response. On the next turn, the service assembles history again.</p>
+<callout type="key" title="The load-bearing idea: memory is a budget, not just a list">
+<p>Every retained message is sent and billed again on each call, and all retained messages compete for the model's finite context window. Therefore conversation storage and prompt construction are separate concerns: store the conversation you may need, but select and budget the context you actually send. The trimming policy belongs to the application, because only the application knows the product's priorities — preserve recent turns, summarize old decisions, or retrieve relevant history.</p>
+</callout>
+<p>We use a small in-memory conversation store in the app and a deterministic word-piece counter from FakeServer. It exposes the shape of the problem without pretending to be the provider's tokenization algorithm.</p>
+</step>
+
+<step id="why" title="A growing history quietly changes every request">
+<p>A stateless REST endpoint usually sends just the new request. A chat endpoint commonly sends every prior message again so the model can interpret references like "that one" and keep the task in context. With each turn the request becomes larger, more expensive and slower to process — even if the user's new message is one short sentence.</p>
+<p>The context window is a hard fit constraint: if system prompt, history, new turn and expected answer exceed the model's limit, the call can fail. But merely fitting does not guarantee the answer uses history well. A long prompt can distract the model or bury an important fact. Context engineering is thus two questions: <em>what fits?</em> and <em>what information should be present, and where?</em></p>
+<p>The service should count or estimate before calling, enforce an application budget below the endpoint's maximum, reserve room for the answer, and define what is dropped or summarized. Waiting for an endpoint-side 400 means you already built a request that cannot succeed.</p>
+</step>
+
+<step id="relevance" title="This is not just a database concern">
+<p>A Spring chat service has the same state-management choices you already know: transient map for a demo, relational store for durable conversation records, tenant-scoped IDs, retention and deletion policy. The new part is that retrieval from the store does not mean sending every stored message to the model. Storage history can be long; prompt history must be bounded.</p>
+<p>The service also owns the commit rule. The new user turn may be stored when it arrives, but the assistant's turn should be committed as complete only when the model response completes. With streaming, a disconnected or failed partial answer needs an explicit state instead of masquerading as a finished turn (see <a href="lesson:m16/streaming">Streaming responses</a>).</p>
+<p>Where the analogy breaks: a chat history is not just application audit data — it is repeatedly sent to a generative dependency and influences the answer. Ordering and position matter, not just whether the record exists. A perfect database lookup can still assemble a poor prompt.</p>
+</step>
+
+<step id="internals" title="Build the prompt from system, retained turns, and new input">
+<p>A minimal conversation operation follows four explicit steps: fetch previous messages for a conversation id, append the new user message, trim the oldest complete messages until they fit, call the model with the resulting list, then append the completed assistant reply. The demo keeps turns as individual messages and removes the oldest pair where possible; it preserves the latest user message, and returns a clear 413 when even that new turn cannot fit.</p>
+<diagram title="One turn's conversation lifecycle" caption="The application loads history by conversation id, assembles the current request, enforces its budget before making the model call, then commits the user's message and completed assistant reply. A model failure must not be recorded as a complete assistant answer. The model itself owns no state between calls.">flowchart TD
+  CLIENT["new user turn"] --> STORE["load application history"]
+  STORE --> ASSEMBLE["system + retained messages + new turn"]
+  ASSEMBLE --> CHECK["count and fit budget"]
+  CHECK -->|"too large even alone"| REJECT["reject before model call"]
+  CHECK -->|"fits"| MODEL["model call with full selected context"]
+  MODEL -->|"complete reply"| COMMIT["store user + assistant turn"]
+  MODEL -->|"timeout / failure"| FAIL["do not commit a completed reply"]</diagram>
+<p>For token estimation, production code should use the provider's tokenizer or a conservative usage-based estimate, and reserve completion tokens too. This stand-in uses one consistent counter for both the app budget and FakeServer limit so the examples are reproducible. That consistency is solely an educational convenience.</p>
+<callout type="warn" title="What the stand-in does not show">
+<p>FakeChat replies instantly and deterministically, so the traces hide the real reason context budgeting matters: with a live model, every resent history token adds seconds-scaled latency and real money, and the pain grows exactly on the long conversations where users complain loudest. The word-piece counter is deliberately crude — a real tokenizer (BPE, model-specific) will count the same text differently, so our 16/30/43/55/68 sequence is mechanism, not measurements. The scripted answers also cannot show the "lost in the middle" effect that real models exhibit on long contexts; only evaluation of your own traffic can.</p>
+</callout>
+<codeblock src="examples/m16/apps/history_service.py" fn="fit_window" level="learning" title="Remove oldest messages until the prompt fits"/>
+</step>
+
+<step id="lifecycle" title="The context window is not your application budget">
+<p>The provider's maximum context is a hard ceiling. A prudent service sets a lower prompt budget because it must leave room for the system prompt, the new user turn, expected answer, tool results and provider-side formatting. The app can also cap cost and latency well below the technical maximum.</p>
+<p>When trimming, remove complete conversational units so the prompt does not contain an assistant answer without its question or a user request with no relevant outcome. Preserve the newest user turn; if it alone exceeds the budget, reject it explicitly instead of silently cutting off its ending. The app's trimming logic should be tested with both enough history to trim and a single too-large current turn.</p>
+<diagram title="Trim oldest turns, preserve the newest request" caption="A prompt initially contains four user/assistant pairs plus the latest user turn. The app counts system plus all messages; while over budget it drops the oldest complete pair, from the left, and recounts. It stops when the prompt fits and never removes the newest user turn. If that one turn alone exceeds the budget, the service rejects it rather than sending a truncated instruction.">flowchart LR
+  subgraph BEFORE["before: 5 turns, over budget"]
+    A["old turn 1"] --> B["turn 2"] --> C["turn 3"] --> D["turn 4"] --> E["latest user"]
+  end
+  BEFORE --> DROP["drop oldest complete turn(s)"]
+  DROP --> AFTER["after: recent turns + latest user<br/>under budget"]
+  DROP -. "if latest alone exceeds" .-> REJECT2["reject; do not truncate silently"]</diagram>
+<p>A second subtlety: the prompt fitting its context window says nothing about whether the model can use its contents reliably. In the paper "Lost in the Middle," Liu et al. tested language models' performance on locating relevant information in long contexts and observed a U-shaped pattern: information at the beginning or end was often used more effectively than information in the middle. This is a published result from a specific 2023 study, not a universal guarantee about every current model. It is a reason to measure prompt ordering, not a rule that every prompt must be arranged identically.</p>
+</step>
+
+<step id="visual" title="The same five turns in a bounded and unbounded request">
+<p>The capture shows input token counts for a sequence of five turns with increasing user messages. The unbounded column shows the full previous transcript plus the new question; the budgeted column shows the app's policy, which drops old complete user/assistant pairs while retaining the newest turn. The point is not the absolute counts — this is not a real tokenizer — but the shape: without a policy, even short additions grow the next request; with one, size stays under the chosen ceiling.</p>
+<svgdiagram title="Unbounded history grows; budgeted context stays bounded" caption="A five-turn comparison. The unbounded series grows because each request resends the entire prior conversation plus the new turn. The budgeted series removes complete old user/assistant pairs and retains the newest user turn; at turn 5 it fits exactly at the 40-token app budget. The values are FakeServer's word-piece counts, not provider-token measurements.">
+<svg viewBox="0 0 820 360" role="img" aria-label="Stand-in input token counts by turn. Unbounded history: 16, 30, 43, 55, 68. Budgeted prompt: 16, 30, 29, 27, 40. The budgeted policy drops complete older user-assistant pairs and preserves the newest user turn. The fifth prompt is exactly 40 tokens.">
+<rect x="12" y="12" width="796" height="336" rx="8" fill="none" stroke="currentColor"/>
+<text x="32" y="42" font-size="17" font-weight="bold" fill="currentColor">Input tokens sent on each turn (stand-in counter)</text>
+<line x1="86" y1="250" x2="770" y2="250" stroke="currentColor"/>
+<line x1="86" y1="80" x2="86" y2="250" stroke="currentColor"/>
+<line x1="86" y1="153" x2="770" y2="153" stroke="currentColor" stroke-dasharray="4 4"/>
+<text x="42" y="157" font-size="12" fill="currentColor">40</text>
+<text x="40" y="254" font-size="12" fill="currentColor">0</text>
+<text x="40" y="84" font-size="12" fill="currentColor">70</text>
+<text x="100" y="274" font-size="12" fill="currentColor">turn 1</text><text x="240" y="274" font-size="12" fill="currentColor">turn 2</text><text x="380" y="274" font-size="12" fill="currentColor">turn 3</text><text x="520" y="274" font-size="12" fill="currentColor">turn 4</text><text x="660" y="274" font-size="12" fill="currentColor">turn 5</text>
+<polyline points="120,211 260,177 400,146 540,117 680,85" fill="none" stroke="var(--accent)" stroke-width="3"/>
+<circle cx="120" cy="211" r="5" fill="var(--accent)"/><circle cx="260" cy="177" r="5" fill="var(--accent)"/><circle cx="400" cy="146" r="5" fill="var(--accent)"/><circle cx="540" cy="117" r="5" fill="var(--accent)"/><circle cx="680" cy="85" r="5" fill="var(--accent)"/>
+<polyline points="120,211 260,177 400,180 540,185 680,153" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="7 4"/>
+<circle cx="120" cy="211" r="4" fill="currentColor"/><circle cx="260" cy="177" r="4" fill="currentColor"/><circle cx="400" cy="180" r="4" fill="currentColor"/><circle cx="540" cy="185" r="4" fill="currentColor"/><circle cx="680" cy="153" r="4" fill="currentColor"/>
+<text x="700" y="158" font-size="13" fill="currentColor">budgeted</text>
+<text x="700" y="89" font-size="13" fill="var(--accent)">unbounded</text>
+<text x="700" y="147" font-size="12" fill="currentColor">40-token budget</text>
+</svg>
+</svgdiagram>
+<p>Each count is recomputable from the offline run below. Our app budget is 40 input tokens, not the FakeServer's hard maximum of 300. Keeping those numbers separate in a real system prevents an endpoint limit from becoming your product's cost target.</p>
+<output id="m16/conversations_history_growth"/>
+</step>
+
+<step id="analogy" title="A rolling meeting agenda — and information lost by trimming">
+<p>Conversation context is like a meeting agenda with a strict page limit. The team's archive can be large, but the handout for today's meeting must fit. You choose which old decisions remain visible, summarize older discussion, and ensure today's question is present in full. Storing every transcript is not the same as handing every page to each attendee.</p>
+<p>Where the analogy breaks: a person can usually ask for an old page or remember something from earlier meetings; a stateless model call cannot retrieve what your application omitted. And the effect of position in the prompt is not equivalent to page order in a human handout: the model may attend unevenly to information at different positions. This makes trimming and ordering an empirical product decision, not a pure storage optimization.</p>
+</step>
+
+<step id="numeric" title="By hand: the cost of resending history">
+<p>Consider five simplified requests. The stand-in counter reports 16, 30, 43, 55 and 68 input tokens for the unbounded history. Check the trend: every turn adds new input and keeps everything before it, so costs accumulate. If a request's inputs were billed at some hypothetical rate of $0.001 per 1,000 tokens, turn 5 costs <strong>68 / 1,000 x $0.001 = $0.000068</strong> for input alone — and the next turn sends those 68 tokens again, plus more.</p>
+<p>The measured unbounded input series is 16, 30, 43, 55 and 68; the budgeted service's prompt counts are 16, 30, 29, 27 and 40. On turn 5 the service preserves the prior conversation and drops nothing, because the complete five-turn context is exactly at the 40-token budget. The comparison illustrates the mechanism, not a matched fifth-turn request of 40 versus 68: this app receives the same current turn but its stored assistant replies and trimming choices determine the actual context. For hand arithmetic only, if a hypothetical unbounded turn-5 request cost 68 tokens at an invented rate of $0.001 per 1,000 input tokens, its input charge would be <strong>68 / 1,000 x $0.001 = $0.000068</strong>; these figures do not predict any real bill. A real estimate needs the actual provider price and measured tokenizer counts.</p>
+<p>The capture also shows output tokens, which are billed separately in provider pricing. Your own budget should account for both prompt tokens and the maximum/expected completion. These fake word-piece counts and invented rate do not predict any real bill.</p>
+<p>For the harder failure case, this trace builds 15 prior pairs and adds the new turn: application count 218, but server-side request 380 exceeds the stand-in's 300 hard limit. It fails with 400. Trimming to 100 keeps the latest user message and fits in 98; including system overhead the accepted request logs 116 input tokens.</p>
+<output id="m16/conversations_overflow"/>
+</step>
+
+<step id="python" title="Run: growth, then overflow, then trim">
+<p>Run the two conversation scripts from <code>examples/m16</code>. The first sends five turns through the app and prints kept/dropped message counts and input token usage. The second intentionally grows history until the fake endpoint rejects it, then trims and resubmits. The service removes complete user/assistant pairs, never an orphaned answer, and preserves the newest user request.</p>
+<codeblock lang="bash" title="Run the examples">cd examples/m16
+python conversations_history_growth.py
+python conversations_overflow.py</codeblock>
+<p>Read <code>examples/m16/apps/history_service.py</code>: <code>history_tokens</code> counts the system message plus each message; <code>fit_window</code> repeatedly removes old items and returns both the surviving prompt and what was removed. The API stores only the bounded prompt in this demo so it is easy to see the effect. A production conversation store would usually retain a more complete durable transcript and make a separate selected-context view for each model call.</p>
+<codeblock src="examples/m16/apps/history_service.py" fn="history_tokens" level="learning" title="Count system and conversation messages before the call"/>
+<output id="m16/conversations_overflow"/>
+</step>
+
+<step id="realworld" title="Production memory is two stores, not one list">
+<p>Separate the durable conversation record from the context you assemble for one call. The durable store may keep turns for history display, audit or user correction; the request builder selects the recent messages, summary and retrieved memories that fit today's prompt budget. An in-memory dictionary is fine for this one-process exercise, but it loses state on restart and cannot be shared across instances.</p>
+<p>Production policies to decide explicitly: who may read a conversation id, how long it is retained, how a user deletes it, what happens to data in logs, whether summaries are model-generated and therefore fallible, and what is reserved for system instruction/tool schemas/completion. Never simply trim arbitrary character slices: it can remove the end of the newest user question or leave an unpaired conversation fragment.</p>
+<p>Provider tokenizers and context windows vary by model and can change. Validate token counts with the selected provider/model at deployment time, reserve slack for special formatting and output, and handle the endpoint's rejection as a final guardrail rather than as your routine budget calculation.</p>
+</step>
+
+<step id="enterprise" title="Meridian stage 10: conversation memory">
+<meridian title="Stage 10: every model turn gets a bounded view">
+<p>Meridian's service stores conversation turns under a conversation id, but sends only a budgeted context to the model. The lesson's simplest policy drops oldest messages first and preserves the current user turn. A later project can replace that policy with a summary plus recent turns, topic-aware retrieval or a user-selected history window, without changing the core separation: durable history is not identical to the model prompt.</p>
+</meridian>
+<p>For a multi-tenant service, the conversation id is not authorization. Every read and write must scope the ID to the authenticated user/tenant; otherwise a guessed id can leak another customer's chat. The auth lesson covers that boundary. This offline app has no identities and must not be deployed as-is.</p>
+<p>For observability, log conversation id (or a privacy-preserving hash), prompt token estimate, number of messages retained/dropped, model id and result status. Do not log the transcript. If you summarize history with a model, retain provenance and test summary loss; a fluent summary can omit a small but crucial fact.</p>
+</step>
+
+<step id="mistakes" title="Mistakes and misconceptions">
+<callout type="misconception" title="The model remembers because it is a chat model">
+<p>It does not. The service sends each turn's context on every call. Any apparent memory comes from the messages or other context your application supplied to that request.</p>
+</callout>
+<ul><li><strong>Append forever.</strong> The endpoint eventually rejects the request; long before that, repeated history increases latency and bill.</li><li><strong>Use the provider's maximum as the app target.</strong> The system prompt, tools, completion and hidden formatting need room. Leave a safety margin.</li><li><strong>Trim from the end.</strong> That can remove the current question. Preserve the newest user turn and reject it if it alone does not fit.</li><li><strong>Keep the last N messages without pairing.</strong> This can leave orphaned assistant or user messages. Trim complete conversation units where the format permits.</li><li><strong>Assume token count equals word or character count.</strong> Tokenization is model-specific and not proportional to characters. The stand-in counter is only a teaching aid.</li><li><strong>Think that fits means understood.</strong> Long-context retrieval can vary by position, and the model's use of evidence needs product evaluation.</li><li><strong>Replace the transcript with a summary without provenance.</strong> Summaries are generated text too and can lose critical facts.</li><li><strong>Store only in a process dictionary in production.</strong> Restart, multiple workers, tenant isolation and retention require a deliberate store.</li></ul>
+</step>
+
+<step id="proscons" title="Trimming, summarizing, or retrieving history">
+<div class="cols-2"><div class="card"><h4>Recent-turn trimming</h4><ul><li>Simple, deterministic and cheap.</li><li>Preserves immediate conversational references.</li><li>Eventually loses old constraints or decisions.</li><li>Good baseline and easy failure behavior.</li></ul></div><div class="card"><h4>Summarize and retrieve</h4><ul><li>Can retain older decisions compactly or retrieve relevant facts.</li><li>More useful for long-running conversations and large archives.</li><li>Summaries can hallucinate/omit; retrieval may select wrong information.</li><li>Needs evaluation, provenance and budget for summary/retrieval calls.</li></ul></div></div>
+<p>A third choice is user-visible history windows: ask the user which past material matters. Product control can be safer than an invisible model-generated summary. The right policy depends on whether the conversation is a short task, a persistent workspace or an auditable record.</p>
+</step>
+
+<step id="alternatives" title="Acknowledge, truncate, summarize, retrieve">
+<p>When the prompt exceeds its budget, the service has several honest responses:</p>
+<ul><li><strong>Reject the new request</strong> if that message alone is too large; return a clear 413 or 400 and do not silently change it.</li><li><strong>Trim old complete turns</strong> when recency is more useful than full recall.</li><li><strong>Summarize older history</strong> and keep recent verbatim turns; treat the summary as fallible generated data.</li><li><strong>Retrieve relevant history</strong> from a separate store for a focused question; measure false hits and missing evidence.</li><li><strong>Ask the user</strong> to start a new conversation or choose what prior context to retain.</li></ul>
+<p>These are application policies. The model endpoint's hard context error is a final safety net, not the product's chosen overflow experience.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="Does a chat model remember prior calls automatically?"><p>No. The model call is stateless. The application supplies the selected conversation history in every request and stores it between turns.</p></qa>
+<qa level="fundamental" q="Why can a short new question lead to a large request?" ><p>Because the request may include every retained prior user and assistant message plus the system prompt. Each turn resends history, so size and input token cost can grow even when the new message is short.</p></qa>
+<qa level="intermediate" q="What is the difference between the model context maximum and your application's prompt budget?"><p>The context maximum is the endpoint's hard fit limit. The application budget should be lower to reserve room for the system prompt, tool schemas, new input and expected output, and to enforce product cost/latency goals.</p></qa>
+<qa level="intermediate" q="How should a trimming policy treat the newest user message?"><p>Preserve it intact. Drop older complete messages/turns first; if the newest user message alone exceeds the budget, reject it explicitly rather than silently truncating its ending.</p></qa>
+<qa level="intermediate" q="Why distinguish durable conversation history from model context?" ><p>The product may need to retain a full transcript for display, compliance or user correction, while the model can only receive a bounded selection. Storage and prompt assembly have different retention, token and relevance goals.</p></qa>
+<qa level="advanced" q="What did the Lost in the Middle study test, and what should you not overclaim from it?"><p>Liu et al. (2023) tested models' ability to retrieve relevant information from long contexts at different positions, reporting a U-shaped performance pattern with often stronger use at the beginning and end than the middle. It is a result for studied models/tasks, not a universal law for every current model. Treat position as an evaluation variable.</p></qa>
+<qa level="advanced" q="Why is an endpoint-side context overflow response a poor primary policy?"><p>It occurs after the app has already built an impossible request, provides a bad user experience, and may expose provider-specific errors. The application should budget and trim/reject before the call, while still handling endpoint rejection as a guardrail.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: summarize old turns, preserve recent ones">
+<p>Run the reference solution, which replaces a group of old messages with a compact summary and then keeps recent turns until the token budget fits. Before running, predict how many messages remain and whether the newest user question survives. Inspect the implementation and note where a production summary would need provenance, validation and a fallback if it is inaccurate.</p>
+<p>The exercise records a 17-message, 154-token context; the solution reduces it to 3 messages and 39 tokens, dropping 15 old messages while preserving the newest question. These are stand-in counts and do not validate summary quality.</p>
+<codeblock lang="bash" title="Run the reference solution">cd examples/m16
+python solutions/conversations_exercise.py</codeblock>
+<hint title="Reference output"><output id="m16/conversations_exercise"/></hint>
+</step>
+
+<step id="senior" title="Senior review: decide what memory means">
+<p>Before a long-running chat goes live, ask:</p>
+<ul><li><strong>What is the source of truth?</strong> Is the transcript durable, editable, deletable and tenant-scoped? What is only a derived summary?</li><li><strong>What is the actual context budget?</strong> Which tokenizer/model, what reserved completion and tool tokens, how much safety margin?</li><li><strong>What gets preserved?</strong> Newest message intact, complete turns, system instructions, user constraints, decisions? Who owns that policy?</li><li><strong>How do we know the prompt is useful?</strong> Evaluate retrieval of facts at beginning/middle/end and the summary's preservation of critical constraints. Passing the fit check is not enough.</li><li><strong>What is the overflow behavior?</strong> Trim, summarize, retrieve, ask the user or reject — and is it observable?</li><li><strong>Can two requests race on the same conversation?</strong> Define sequencing/version control so simultaneous turns do not overwrite or reorder history.</li></ul>
+<p>Context is part of the application contract: it decides what the model is allowed to know for this answer. A senior design makes that decision explicit, bounded and testable.</p>
+<div class="callout warn"><p class="callout-title">Not production-ready</p><p>This demo uses in-memory conversation storage, a crude stand-in word counter, no authentication or tenant scoping, no concurrency control, no deletion/retention policy and no actual provider tokenizer. The summary exercise uses a scripted summary and does not evaluate its fidelity. The cited long-context finding is from the models/tasks tested in Liu et al. (2023), not a universal guarantee for current systems. Do not use these counts or budgets as deployment values.</p></div>
+<p><strong>Source note:</strong> Liu, Nelson F. et al., “Lost in the Middle: How Language Models Use Long Contexts,” arXiv:2307.03172, first submitted 2023-07-06. The lesson uses the paper's abstract-level result; evaluate the chosen deployed model on your own prompts.</p>
+</step>

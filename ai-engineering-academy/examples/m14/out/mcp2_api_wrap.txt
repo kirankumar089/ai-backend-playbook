@@ -1,0 +1,9 @@
+GET /v1/account  Authorization: Bearer sk-live-****
+  attempt 1 failed (server 500); would back off 0.12 s
+GET /v1/account  Authorization: Bearer sk-live-****
+flaky endpoint : {'plan': 'pro', 'seats': 25}
+GET /slow  Authorization: Bearer sk-live-****
+  attempt 1 failed (read timed out); would back off 0.11 s
+GET /slow  Authorization: Bearer sk-live-****
+  attempt 2 failed (read timed out); would back off 0.23 s
+slow endpoint  : gave up -> giving up on /slow after 2 attempts

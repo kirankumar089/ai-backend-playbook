@@ -1,0 +1,3 @@
+honest call        : [('T-00001', 'cannot log in'), ('T-00002', 'export broken')]
+injection argument : []
+clamped limit      : 2

@@ -1,0 +1,26 @@
+1. AUTHENTICATION: 401 means 'prove who you are', and nothing more
+   wrong api key at /token            -> 401 bad_credentials
+   GET /me with no bearer token       -> 401 missing_token
+
+2. AUTHORISATION: 403 means 'you are somebody, just not somebody allowed'
+   bob calls GET /me (he IS authenticated) -> {'user_id': 'bob', 'tenant_id': 'acme', 'roles': ['viewer']}
+   bob deletes an acme document           -> 403 forbidden
+   alice (admin) deletes the same         -> 200 {'deleted': 'acme-support', 'chunks_removed': 1}
+
+3. TENANT ISOLATION: another tenant's document answers 404, not 403
+   carol (globex admin) deletes acme-refunds -> 404 not_found
+   carol deletes a made-up document           -> 404 not_found
+   both 404 and both the same body: 'exists but not yours' and 'does not exist'
+   are indistinguishable from outside, which is the point
+
+4. THE LEAK, QUANTIFIED (the regression test the exercise asks for)
+   /search (globex only):        ['globex-refunds', 'globex-support']
+   /search-unsafe (no filter):   [('globex', 'globex-refunds'), ('acme', 'acme-refunds'), ('globex', 'globex-support')]
+   foreign hits in the safe path: 0   in the unsafe path: 1
+   assert safe path has no foreign hits ... passed
+   assert unsafe path leaks ...            passed (that is the bug, counted)
+
+5. EXPIRY: a token older than its exp is rejected even though its signature is fine
+   expired token at GET /me -> 401 'token has expired' (a valid signature is not a valid ticket)
+
+all assertions passed; a token is good for 3600 s, and every claim above was proven through HTTP, not by reading the code

@@ -1,0 +1,3 @@
+LANGGRAPH {'count': 3, 'answer': 'done after 3'}
+PLAIN {'count': 3, 'answer': 'done after 3'}
+Compare: graph declares nodes and routes; plain function has fewer moving parts.

@@ -1,0 +1,8 @@
+five=[2, 4, 4, 4, 6] mean=4.0 median=4 mode=4
+population_variance=1.6 population_sd=1.265
+sample_variance=2.0 sample_sd=1.414
+tail_before mean=2.00 median=2.00
+tail_after mean=18.33 median=2.00
+tickets_n=1733 resolution_mean=39.20 median=29.02
+resolution_p50=29.02 p95=107.46 p99=171.01
+verified_mean=39.20 numpy_mean=39.20

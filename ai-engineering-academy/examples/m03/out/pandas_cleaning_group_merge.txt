@@ -1,0 +1,64 @@
+== groupby + named aggregation (GROUP BY plan, computing two columns) ==
+            tickets  median_response_min  median_resolution_h
+plan                                                         
+enterprise      247                 19.4                 27.1
+free           1080                237.8                 28.4
+pro             673                 89.2                 30.5
+
+== transform: a per-group median on EVERY row (same shape as the frame) ==
+rows: 2000 | typical (per row) has 2000 values | first 3: [30.5, 11.4, 60.1]
+the median each row's priority implies, as a small table:
+priority
+high      11.4
+low       60.1
+normal    30.5
+urgent     3.9
+
+== pivot_table: two groupings at once (median first response) ==
+priority     high    low  normal  urgent
+plan                                    
+enterprise   19.0   22.0    20.0    19.0
+free        235.0  243.0   235.0   247.0
+pro          93.0   85.0    88.0    90.0
+
+== crosstab: counts of plan x channel ==
+channel     chat  email  phone
+plan                          
+enterprise    65     89     93
+free         371    358    351
+pro          228    213    232
+
+== merge: joining a customers table (SQL JOIN) ==
+customers: 4 rows | tickets of those customers: 16
+after the join: 21 rows <- MORE tickets than went in
+the 5 tickets that now appear twice:
+ticket_id customer_id                company manager
+  T-01349       C0002              Beta GmbH   Jonas
+  T-01349       C0002 Beta GmbH (old record)   Jonas
+  T-01381       C0002              Beta GmbH   Jonas
+  T-01381       C0002 Beta GmbH (old record)   Jonas
+validate='many_to_one' raises: MergeError - Merge keys are not unique in right dataset; not a many-to-one merge
+after fixing the customer table: 16 rows for 16 tickets
+
+== resample: tickets per week ==
+created_at
+2026-01-11    123
+2026-01-18     99
+2026-01-25    139
+2026-02-01    121
+2026-02-08     98
+2026-02-15    120
+2026-02-22    120
+2026-03-01    112
+2026-03-08    111
+2026-03-15    120
+2026-03-22    122
+2026-03-29    116
+2026-04-05    115
+2026-04-12    101
+2026-04-19    121
+2026-04-26    107
+2026-05-03    117
+2026-05-10     38
+Freq: W-SUN
+weeks: 18 | mean per week: 111.1 | weekday rows: 1825 of 2000 | last bucket (2026-05-10) is partial: the data ends 2026-05-04

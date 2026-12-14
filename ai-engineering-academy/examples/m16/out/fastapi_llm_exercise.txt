@@ -1,0 +1,2 @@
+first call : 503 model endpoint failing (HTTP 500) (endpoint attempts: 1, no retry)
+second call: 200 This ticket looks urgent. (endpoint healthy again)

@@ -1,0 +1,45 @@
+raw distribution after 'the':
+  export: 0.124
+  pro: 0.119
+  login: 0.102
+  logo: 0.102
+  report: 0.101
+  invoice: 0.097
+  entropy: 3.44 bits
+temperature 0.5:
+  export: 0.159
+  pro: 0.147
+  login: 0.107
+  logo: 0.107
+  report: 0.105
+  invoice: 0.098
+  entropy: 3.26 bits
+temperature 2.0:
+  export: 0.105
+  pro: 0.103
+  login: 0.095
+  logo: 0.095
+  report: 0.094
+  invoice: 0.093
+  entropy: 3.54 bits
+top-k 3:
+  export: 0.359
+  pro: 0.346
+  login: 0.295
+  entropy: 1.58 bits
+top-p 0.5:
+  export: 0.226
+  pro: 0.218
+  login: 0.186
+  logo: 0.186
+  report: 0.184
+  entropy: 2.32 bits
+samples (fixed seeds; stand-in only):
+  greedy: export feature request : sort the export feature request : sort the
+  temperature 1: export feature works since yesterday
+  top-k 3: pro plan
+  top-p 0.5: report page looks blurry
+fluent sample (seed 29) that is not one of the 1000 training texts: hi team , how do i invite a dark mode option on the invoice
+its adjacent token pairs seen somewhere in training: 13 of 13
+truth check: the sampler has no fact-checker or external source; fluent form is not evidence of truth.
+For real systems, hallucinations and output quality are not demonstrated here; evaluate the real model.

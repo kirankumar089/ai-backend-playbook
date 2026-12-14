@@ -1,0 +1,11 @@
+tickets rows 1000 duplicate text rows 419
+duplicate text memorizer random split 0.84 test 250
+duplicate text memorizer held-out-text split 0.735 test 200
+customer random 1.0
+customer held out 0.5
+target leak 0.99 noise only 0.56
+feature selection all-data 0.633 train-only 0.467
+random time split 1.0
+forward time split 0.0
+scaler train-only mean 1.5 all-data mean 21.2
+crafted gold note quotes question True

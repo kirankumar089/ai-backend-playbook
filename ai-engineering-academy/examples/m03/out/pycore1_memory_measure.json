@@ -1,0 +1,8 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-12",
+ "packages": {},
+ "timing": false,
+ "cmd": "python pycore1_memory_measure.py"
+}

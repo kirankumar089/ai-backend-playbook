@@ -1,0 +1,6 @@
+alice saves a draft; its handle is draft-9f2c
+mallory presents the handle alone (v1): {'user': 'alice', 'text': 'refund apology, first draft'}
+mallory presents the handle alone (v2): None
+alice presents it            (v2): {'user': 'alice', 'text': 'refund apology, first draft'}
+lesson: possession of a handle must not be authentication;
+       bind the handle to the verified user, like the tenant filter in the auth lesson

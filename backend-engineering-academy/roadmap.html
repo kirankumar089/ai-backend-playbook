@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en" data-root=".">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning roadmap · Backend Engineering Academy</title>
+<meta name="description" content="The complete backend engineering learning roadmap">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="./assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="./index.html"><span class="brand-mark">BE</span><span>Backend Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="./index.html" class="">Dashboard</a><a href="./roadmap.html" class="active">Roadmap</a><a href="./projects/campushub.html" class="">CampusHub</a><a href="./interview-preparation/index.html" class="">Interview prep</a><a href="./exercises/index.html" class="">Exercises</a><a href="./diagrams/index.html" class="">Diagrams</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div><section class="hero" style="padding-top:56px"><div class="hero-in"><p class="eyebrow">Roadmap</p><h1>The complete <em>learning roadmap</em></h1>
+<p class="lede">17 modules, 162 lessons and module reviews, one evolving project. About 468.5 hours of study and practice: roughly 50 weeks at 10 hours a week.</p></div></section>
+<div class="wide">
+
+<h2 class="section-title page-h2" id="map">1 · The map: seven phases</h2>
+<p class="section-sub">Each phase ends with a milestone you can demonstrate. Do not move on until you can.</p>
+<div class="table-wrap"><table><thead><tr><th>Phase</th><th>Modules</th><th>Effort</th><th>At 10 h/week</th><th>Milestone</th></tr></thead><tbody><tr><td><strong>1. Foundations</strong></td><td>M1, M2</td><td class="num">49.5 h</td><td class="num">weeks 1–5</td><td>Trace one web request end to end, naming every layer it crosses, and explain why a server with 200 threads can still fall over.</td></tr><tr><td><strong>2. Core backend engineering</strong></td><td>M3, M4, M5</td><td class="num">83 h</td><td class="num">weeks 6–14</td><td>Run CampusHub on PostgreSQL with correct transactions, layered code, and login with role-based access, with no known injection or access-control holes.</td></tr><tr><td><strong>3. Frameworks &amp; quality</strong></td><td>M6, M7, M15</td><td class="num">88.5 h</td><td class="num">weeks 15–23</td><td>Both frameworks serve the same API contract, and a test suite (including Testcontainers) runs green in under two minutes.</td></tr><tr><td><strong>4. Scale &amp; decouple</strong></td><td>M9, M8</td><td class="num">47 h</td><td class="num">weeks 24–28</td><td>Cut a hot endpoint&#x27;s latency with a measured Redis cache, and publish grade events through an outbox that survives crashes and duplicates.</td></tr><tr><td><strong>5. Ship &amp; run</strong></td><td>M11, M10, M12</td><td class="num">84 h</td><td class="num">weeks 29–37</td><td>git push builds, tests, containerises and deploys CampusHub to a Kubernetes cluster, and you can roll it back in minutes.</td></tr><tr><td><strong>6. Production-grade</strong></td><td>M13, M14</td><td class="num">54 h</td><td class="num">weeks 38–43</td><td>Place every component on AWS deliberately, then find a staged production fault using only logs, metrics and traces.</td></tr><tr><td><strong>7. Think like an architect</strong></td><td>M16, M17</td><td class="num">62.5 h</td><td class="num">weeks 44–50</td><td>Defend a full system design for 4 million users in 45 minutes, and run a production-readiness review on CampusHub.</td></tr></tbody></table></div>
+
+<h2 class="section-title page-h2" id="order">2 · Recommended learning order</h2>
+<p class="section-sub">The module numbers follow your brief and never change. The <em>study</em> order differs from the numbers in four places, each for a reason.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart LR
+  s1[&quot;1. M1 Fundamentals&quot;]
+  s2[&quot;2. M2 Networking&quot;]
+  s1 --&gt; s2
+  s3[&quot;3. M3 Architecture&quot;]
+  s2 --&gt; s3
+  s4[&quot;4. M4 Databases&quot;]
+  s3 --&gt; s4
+  s5[&quot;5. M5 Security&quot;]
+  s4 --&gt; s5
+  s6[&quot;6. M6 Java &amp; Spring&quot;]
+  s5 --&gt; s6
+  s7[&quot;7. M7 Python &amp; FastAPI&quot;]
+  s6 --&gt; s7
+  s8[&quot;8. M15 Testing&quot;]
+  s7 --&gt; s8
+  s9[&quot;9. M9 Caching &amp; performance&quot;]
+  s8 --&gt; s9
+  s10[&quot;10. M8 Messaging&quot;]
+  s9 --&gt; s10
+  s11[&quot;11. M11 Linux &amp; DevOps&quot;]
+  s10 --&gt; s11
+  s12[&quot;12. M10 Docker&quot;]
+  s11 --&gt; s12
+  s13[&quot;13. M12 Kubernetes&quot;]
+  s12 --&gt; s13
+  s14[&quot;14. M13 Cloud &amp; distributed&quot;]
+  s13 --&gt; s14
+  s15[&quot;15. M14 Observability&quot;]
+  s14 --&gt; s15
+  s16[&quot;16. M16 System design&quot;]
+  s15 --&gt; s16
+  s17[&quot;17. M17 Advanced&quot;]
+  s16 --&gt; s17" role="img" aria-label="Study order"></div></div>
+<figcaption><strong>Study order.</strong> Follow the arrows left to right.</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Module</th><th>Needs</th><th>Why here</th></tr></thead><tbody><tr><td class="num">1</td><td><strong>M1</strong> Computer Science &amp; Backend Fundamentals</td><td>-</td><td></td></tr><tr><td class="num">2</td><td><strong>M2</strong> Networking &amp; Web Fundamentals</td><td>M1</td><td></td></tr><tr><td class="num">3</td><td><strong>M3</strong> Backend Architecture &amp; Application Design</td><td>M1, M2</td><td></td></tr><tr><td class="num">4</td><td><strong>M4</strong> Database Engineering</td><td>M1, M3</td><td></td></tr><tr><td class="num">5</td><td><strong>M5</strong> Authentication &amp; Security</td><td>M2, M3, M4</td><td></td></tr><tr><td class="num">6</td><td><strong>M6</strong> Java &amp; Spring Boot Backend Engineering</td><td>M1, M3, M4, M5</td><td></td></tr><tr><td class="num">7</td><td><strong>M7</strong> Python &amp; FastAPI Backend Engineering</td><td>M1, M3, M4, M5</td><td></td></tr><tr><td class="num">8</td><td><strong>M15</strong> Testing &amp; Quality Engineering</td><td>M3, M6</td><td>Placed right after both frameworks, while you still remember the code you want to test.</td></tr><tr><td class="num">9</td><td><strong>M9</strong> Caching &amp; Performance Engineering</td><td>M2, M4, M6</td><td>Before messaging: caching is the gentler first scaling step, and CampusHub hits slow reads before it needs events.</td></tr><tr><td class="num">10</td><td><strong>M8</strong> Messaging &amp; Event-Driven Systems</td><td>M3, M4, M6</td><td>After caching: events are a bigger conceptual jump and need databases and a framework in your head.</td></tr><tr><td class="num">11</td><td><strong>M11</strong> Linux &amp; DevOps Fundamentals</td><td>M1, M2</td><td>Before Docker: a container is a Linux process with extra isolation, so Linux has to come first.</td></tr><tr><td class="num">12</td><td><strong>M10</strong> Docker &amp; Containerization</td><td>M1, M2, M11</td><td></td></tr><tr><td class="num">13</td><td><strong>M12</strong> Kubernetes &amp; Container Orchestration</td><td>M2, M10</td><td></td></tr><tr><td class="num">14</td><td><strong>M13</strong> Cloud &amp; Distributed Systems</td><td>M2, M4, M8, M12</td><td></td></tr><tr><td class="num">15</td><td><strong>M14</strong> Observability &amp; Production Engineering</td><td>M3, M12</td><td></td></tr><tr><td class="num">16</td><td><strong>M16</strong> System Design &amp; Scalability</td><td>M2, M4, M8, M9, M13</td><td></td></tr><tr><td class="num">17</td><td><strong>M17</strong> Advanced Backend Engineering</td><td>M5, M13, M14, M16</td><td></td></tr></tbody></table></div>
+
+<h2 class="section-title page-h2" id="deps">3 · Dependencies between modules</h2>
+<p class="section-sub">An arrow means "you need this first". Concepts are taught as chains, not as isolated topics:</p><ul><li><strong>Request handling:</strong> operating systems → processes and threads → concurrency → asynchronous programming → backend request handling → thread pools → performance.</li><li><strong>Web path:</strong> networking → HTTP → REST APIs → reverse proxy → load balancer → API gateway → microservices.</li><li><strong>Data path:</strong> SQL → transactions → indexes → connection pooling → database scaling → distributed systems.</li></ul>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart LR
+  subgraph p1[&quot;Foundations&quot;]
+    m01[&quot;1 · Fundamentals&quot;]
+    m02[&quot;2 · Networking&quot;]
+  end
+  subgraph p2[&quot;Core backend engineering&quot;]
+    m03[&quot;3 · Architecture&quot;]
+    m04[&quot;4 · Databases&quot;]
+    m05[&quot;5 · Security&quot;]
+  end
+  subgraph p3[&quot;Frameworks &amp; quality&quot;]
+    m06[&quot;6 · Java &amp; Spring&quot;]
+    m07[&quot;7 · Python &amp; FastAPI&quot;]
+    m15[&quot;15 · Testing&quot;]
+  end
+  subgraph p4[&quot;Scale &amp; decouple&quot;]
+    m09[&quot;9 · Caching &amp; performance&quot;]
+    m08[&quot;8 · Messaging&quot;]
+  end
+  subgraph p5[&quot;Ship &amp; run&quot;]
+    m11[&quot;11 · Linux &amp; DevOps&quot;]
+    m10[&quot;10 · Docker&quot;]
+    m12[&quot;12 · Kubernetes&quot;]
+  end
+  subgraph p6[&quot;Production-grade&quot;]
+    m13[&quot;13 · Cloud &amp; distributed&quot;]
+    m14[&quot;14 · Observability&quot;]
+  end
+  subgraph p7[&quot;Think like an architect&quot;]
+    m16[&quot;16 · System design&quot;]
+    m17[&quot;17 · Advanced&quot;]
+  end
+  m01 --&gt; m02
+  m01 --&gt; m03
+  m02 --&gt; m03
+  m01 --&gt; m04
+  m03 --&gt; m04
+  m02 --&gt; m05
+  m03 --&gt; m05
+  m04 --&gt; m05
+  m01 --&gt; m06
+  m03 --&gt; m06
+  m04 --&gt; m06
+  m05 --&gt; m06
+  m01 --&gt; m07
+  m03 --&gt; m07
+  m04 --&gt; m07
+  m05 --&gt; m07
+  m03 --&gt; m08
+  m04 --&gt; m08
+  m06 --&gt; m08
+  m02 --&gt; m09
+  m04 --&gt; m09
+  m06 --&gt; m09
+  m01 --&gt; m10
+  m02 --&gt; m10
+  m11 --&gt; m10
+  m01 --&gt; m11
+  m02 --&gt; m11
+  m02 --&gt; m12
+  m10 --&gt; m12
+  m02 --&gt; m13
+  m04 --&gt; m13
+  m08 --&gt; m13
+  m12 --&gt; m13
+  m03 --&gt; m14
+  m12 --&gt; m14
+  m03 --&gt; m15
+  m06 --&gt; m15
+  m02 --&gt; m16
+  m04 --&gt; m16
+  m08 --&gt; m16
+  m09 --&gt; m16
+  m13 --&gt; m16
+  m05 --&gt; m17
+  m13 --&gt; m17
+  m14 --&gt; m17
+  m16 --&gt; m17" role="img" aria-label="Module dependencies"></div></div>
+<figcaption><strong>Module dependency graph.</strong> Grouped by phase. Modules with no incoming arrows (1) can be started immediately.</figcaption></figure>
+
+<h2 class="section-title page-h2" id="structure">4 · Folder and documentation structure</h2>
+<p class="section-sub">One folder per module, one HTML file per lesson. Open <code>index.html</code> in a browser: no server is needed.</p>
+<div class="tree">backend-engineering-academy/
+  index.html                dashboard: progress, modules, search
+  roadmap.html / roadmap.md   this plan
+  README.md  PROGRESS.md
+  assets/                   css, js, vendored mermaid + highlight.js (works offline)
+  fundamentals/           module 1  Fundamentals  (1/8 ready)
+  networking/             module 2  Networking  (0/10 ready)
+  backend-architecture/   module 3  Architecture  (0/9 ready)
+  databases/              module 4  Databases  (0/11 ready)
+  security/               module 5  Security  (0/9 ready)
+  java-spring/            module 6  Java &amp; Spring  (0/13 ready)
+  python-fastapi/         module 7  Python &amp; FastAPI  (0/10 ready)
+  messaging/              module 8  Messaging  (0/9 ready)
+  caching/                module 9  Caching &amp; performance  (0/8 ready)
+  docker/                 module 10 Docker  (0/8 ready)
+  linux-devops/           module 11 Linux &amp; DevOps  (0/10 ready)
+  kubernetes/             module 12 Kubernetes  (0/11 ready)
+  cloud/                  module 13 Cloud &amp; distributed  (0/10 ready)
+  observability/          module 14 Observability  (0/8 ready)
+  testing/                module 15 Testing  (0/8 ready)
+  system-design/          module 16 System design  (0/11 ready)
+  advanced-backend/       module 17 Advanced  (0/9 ready)
+  projects/                 the CampusHub project, stage by stage
+  diagrams/                 gallery of every diagram in the academy
+  exercises/                every hands-on exercise in one place
+  interview-preparation/    questions by module and level
+  examples/                 runnable code that the lessons quote (Java 21, Python 3)
+  src/                      lesson sources (tag-based HTML)
+  tools/                    curriculum.py, build.py, verify.py, AUTHORING.md</div>
+
+<h2 class="section-title page-h2" id="timeline">5 · Timeline and milestones</h2>
+<div class="cols-3">
+<div class="card"><h4>Steady · 10 h/week</h4><p><strong>47 weeks</strong> (~11 months). Recommended alongside a full-time job.</p></div>
+<div class="card"><h4>Focused · 20 h/week</h4><p><strong>24 weeks</strong> (~6 months).</p></div>
+<div class="card"><h4>Light · 5 h/week</h4><p><strong>94 weeks</strong> (~22 months). Fine, if you do the exercises.</p></div></div>
+<p>Hours include reading, running the examples and doing each exercise, plus 4 hours per module applying the material to CampusHub. They exclude the time to <em>master</em> a topic, which comes from using it at work.</p>
+
+<h2 class="section-title page-h2" id="project">6 · CampusHub: how the project evolves</h2>
+<p class="section-sub">A multi-school management platform: students, teachers, classes, grades, fees, timetables, notifications. Each module adds one capability, in study order.</p>
+<div class="table-wrap"><table><thead><tr><th>Module</th><th>Stage</th><th>What changes in CampusHub</th></tr></thead><tbody><tr><td><strong>M1</strong></td><td>Stage 0: The seed</td><td>CampusHub starts as a tiny Java program. You measure it, make it fail on purpose, and learn to read what the machine is doing. The login rush at 8:00 on Monday morning is the first problem you model.</td></tr><tr><td><strong>M2</strong></td><td>Stage 1: Talking HTTP</td><td>CampusHub gets a public hostname, TLS, and a reverse proxy in front. The first REST API (students and classes) is designed on paper before a line of code.</td></tr><tr><td><strong>M3</strong></td><td>Stage 2: Structure</td><td>The CampusHub monolith takes shape as a layered Spring Boot application with clear module boundaries (students, academics, billing) so it can be split later if needed.</td></tr><tr><td><strong>M4</strong></td><td>Stage 3: Persistence</td><td>CampusHub moves from in-memory lists to PostgreSQL. Enrolling a student into a class with limited seats becomes the running example for transactions, locks and race conditions.</td></tr><tr><td><strong>M5</strong></td><td>Stage 4: Identity</td><td>CampusHub gets registration and login, JWT access and refresh tokens, and role-based access for administrators, teachers, students and parents, plus the first security review.</td></tr><tr><td><strong>M6</strong></td><td>Stage 5: Spring in depth</td><td>The CampusHub monolith is hardened: JPA mappings reviewed, transactions defined at the right boundaries, Spring Security wired to the JWT design, async work separated from request threads.</td></tr><tr><td><strong>M7</strong></td><td>Stage 5b: A reporting service</td><td>Report-card generation and analytics move into a separate FastAPI service. This is CampusHub&#x27;s first service boundary, and your first real cross-service contract.</td></tr><tr><td><strong>M15</strong></td><td>Stage 6: The quality gate</td><td>CampusHub gets a layered test suite that runs in the pipeline, including Testcontainers for PostgreSQL and a contract test guarding the boundary with the reporting service.</td></tr><tr><td><strong>M9</strong></td><td>Stage 7: Speed</td><td>Timetable and report-card reads dominate CampusHub traffic. You baseline them, add Redis cache-aside, measure the result, and write down how each cached value is invalidated.</td></tr><tr><td><strong>M8</strong></td><td>Stage 8: Events</td><td>Publishing a grade now emits an event. Notifications, audit logging and report generation each react independently, and failures in one no longer slow down the others.</td></tr><tr><td><strong>M11</strong></td><td>Stage 9: The pipeline</td><td>Every push to CampusHub is built and tested automatically, versioned artifacts are stored, and a deployment can be rolled back in minutes. Infrastructure is described in Terraform.</td></tr><tr><td><strong>M10</strong></td><td>Stage 10: Containers</td><td>CampusHub, its FastAPI service, PostgreSQL, Redis and Kafka run together from one docker compose command, and the pipeline starts publishing images.</td></tr><tr><td><strong>M12</strong></td><td>Stage 11: The cluster</td><td>CampusHub runs as Deployments behind an Ingress, with config in ConfigMaps and Secrets, PostgreSQL as a StatefulSet, autoscaling on load, and a Helm chart for repeatable releases.</td></tr><tr><td><strong>M13</strong></td><td>Stage 12: Cloud &amp; resilience</td><td>CampusHub moves to AWS across multiple availability zones. A failing notification provider is simulated, and the system degrades gracefully instead of falling over.</td></tr><tr><td><strong>M14</strong></td><td>Stage 13: Seeing inside</td><td>CampusHub emits structured logs, Prometheus metrics and OpenTelemetry traces. You define SLOs, then run a staged incident and find the cause using only your dashboards.</td></tr><tr><td><strong>M16</strong></td><td>Stage 14: Scale design</td><td>What if CampusHub had 5,000 schools and 4 million users? You size it with back-of-envelope maths, find the first three bottlenecks and design around them.</td></tr><tr><td><strong>M17</strong></td><td>Stage 15: The platform</td><td>CampusHub becomes a true multi-tenant platform: each school is a tenant with isolated data, an API gateway fronts every service, and a second region provides recovery.</td></tr></tbody></table></div>
+
+<h2 class="section-title page-h2" id="status">7 · Content status</h2>
+<div class="table-wrap"><table><thead><tr><th>Module</th><th>Name</th><th>Lessons ready</th><th>Study time</th></tr></thead><tbody><tr><td>M1</td><td>Fundamentals</td><td class="num">1/8</td><td class="num">19 h</td></tr><tr><td>M2</td><td>Networking</td><td class="num">0/10</td><td class="num">22.5 h</td></tr><tr><td>M3</td><td>Architecture</td><td class="num">0/9</td><td class="num">21 h</td></tr><tr><td>M4</td><td>Databases</td><td class="num">0/11</td><td class="num">27 h</td></tr><tr><td>M5</td><td>Security</td><td class="num">0/9</td><td class="num">23 h</td></tr><tr><td>M6</td><td>Java &amp; Spring</td><td class="num">0/13</td><td class="num">34.5 h</td></tr><tr><td>M7</td><td>Python &amp; FastAPI</td><td class="num">0/10</td><td class="num">23 h</td></tr><tr><td>M8</td><td>Messaging</td><td class="num">0/9</td><td class="num">21 h</td></tr><tr><td>M9</td><td>Caching &amp; performance</td><td class="num">0/8</td><td class="num">18 h</td></tr><tr><td>M10</td><td>Docker</td><td class="num">0/8</td><td class="num">19.5 h</td></tr><tr><td>M11</td><td>Linux &amp; DevOps</td><td class="num">0/10</td><td class="num">25 h</td></tr><tr><td>M12</td><td>Kubernetes</td><td class="num">0/11</td><td class="num">27.5 h</td></tr><tr><td>M13</td><td>Cloud &amp; distributed</td><td class="num">0/10</td><td class="num">25.5 h</td></tr><tr><td>M14</td><td>Observability</td><td class="num">0/8</td><td class="num">20.5 h</td></tr><tr><td>M15</td><td>Testing</td><td class="num">0/8</td><td class="num">19 h</td></tr><tr><td>M16</td><td>System design</td><td class="num">0/11</td><td class="num">31 h</td></tr><tr><td>M17</td><td>Advanced</td><td class="num">0/9</td><td class="num">23.5 h</td></tr></tbody></table></div>
+</div></div>
+<script src="./assets/js/curriculum.js"></script><script src="./assets/vendor/highlight.min.js"></script><script src="./assets/vendor/mermaid.min.js"></script><script src="./assets/js/academy.js"></script>
+</body>
+</html>

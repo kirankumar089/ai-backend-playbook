@@ -1,0 +1,54 @@
+recorded
+ 1 client->server {"id":1,"jsonrpc":"2.0","method":"server/discover","params":{"_meta":"{...}"}}
+ 2 server->client {"id":1,"jsonrpc":"2.0","result":{"_meta":"{...}","cacheScope":"private","capabilities":{"prompts":{"listChanged":true},"resources":{"listChanged":true,"subscribe":true},"tools":{"listChanged":true}},"resultType":"complete","suppo...
+ 3 client->server {"id":2,"jsonrpc":"2.0","method":"tools/list","params":{"_meta":"{...}"}}
+ 4 server->client {"id":2,"jsonrpc":"2.0","result":{"_meta":"{...}","cacheScope":"private","resultType":"complete","tools":[{"description":"Look up one support ticket by its id (for example T-00001).","inputSchema":{"properties":{"ticket_id":{"titl...
+ 5 client->server {"id":3,"jsonrpc":"2.0","method":"tools/call","params":{"_meta":"{...}","arguments":{"ticket_id":"T-00001"},"name":"lookup_ticket"}}
+ 6 server->client {"id":3,"jsonrpc":"2.0","result":{"_meta":"{...}","content":[{"text":"{\n  \"status\": \"closed\",\n  \"priority\": \"high\",\n  \"plan\": \"pro\",\n  \"resolution_hours\": 12.24\n}","type":"text"}],"isError":false,"resultType":"c...
+ 7 client->server {"id":4,"jsonrpc":"2.0","method":"resources/templates/list","params":{"_meta":"{...}"}}
+ 8 server->client {"id":4,"jsonrpc":"2.0","result":{"_meta":"{...}","cacheScope":"private","resourceTemplates":[{"description":"The full text of one help-centre document.","mimeType":"text/plain","name":"policy","uriTemplate":"meridian://policy/{do...
+ 9 client->server {"id":5,"jsonrpc":"2.0","method":"resources/read","params":{"_meta":"{...}","uri":"meridian://policy/MKB-031"}}
+10 server->client {"id":5,"jsonrpc":"2.0","result":{"_meta":"{...}","cacheScope":"private","contents":[{"mimeType":"text/plain","text":"A customer submitted this note while describing a workspace handoff. It is retained as an unverified contributio...
+11 client->server {"id":6,"jsonrpc":"2.0","method":"prompts/list","params":{"_meta":"{...}"}}
+12 server->client {"id":6,"jsonrpc":"2.0","result":{"_meta":"{...}","cacheScope":"private","prompts":[{"arguments":[{"name":"ticket_text","required":true}],"description":"A reusable instruction for triaging a ticket.","name":"triage"}],"resultType"...
+13 client->server {"id":7,"jsonrpc":"2.0","method":"prompts/get","params":{"_meta":"{...}","arguments":{"ticket_text":"A login is failing."},"name":"triage"}}
+14 server->client {"id":7,"jsonrpc":"2.0","result":{"_meta":"{...}","description":"A reusable instruction for triaging a ticket.","messages":[{"content":{"text":"Classify this support ticket as urgent or not urgent and say why in one sentence:\nA l...
+client->server {
+ "id": 3,
+ "jsonrpc": "2.0",
+ "method": "tools/call",
+ "params": {
+  "_meta": {
+   "io.modelcontextprotocol/clientCapabilities": {},
+   "io.modelcontextprotocol/clientInfo": {
+    "name": "mcp",
+    "version": "0.1.0"
+   },
+   "io.modelcontextprotocol/protocolVersion": "2026-07-28"
+  },
+  "arguments": {
+   "ticket_id": "T-00001"
+  },
+  "name": "lookup_ticket"
+ }
+}
+server->client {
+ "id": 3,
+ "jsonrpc": "2.0",
+ "result": {
+  "_meta": {
+   "io.modelcontextprotocol/serverInfo": {
+    "name": "meridian-support",
+    "version": ""
+   }
+  },
+  "content": [
+   {
+    "text": "{\n  \"status\": \"closed\",\n  \"priority\": \"high\",\n  \"plan\": \"pro\",\n  \"resolution_hours\": 12.24\n}",
+    "type": "text"
+   }
+  ],
+  "isError": false,
+  "resultType": "complete"
+ }
+}

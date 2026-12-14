@@ -1,0 +1,9 @@
+unfiltered top-3: identity-2, identity-3, identity-new
+pre-filter top-3 among billing: far-billing, policy-new, billing-low
+post-filter after global top-3: 
+requested k=3, got=0 after post-filter; several high-ranked other-team items leave zero billing hits
+persist/reload: ids=['billing-low', 'far-billing', 'identity-2', 'identity-3', 'identity-new', 'login', 'policy-new', 'policy-old']; top-2=['identity-2', 'identity-3']; files=['store.json', 'store.npy']
+delete login=True; remaining=7
+add new after reload=['billing-low', 'far-billing', 'identity-2', 'identity-3', 'identity-new', 'new', 'policy-new', 'policy-old']
+dimension guard: expected vector shape (3,), got (2,)
+MiniVectorStore is a teaching toy: no concurrent writers, transactions, auth, robust deletes, backup, or scale testing.

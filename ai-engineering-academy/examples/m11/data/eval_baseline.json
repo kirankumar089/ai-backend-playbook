@@ -1,0 +1,332 @@
+{
+ "k": 3,
+ "records": [
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q01"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q02"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q03"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q04"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q05"
+  },
+  {
+   "correct": false,
+   "hit": false,
+   "id": "q06"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q07"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q08"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q09"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q10"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q11"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q12"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q13"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q14"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q15"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q16"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q17"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q18"
+  },
+  {
+   "correct": false,
+   "hit": false,
+   "id": "q19"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q20"
+  },
+  {
+   "correct": false,
+   "hit": false,
+   "id": "q21"
+  },
+  {
+   "correct": false,
+   "hit": false,
+   "id": "q22"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q23"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q24"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q25"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q26"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q27"
+  },
+  {
+   "correct": false,
+   "hit": false,
+   "id": "q28"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q29"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q30"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q31"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q32"
+  },
+  {
+   "correct": false,
+   "hit": false,
+   "id": "q33"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q34"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q35"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q36"
+  },
+  {
+   "correct": false,
+   "hit": false,
+   "id": "q37"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q38"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q39"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q40"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q41"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q42"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q43"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q44"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q45"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q46"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q47"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q48"
+  },
+  {
+   "correct": false,
+   "hit": false,
+   "id": "q49"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q50"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q51"
+  },
+  {
+   "correct": false,
+   "hit": false,
+   "id": "q52"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q53"
+  },
+  {
+   "correct": false,
+   "hit": true,
+   "id": "q54"
+  },
+  {
+   "correct": true,
+   "hit": true,
+   "id": "q55"
+  },
+  {
+   "correct": true,
+   "hit": null,
+   "id": "q56"
+  },
+  {
+   "correct": false,
+   "hit": null,
+   "id": "q57"
+  },
+  {
+   "correct": false,
+   "hit": null,
+   "id": "q58"
+  },
+  {
+   "correct": false,
+   "hit": null,
+   "id": "q59"
+  },
+  {
+   "correct": false,
+   "hit": null,
+   "id": "q60"
+  },
+  {
+   "correct": false,
+   "hit": null,
+   "id": "q61"
+  },
+  {
+   "correct": false,
+   "hit": null,
+   "id": "q62"
+  },
+  {
+   "correct": false,
+   "hit": null,
+   "id": "q63"
+  },
+  {
+   "correct": false,
+   "hit": false,
+   "id": "q64"
+  }
+ ],
+ "summary": {
+  "correct": "22/64",
+  "false_refusals": 4,
+  "hit": "46/56",
+  "honest_refusals": 1
+ },
+ "threshold": 1
+}

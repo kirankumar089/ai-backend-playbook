@@ -1,0 +1,141 @@
+<lede>Fine-tuning succeeds or fails on the dataset, not on the hyperparameters. This lesson is the paper discipline of building one: the instruction and response formats the tools actually expect, chat templates and loss masking, and a by-hand audit of eight invented rows that catches the four mistakes that ruin training sets.</lede>
+
+<objectives><li>Describe the instruction/response and conversational formats named by the TRL documentation, and what a chat template does to a row.</li><li>Audit a small dataset by hand for duplicates, personal data, empty rows and leakage.</li><li>Split a cleaned dataset into train and validation by hand and say why the split is frozen.</li><li>Apply a licence, provenance and personal-data checklist before training on anything.</li></objectives>
+
+<prereq>Read <a href="lesson:m09/pretraining-sft">pretraining and SFT</a> for what the loss teaches, and <a href="lesson:m04/splits-leakage">splits and leakage</a> from data engineering. Nothing here is run or installed; the formats are read from documentation and every row used in arithmetic is invented.</prereq>
+
+<step id="what" title="A fine-tuning dataset is examples of the behaviour you want">
+<p>A fine-tuning dataset is a collection of examples, each of which pairs an input the model will actually see with the output you want it to produce. Two broad shapes cover most instruction tuning. The instruction/response shape stores a prompt and the desired completion; the conversational shape stores a list of messages, each with a role such as user or assistant and its content. The Hugging Face TRL "dataset formats" documentation, read 14 December 2026, names exactly these two formats, "standard" (plain text strings) and "conversational" (sequences of messages where each message has a role and content), and further distinguishes dataset types by task: language modelling, prompt-only, prompt-completion and preference types among them. For supervised fine-tuning the natural fit is the prompt-completion pair, or a full dialogue stored as messages.</p>
+<p>What the examples share is more important than their shape: every row is a claim that "given this input, that output is good". The model's new behaviour is the average of those claims, which is why the audit work later in this lesson happens before any training thought.</p>
+</step>
+
+<step id="why" title="Quality decides, quantity only scales">
+<p>The design principle of this lesson, stated as a principle rather than a measured law: the quality of the examples decides what the tuned model does, and quantity only decides how smoothly that behaviour is learned. A dataset with wrong labels, duplicates and leaking rows teaches the model exactly those flaws, and no training setting repairs bad examples. When in doubt, a smaller set of verified, representative rows beats a larger unexamined pile; the TRL documentation itself separates dataset "format" (how data is structured) from dataset "type" (the task and its columns), which is a reminder that structure and intent both need to be right before a trainer is pointed at the data.</p>
+<p>Representativeness is part of quality. If the rows are all short polite questions and production traffic is long frustrated tickets, the model learns a distribution that does not match the job. That is why this lesson audits content as well as structure: duplicates inflate unimportant patterns, personal data creates the legal exposure of <a href="lesson:m18/privacy-supply-chain">Module 18</a>, and leakage between splits produces scores you cannot trust, the failure of <a href="lesson:m04/splits-leakage">Module 4</a>.</p>
+</step>
+
+<step id="relevance" title="Meridian's routing dataset has a job to do">
+<p>Meridian's eventual fine-tuning stage routes tickets into fixed categories, so its dataset is a set of ticket texts paired with the correct category or a short answer in the house format. The relevance of dataset discipline is immediate: routing is exactly the kind of narrow, repetitive behaviour where a few hundred good rows teach a lot, and also exactly the kind where ten wrong labels quietly set a ceiling on everything downstream. The held-out questions that will later judge the tuned model come from the same collection effort, so the audit habits here protect both the training signal and the evaluation.</p>
+<p>For a backend engineer the mental model is migration data: you would not load a table without checking types, duplicates and constraints, and you would not trust a migration tested on rows it saw during development.</p>
+</step>
+
+<step id="internals" title="Chat templates, loss masking and what the row becomes">
+<p>A row is not trained as raw text. The TRL documentation shows conversational rows being rendered through a chat template, its example calling the tokenizer's chat-template application to turn a list of messages into one token string the model consumes; the same documentation notes that different models handle their special formatting themselves, which is why the template belongs to the model, not to your dataset. What your dataset stores is structured messages; what the trainer feeds the model is the template-rendered token sequence.</p>
+<p>Loss masking, introduced in <a href="lesson:m09/pretraining-sft">Module 9</a>, is the second half: during supervised fine-tuning the loss is computed only on the target part of the sequence, the completion and its formatting tokens, not on the prompt. The practical consequence is parity: the rendering used at training time and at serving time must match, including the template's special tokens. A model trained with one template and served with another sees systematically unfamiliar inputs, and the fine-tune underperforms for a reason no amount of extra epochs fixes. Template parity is the single most quoted silent failure of fine-tuning datasets.</p>
+</step>
+
+<step id="lifecycle" title="From raw tickets to a frozen, versioned split">
+<p>The lifecycle of a dataset is a pipeline with an audit gate at every stage. Collection gathers real inputs and their correct outputs, from logs, human writers or both. Cleaning drops exact and near duplicates, empty or truncated rows, and rows whose inputs could not occur in production. Redaction removes or masks personal data. The leakage check asks whether any underlying entity, a ticket, a customer, a document, appears in two different splits. The split divides the cleaned rows into train and validation, and versioning freezes the result, so that later a training run can be reproduced and compared, the discipline of <a href="lesson:m17/experiments-versioning">Module 17</a>.</p>
+<p>Freezing matters more than it sounds. If the split is re-made with new rows after every experiment, no two runs are comparable and no score means anything. The split is part of the experiment's identity: same data version, same questions, then the comparisons in <a href="lesson:m12/customize-decision">the decision lesson</a> are honest.</p>
+</step>
+
+<step id="visual" title="Read the pipeline, the mask and the audit loop">
+<p>Diagram A is the pipeline: every row passes each gate in order, and the arrows name what each gate removes or records; nothing enters the split unexamined. Diagram B shows what happens inside one row: the chat template renders the stored messages into a token sequence, the loss mask ignores the prompt positions, and gradients flow only from the completion positions into the weights, which is why the completion text is the part that must be right. Diagram C is the audit loop: a sample of rows is judged by hand, flagged rows are dropped, redacted or moved, the corrected counts are checked back against the audit log (the two-way arrow), and every change is written down with a reason. Together the three pictures cover structure, mechanics and process; the arithmetic in the numeric step runs the same pipeline on numbers.</p>
+<diagram title="The dataset pipeline with an audit gate at each stage" caption="Each arrow names what the gate removes or records. A row reaches the frozen split only after the duplicate, personal-data, emptiness and leakage checks; the version step writes down what passed.">
+flowchart TD
+  C["Collect: real inputs and correct outputs"] --> D["Deduplicate: exact and near-identical rows"]
+  D --> P["Personal-data scan: redact or drop"]
+  P --> E["Emptiness and truncation check"]
+  E --> L["Leakage check: one entity must not span two splits"]
+  L --> S["Freeze and version the train and validation split"]
+</diagram>
+<diagram title="One row through the chat template and the loss mask" caption="The template renders stored messages into tokens; the mask excludes prompt positions from the loss, so only completion positions produce gradients. Template parity between training and serving is the hidden assumption.">
+flowchart TD
+  R["One row (invented): messages with roles"] --> T["Chat template renders tokens with the model's own special tokens"]
+  T --> M["Loss mask: prompt positions ignored, completion positions trained"]
+  M --> G["Gradients from completion positions only"]
+  G --> W["Weights (or adapters) learn to produce the target answer"]
+</diagram>
+<diagram title="The audit loop, with its log as the source of truth" caption="The two-way arrow is the reconciliation: corrected row counts are checked back against the audit log so nothing was dropped or kept silently.">
+flowchart TD
+  A["Audit a sample by hand"] --> F{"Row flagged: duplicate, personal data, empty or leaking?"}
+  F -->|"yes"| X["Fix: drop, redact or move the row, with a reason"]
+  F -->|"no"| K["Keep the row and note the reason"]
+  X --> S2["Audit log: every decision with a reason"]
+  K --> S2
+  S2 -->|"counts reconciled against decisions"| R["Re-count the rows before freezing"]
+</diagram>
+</step>
+
+<step id="analogy" title="The examples become habits">
+<p>The training examples are to a language model what the worked cases are to a new hire during supervised practice. Show a new hire forty examples where the answer is a terse one-word category, and their default becomes terse one-word answers. Show three near-identical cases, and the model over-learns that one pattern; show two contradictory labels for the same input, and the best it can do is average them, which is wrong in both directions. Nothing about the training loop is smart enough to filter intentions: the loss simply rewards reproducing what is in the rows.</p>
+<p>The analogy also explains redaction. A new hire who memorises a customer's email from a practice case carries it forward everywhere; a model trained on rows containing personal data has the same exposure baked into weights, where deletion is not a database operation but a retraining decision. That asymmetry, cheap redaction before training versus expensive rewriting after, is why the personal-data gate comes early in the pipeline.</p>
+</step>
+
+<step id="numeric" title="Audit eight invented rows, then split by hand">
+<p>The rows are invented; the audit is done on paper. Start with 8 rows in the table below. Row 2 is an exact duplicate of row 1: drop, 8 - 1 = 7 rows. Row 3 is a near-duplicate of row 1, the same ticket with one synonym changed: drop, 7 - 1 = 6. Row 4 contains a customer email: redact in place, the row stays, still 6. Row 5 has an empty completion: drop, 6 - 1 = 5. Row 6 describes the same underlying ticket as row 1, only rephrased, so keeping both would let one ticket influence both training and evaluation: drop, 5 - 1 = 4. Rows 7 and 8 are clean and stay. Final count: 4 usable rows, from 8, and four of the eight originals were removed for four different reasons.</p>
+<p>Now the split, by hand. A validation share of 25%: 4 rows x 0.25 = 1 row in validation, 4 - 1 = 3 in training. Deliberate variation: if the evaluation needs at least 2 validation rows, the split becomes 2 and 2, that is 50% each, and the training signal halves; with so few rows the honest conclusion is to collect more rows before training, not to shrink validation. The arithmetic says what the judgement should: at 4 clean rows, the dataset is not ready, and that conclusion is the point of the exercise.</p>
+<codeblock lang="text" title="Not run here: the eight invented audit rows on paper">row 1: prompt "printer will not connect"          completion "hardware"   keep
+row 2: prompt "printer will not connect"          completion "hardware"   exact duplicate of row 1, drop
+row 3: prompt "printer won't connect"             completion "hardware"   near-duplicate of row 1, drop
+row 4: prompt "order for j.doe@example.com late"   completion "shipping"   personal data, redact then keep
+row 5: prompt "screen flickers at night"          completion ""           empty completion, drop
+row 6: prompt "my printer refuses to connect"      completion "hardware"   same ticket as row 1, leakage, drop
+row 7: prompt "refund for duplicate charge"       completion "billing"    keep
+row 8: prompt "cannot log in after password reset" completion "accounts"  keep</codeblock>
+</step>
+
+<step id="python" title="Read the formats from the TRL documentation">
+<p>Nothing in this lesson is run, installed or called anywhere; the snippets below are copied as constructs from the TRL "dataset formats" documentation page, read 14 December 2026, and nothing was executed. The first block is the documentation's own prompt-completion example in standard format and its conversational counterpart; the TRL page also lists a language-modelling type that stores a full "text" column and preference types with "chosen" and "rejected" completions. The second block is the conversational messages shape, each message a role plus content, exactly as the documentation describes it.</p>
+<p>Reading them is the exercise: each construct matches a row of the audit table in the numeric step, the prompt being what production will send and the completion being the claim about good output. Whether your project stores standard or conversational rows, the fields you must be able to name on paper are the same: which part is input, which part is target, and which template will render the pair.</p>
+<codeblock lang="python" level="learning" title="Not run here: prompt-completion examples from the TRL dataset formats page, read 14 December 2026"># standard format
+prompt_completion_example = {"prompt": "The sky is", "completion": " blue."}
+# conversational format
+prompt_completion_example = {"prompt": [{"role": "user", "content": "What color is the sky?"}],
+                             "completion": [{"role": "assistant", "content": "It is blue."}]}</codeblock>
+<codeblock lang="python" level="learning" title="Not run here: the messages shape, from the same page">messages = [
+    {"role": "user", "content": "Hello, how are you?"},
+    {"role": "assistant", "content": "I'm doing great. How can I help you today?"},
+]</codeblock>
+</step>
+
+<step id="realworld" title="Where real datasets come from, and the synthetic caution">
+<p>Real instruction datasets come from three places: existing product data, such as resolved tickets with their outcome; human-written examples produced for training; and public datasets redistributed through hubs. Each has a different failure profile. Product data is representative but carries personal data and historical mistakes; human-written data is clean but expensive and may drift from real traffic; public data is cheap but its licence, provenance and quality are unknown until read, which is what the enterprise checklist below is for.</p>
+<p>Synthetic data, examples generated by a model, is a tempting fourth source, and the caution is structural: a model's outputs carry the model's errors, its style biases and its own training footprint, and none of that is visible in the row itself. Used to seed a first draft that humans then verify, synthetic rows can accelerate collection; used unverified as bulk training signal, they risk teaching the flaws at scale. Label this a design caution rather than a measured claim; the sources read for this lesson say nothing about synthetic-data quality, and the principle follows from what a loss does with whatever it is given.</p>
+</step>
+
+<step id="enterprise" title="The licence, provenance and personal-data checklist">
+<p>Before a dataset enters training, an enterprise asks four questions and writes the answers down. Licence: does the licence of the data, and of the base model it will tune, permit this use and this kind of derivative artefact? Provenance: who wrote each slice, when, and under what consent? Personal data: has the scan of <a href="lesson:m18/privacy-supply-chain">Module 18</a> been run, and is redaction documented? Retention: where does the dataset live, who can read it, and when does it expire?</p>
+<p>The uncomfortable enterprise truth is that training concentrates data into an artefact that outlives the data's retention policy: a document can be deleted, but weights trained on it cannot un-read it except by retraining on different rows. That asymmetry is the strongest argument for the audit gates being cheap insurance rather than bureaucracy.</p>
+<meridian title="Meridian: the dataset the routing tune will use"><p>Meridian's stage tunes a small model on ticket routing. The dataset work this lesson describes is the stage's first deliverable: collect real routed tickets, audit them with the eight-row method at scale, redact customer identifiers, freeze the train and validation split, and record the licence answer for the base model. Only then does the training project lesson pick up. Nothing is collected or built in the current study-guide phase; this is the plan the stage will follow.</p></meridian>
+</step>
+
+<step id="mistakes" title="Six dataset mistakes and what each one teaches">
+<p><strong>Template mismatch.</strong> Training rows rendered with one chat template, serving with another; the fix is parity, checked by rendering one row and one live request by hand and comparing the token strings.</p>
+<p><strong>Duplicates left in.</strong> Near-identical rows inflate one pattern and make validation scores optimistic if any copy spans splits; the fix is the dedup gate, exact first, then near-duplicate by eye on a sample.</p>
+<p><strong>Leakage across splits.</strong> The same ticket, customer or document in train and validation, the failure of <a href="lesson:m04/splits-leakage">Module 4</a> in text form; the fix is splitting by entity, not only by row.</p>
+<p><strong>Personal data baked into weights.</strong> Cheap to redact before training, expensive to undo after; the fix is the scan gate before the split is frozen.</p>
+<p><strong>Contradictory labels.</strong> The same prompt with two different completions teaches the model to hedge; the fix is a conflict check during the audit.</p>
+<p><strong>An unrepresentative set.</strong> Clean rows that look nothing like production traffic; the fix is comparing row lengths, phrasing and categories against real logs before training.</p>
+<callout type="warn" title="Not run here"><p>Nothing in this lesson was run, installed or called on any machine, including the learner's Windows laptop. The format snippets are read from the TRL documentation page of 14 December 2026 and were not executed; all audit rows, counts and splits are invented and worked by hand.</p></callout>
+</step>
+
+<step id="proscons" title="Format and source trade-offs on paper">
+<p>Standard versus conversational format: the standard prompt-completion shape is simple to inspect, diff and audit by hand, and it forces you to state the input and the target explicitly; the conversational messages shape matches how chat models are actually served, supports multi-turn examples, and matches the TRL documentation's description of role-and-content message sequences. For single-turn tasks the audit is easier in standard format; for anything multi-turn, messages are the honest representation, because flattening turns into prose throws away the role structure the template needs.</p>
+<p>Source trade-offs mirror the earlier step: product data is representative but legally sensitive; human data is clean but skewed by its authors; public data is abundant but unprovenanced; synthetic data is fast but carries an unverified model's habits. Prefer a small verified mixture with per-slice provenance over one large opaque source, because the mixture can be audited gate by gate.</p>
+</step>
+
+<step id="alternatives" title="Not every behaviour needs a dataset">
+<p>Before collecting anything, check the cheaper roads from <a href="lesson:m12/customize-decision">the decision lesson</a>. Few-shot prompting places two or three worked examples in the context on every request; if that closes the measured gap, the dataset is not yet justified. Structured outputs force the format, and retrieval supplies missing facts without any training at all. A classical classifier from <a href="lesson:m05/evaluation-metrics">Module 5</a> may be the better tool if the task is single-label routing with tabular side information, in which case the "dataset" you need is a labelled table, not instruction rows, and its audit vocabulary is the one you already own from data engineering.</p>
+<p>Keep the exit visible in the other direction too: if examples are impossible to collect honestly, say so early. A task whose correct answers require judgement nobody has written down produces a dataset of guesses, and the audit gate is where that fact should surface, before a training run manufactures confidence around it.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What are the two dataset formats the TRL documentation names?"><p>Standard, which uses plain text strings, and conversational, which uses sequences of messages where each message has a role (for example user or assistant) and content. Within each format the documentation distinguishes task types, such as language modelling, prompt-completion and preference.</p></qa>
+<qa level="fundamental" q="What is a chat template's job?"><p>It renders structured messages into the token string a specific model consumes, with the model's own special tokens. The dataset stores roles and content; the trainer feeds template-rendered tokens. The TRL documentation demonstrates this with the tokenizer's chat-template application.</p></qa>
+<qa level="intermediate" q="Why does loss masking make template parity critical?"><p>Loss masking trains only the completion positions, so the tuned behaviour is conditioned on the exact prompt rendering seen in training. If serving renders prompts differently, the behaviour is conditioned on inputs that no longer occur, and performance drops for a reason extra training does not fix.</p></qa>
+<qa level="intermediate" q="Why split by entity rather than by row?"><p>Because leakage is about information, not rows: the same ticket rephrased, the same customer or the same document appearing in two splits lets the model be evaluated on something it trained on. Splitting by the underlying entity keeps each entity in one split, the text version of the Module 4 rule.</p></qa>
+<qa level="advanced" q="Your validation score jumped after you re-made the split with fresh rows. Why is that not an improvement?"><p>The questions changed, so the comparison is unpaired: the new score measures a different set's difficulty as well as any model change. Only re-measuring the same frozen split gives evidence about the model. Freeze the split and re-run before believing any jump.</p></qa>
+<qa level="advanced" q="A team proposes bulk-generating training rows with a large model to save labelling cost. What do you insist on?"><p>A verification pass before training, per-slice provenance that marks rows synthetic, and an evaluation that includes the failure modes the generator might carry. The structural caution is that generated rows pass on the generator's errors invisibly; nothing in the sources read here measures synthetic quality, so the risk is managed by process, not by trust.</p></qa>
+</step>
+
+<step id="exercise" title="Paper exercise: audit a second eight-row set">
+<p>Here is a second invented set, a support answering task. Row 1: prompt "how do I reset my password", completion "go to settings and choose reset" (keep). Row 2: same prompt, completion "visit settings, then reset" (near-duplicate). Row 3: prompt "my card was charged twice", completion "billing" (keep, but note it mentions a card). Row 4: prompt with a full card number in it, completion "billing" (personal data). Row 5: prompt "how do I reset my password" again with completion "ask support" (contradictory label). Row 6: prompt "when will my order arrive", completion "" (empty). Row 7: prompt "my card was charged twice", completion "billing" (exact duplicate of row 3). Row 8: prompt "tracking says delivered but nothing came", completion "shipping" (keep).</p>
+<p>Worked answer: row 2 near-duplicate of row 1, drop, 8 - 1 = 7. Row 4 redact the card number in place, still 7. Row 5 contradicts row 1's label; resolve by deciding the true answer and correcting or dropping, drop for this exercise, 7 - 1 = 6. Row 6 empty completion, drop, 6 - 1 = 5. Row 7 exact duplicate of row 3, drop, 5 - 1 = 4. Split at 25%: 4 x 0.25 = 1 validation, 3 train. The audit log should read: 8 collected, 4 dropped with reasons, 1 redacted, 4 usable; and the honest next step is collecting more rows, because 3 training rows cannot carry a fine-tune.</p>
+</step>
+
+<step id="senior" title="The senior move: own the data, not the trainer">
+<p>The senior contribution to a fine-tuning project is usually the data position. Insist that the dataset is a versioned artefact with an owner, an audit log and a licence answer, and that experiment reports name the data version they ran on, in the spirit of <a href="lesson:m17/experiments-versioning">Module 17</a>. Push provenance upstream: settle consent and retention terms before collection, not after. And ask for a false-negative check, someone re-reading a few rows the audit kept, because a gate that passes everything is a gate nobody ran.</p>
+<p>Also budget for the dataset's afterlife: the task drifts, the rows age, and a tuned model's decline is usually diagnosed by finding that the world changed while the frozen split stayed still. Schedule a periodic sample of production traffic through the same audit gates, and treat a growing mismatch between the split and real requests as a re-collection trigger, not as model decay to be tuned away.</p>
+<callout type="key" title="The load-bearing idea"><p>A fine-tuning dataset is a list of claims about what good output looks like, and the model will believe all of them, including the duplicates, the leaks and the personal data. Audit every row by hand before the split, freeze and version the split, and keep the template used at training byte-identical to the one used at serving.</p></callout>
+</step>

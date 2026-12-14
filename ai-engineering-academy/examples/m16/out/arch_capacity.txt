@@ -1,0 +1,16 @@
+service_time   workers   throughput   (assumption, not a measurement)
+     0.003s        8       2666.7/s   a cached row lookup
+     0.050s        8        160.0/s   a simple REST call to another service
+     0.500s        8         16.0/s   a fast model answer
+     3.000s        8          2.7/s   a long model answer
+
+target arrival   service_time   workers needed for that rate
+            1/s        3.0s               3 concurrent model calls
+           10/s        3.0s              30 concurrent model calls
+           50/s        3.0s             150 concurrent model calls
+
+what changes when the dependency is a model:
+- the slowest layer is one network call you do not control and cannot speed up by profiling your code
+- each in-flight request HOLDS a connection, memory and (in a real system) money while it waits
+- so an AI endpoint is usually written async (or queued), not because the code is fancy,
+  but because the only resource being spent while waiting is a worker

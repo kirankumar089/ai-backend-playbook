@@ -1,0 +1,8 @@
+add("m00/env_report")
+add("m00/encoding_demo")
+add("m00/number_formats")
+add("m00/vram_budget")
+add("m00/vram_budget_7b", cmd=["vram_budget.py", "7", "4bit"])
+add("m00/vram_budget_13b", cmd=["vram_budget.py", "13", "4bit"])
+add("m00/gpu_check", timing=True, py="torch")
+add("m00/gpu_memory_probe", py="torch")

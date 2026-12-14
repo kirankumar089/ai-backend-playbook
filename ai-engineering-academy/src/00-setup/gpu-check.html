@@ -1,0 +1,138 @@
+<lede>Having an NVIDIA GPU installed does not prove that PyTorch can use it. This lesson installs the correct kind of PyTorch build, checks CUDA visibility, runs an arithmetic workload with proper synchronization, and teaches you to inspect GPU utilization without inventing a single result from your laptop.</lede>
+<objectives><li>Distinguish CPU-only PyTorch from a CUDA-enabled PyTorch build</li><li>Run a device check and interpret CUDA availability, device properties, and free memory on your own machine</li><li>Explain why GPU timing needs synchronization</li><li>Use <code>nvidia-smi</code> query options to observe utilization and memory while work runs</li><li>Recognize what a healthy or failing result looks like without treating the author's Mac output as your RTX 4050 result</li></objectives>
+<prereq>Read <a href="lesson:m00/python-environment">the Python environment lesson</a>, <a href="lesson:m00/hardware-reality">hardware reality</a>, and <a href="lesson:m00/memory-arithmetic">memory arithmetic</a>. This lesson's CUDA steps and outputs are not tested on Windows or an NVIDIA GPU by the author.</prereq>
+
+<step id="what" title="A GPU check tests the whole software path">
+<p>PyTorch is a Python library for tensor operations and machine learning. A working CUDA check means the PyTorch build in the active environment can see a CUDA-compatible device through the installed driver. It is more informative than whether the laptop has a product sticker or whether a command-line utility exists.</p>
+<p>This lesson also times matrix multiplication, which performs many arithmetic operations on lists of numbers. The experiment demonstrates how to measure the CPU and selected device on one machine. It does not promise that the GPU is faster for every task, and the author's available backend is Apple's Metal Performance Shaders (MPS), not NVIDIA CUDA.</p>
+<callout type="warn" title="Not tested on an NVIDIA GPU"><p>The author has no NVIDIA GPU. Every CUDA-only instruction below must be run and interpreted on the learner's Windows laptop. No CUDA availability result, device name, memory reading or GPU timing is supplied as if it came from the learner.</p></callout>
+</step>
+
+<step id="why" title="Why the PyTorch build matters">
+<p>The normal PyPI Windows wheel for PyTorch 2.15.0 was measured CPU-only: its package did not contain CUDA libraries. Installing that wheel is enough for CPU work, but it does not create CUDA support. A different CUDA-enabled wheel is required to let PyTorch use an NVIDIA device.</p>
+<p>The measured CUDA wheel from the PyTorch cu132 index included its runtime libraries. You do not need to separately install the CUDA Toolkit merely to run this packaged PyTorch build, but you do need a suitable NVIDIA driver. Which wheel index is compatible with your driver depends on the machine; verify the current command in PyTorch's official installation selector. The PyTorch local-install page could not be read by the author, so this lesson does not present its recommendation as verified.</p>
+</step>
+
+<step id="relevance" title="Device placement is part of correctness">
+<p>A tensor may live on the CPU while another lives on CUDA. Combining incompatible device tensors raises a runtime error rather than silently doing the right thing. Your application must move the data and model to the chosen device intentionally.</p>
+<p>In Meridian, this is similar to being explicit about where a request's data is handled. Device placement changes performance and memory behavior, and a model that is loaded on the GPU must still fit after runtime state is allocated. A passing small matrix operation is a useful setup check, not a production capacity test.</p>
+</step>
+
+<step id="internals" title="CUDA work is asynchronous, so synchronize measurements">
+<p>GPU operations are commonly submitted to a work queue and complete after the Python call returns. If a timer stops immediately after submitting matrix multiplication, it can measure only the time to queue the work rather than the time to finish it. The example does a warm-up call, starts the timer, repeats the operation, then synchronizes before stopping.</p>
+<p>Synchronization waits for queued GPU work to complete. It makes the measurement more meaningful but also changes the execution flow and can reduce overlap in a real application. For this lesson's simple comparison, clear timing boundaries are more important than maximizing throughput.</p>
+<diagram title="Correct timing around an asynchronous GPU operation" caption="The timer starts after warm-up and ends only after the queued GPU work completes. Without the final synchronization, the result may report queueing time instead of computation time.">
+flowchart TB
+  A["Allocate inputs"] -->|"first operation may initialize backend"| B["Warm-up multiply"]
+  B -->|"wait for warm-up completion"| C["Synchronize"]
+  C -->|"start timer"| D["Repeat matrix multiply"]
+  D -->|"work may still be queued"| E["Synchronize before stop"]
+  E -->|"elapsed time includes completion"| F["Report measured time"]
+</diagram>
+<p>The example synchronizes CUDA and MPS explicitly. On a CPU device no asynchronous synchronization is needed for the same reason.</p>
+</step>
+
+<step id="lifecycle" title="Install, verify, run, observe">
+<p>The setup has four checks. First, ensure your shell uses the course environment. Second, install a build appropriate for the driver. Third, inspect whether CUDA is available and what device PyTorch reports. Fourth, run a representative workload while observing utilization and memory.</p>
+<p>If CUDA is unavailable, do not jump directly to reinstalling everything. The program's output says which device it chose; inspect the installed build, driver, and interpreter as separate facts. A CPU fallback proves only that CPU execution works.</p>
+<diagram title="GPU validation lifecycle" caption="Each stage narrows what is known. CUDA availability is distinct from an observed workload and a model-fit test.">
+flowchart TB
+  A["Activate course environment"] -->|"confirm intended python"| B["Install PyTorch build"]
+  B -->|"import and query CUDA"| C["torch.cuda.is_available()"]
+  C -->|"if true, inspect properties and memory"| D["Run matrix workload"]
+  D -->|"observe query output while running"| E["nvidia-smi utilization and memory"]
+  E -->|"record workload and limits"| F["State what this test proves"]
+</diagram>
+</step>
+
+<step id="visual" title="One test, three separate questions">
+<p>Do not collapse “PyTorch imports” into “the GPU is working” or “my model fits.” These are different checks, and each one needs evidence from its own step.</p>
+<svgdiagram title="What each GPU check can establish" caption="Importing confirms the package runs. CUDA visibility confirms the backend sees a device. A workload plus monitoring demonstrates computation and observed memory behavior. None alone proves all future models fit.">
+<svg viewBox="0 0 880 340" role="img" aria-label="Three linked boxes progress from PyTorch import, to CUDA device visibility, to a measured workload with memory and utilization observations. A separate note states that a small test does not prove a model fits." fill="currentColor" font-size="14" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:880px">
+<defs><marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="25" y="40" width="235" height="90" rx="9" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/><text x="142" y="72" text-anchor="middle" font-weight="700">1. Package import</text><text x="142" y="98" text-anchor="middle" font-size="12">Does Python load PyTorch?</text>
+<rect x="323" y="40" width="235" height="90" rx="9" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/><text x="440" y="72" text-anchor="middle" font-weight="700">2. CUDA visibility</text><text x="440" y="98" text-anchor="middle" font-size="12">Can this build see a device?</text>
+<rect x="621" y="40" width="235" height="90" rx="9" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/><text x="738" y="72" text-anchor="middle" font-weight="700">3. Measured workload</text><text x="738" y="98" text-anchor="middle" font-size="12">Does this operation run here?</text>
+<path d="M260 85 H320" stroke="currentColor" fill="none" stroke-width="1.5" marker-end="url(#arrG)"/><text x="290" y="75" text-anchor="middle" font-size="11">then query</text>
+<path d="M558 85 H618" stroke="currentColor" fill="none" stroke-width="1.5" marker-end="url(#arrG)"/><text x="588" y="75" text-anchor="middle" font-size="11">then compute</text>
+<rect x="110" y="200" width="660" height="85" rx="9" fill="var(--accent)" fill-opacity=".12" stroke="var(--accent)" stroke-width="2"/><text x="440" y="232" text-anchor="middle" font-weight="700">A passing small matrix test is not a model-fit guarantee</text><text x="440" y="259" text-anchor="middle" font-size="12">Different model, dtype, context and runtime may need different memory.</text>
+<path d="M738 130 V175 H440 V197" stroke="currentColor" fill="none" stroke-dasharray="4 4" marker-end="url(#arrG)"/><text x="590" y="168" text-anchor="middle" font-size="11">scope of evidence</text>
+</svg>
+</svgdiagram>
+</step>
+
+<step id="analogy" title="The GPU is a work queue, not a magic stopwatch">
+<p>Imagine a dispatcher handing batches of similar jobs to a large team. The dispatcher can return as soon as the team has accepted the work, even though the team is still working. A stopwatch around the dispatch call alone measures acceptance time, not completion time. Synchronization is like waiting for the team to report the batch complete.</p>
+<p>The analogy breaks because GPU operations are queued by software and hardware, not people, and synchronization can affect overlap with other operations. It explains why timing boundaries matter, not how quickly your specific device should run.</p>
+</step>
+
+<step id="numeric" title="How the example computes a rough operation rate">
+<p>An n by n matrix multiplication creates n squared output values. Each output combines n pairs of values through multiplies and adds, so this script estimates about 2 x n cubed floating-point operations. If the operation takes t seconds, its rough rate is 2n^3 / t operations per second; the code displays billions of operations per second (GFLOP/s).</p>
+<p>For example, if n = 256, then the estimate is 2 x 256^3 = 33,554,432 operations. The code divides that count by the measured seconds. No timing is supplied here as a CUDA result: the only captured values below came from a Mac using MPS and are machine-specific.</p>
+<codeblock src="examples/m00/gpu_check.py" fn="pick_device,sync,time_matmul" level="learning" title="Device choice, synchronization and measured operation rate"/>
+<output id="m00/gpu_check"/>
+</step>
+
+<step id="python" title="Install a CUDA PyTorch build, then run the check">
+<callout type="warn" title="Not tested on Windows or an NVIDIA GPU"><p>These commands were not run by the author on Windows or NVIDIA hardware. First check the official PyTorch installer guidance at <code>https://pytorch.org/get-started/locally/</code> and choose a Windows/Pip/Python/CUDA build suitable for your driver. That page's guidance was not available to the author in a readable form on 12 December 2026, so the example index below is a verified wheel pattern, not a verified recommendation for your particular driver.</p></callout>
+<p>The measured cu132 index contained a Windows CUDA wheel for the course's Python version. Before using it, inspect the version supported by your driver with <code>nvidia-smi</code>, then confirm a compatible current PyTorch index. The advice to avoid an index newer than your driver's supported CUDA version is a practical selection rule, not a quoted NVIDIA compatibility guarantee.</p>
+<codeblock lang="powershell" title="Example pattern only: check current PyTorch selector first" level="learning">python -m pip install torch --index-url https://download.pytorch.org/whl/cu132
+python -c "import torch; print(torch.__version__); print(torch.cuda.is_available())"
+python examples\m00\gpu_check.py
+python examples\m00\gpu_memory_probe.py</codeblock>
+<p>A healthy CUDA-enabled result on your Windows machine should report CUDA availability as true, show the device and its total/free memory, then name <code>cuda</code> as the selected device. The matrix rows should include CPU and CUDA columns. If CUDA availability is false, this run did not establish that PyTorch can use the RTX 4050. These are descriptions of what to look for, not invented output.</p>
+<p>The memory probe allocates a 1 GB tensor, prints current allocation, then deliberately requests more than the device total to demonstrate an out-of-memory exception. Do this only as a learning probe after saving work; it intentionally creates a failed allocation request. On a machine without CUDA it prints one line and stops.</p>
+<output id="m00/gpu_memory_probe"/>
+</step>
+
+<step id="realworld" title="Observe activity while a task runs">
+<p>NVIDIA's <code>nvidia-smi</code> accepts query fields and a CSV output format, and can repeat queries at an interval. The GPU check script may complete too quickly to observe reliably, so run a sufficiently large task or use the memory probe while monitoring. The utility reports a sample of activity, not a complete trace of every operation.</p>
+<codeblock lang="powershell" title="Monitor selected fields while another terminal runs a workload" level="learning">nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.free --format=csv -l 1</codeblock>
+<p>A healthy observation depends on what the script is doing: memory may rise after tensors are allocated; utilization may rise during a sufficiently large matrix multiplication and return to idle afterward. If values do not change, that may mean the operation was too brief or ran on CPU; inspect the program's device line rather than inferring from a single sample. These are interpretation guidelines, not promised lines of output.</p>
+</step>
+
+<step id="enterprise" title="Meridian: keep hardware evidence attached to the experiment">
+<meridian title="Stage 0: prove the local compute path, then state its limits"><p>Record the PyTorch version, selected device, GPU name, free memory at run start, matrix size and the command used. This establishes a reproducible local setup check. It does not establish production inference latency or that an LLM fits; those need the exact model and target workload.</p></meridian>
+<p>At work, hardware measurements should be interpreted alongside deployment configuration, model version, request shape, concurrency and power policy. A utilization percentage without those details is not a capacity plan.</p>
+</step>
+
+<step id="mistakes" title="Troubleshooting without false certainty">
+<table><thead><tr><th>Observation</th><th>What it establishes</th><th>Next check</th></tr></thead><tbody>
+<tr><td>Plain PyPI install imports, but CUDA is false</td><td>The measured Windows PyPI wheel was CPU-only; this is a verified package fact for torch 2.15.0.</td><td>Check active interpreter and PyTorch selector; install a suitable CUDA wheel only after confirming its compatibility.</td></tr>
+<tr><td>CUDA reports false after a CUDA-wheel install</td><td>This lesson cannot identify your cause without machine output.</td><td>Confirm the wheel and interpreter, inspect driver/device via <code>nvidia-smi</code>, then consult current PyTorch guidance.</td></tr>
+<tr><td>GPU and CPU tensors cannot be combined</td><td>They are on different devices.</td><td>Move inputs and model to the same selected device before the operation.</td></tr>
+<tr><td>GPU time appears implausibly tiny</td><td>Without synchronization, the timer may stop after queueing rather than completion.</td><td>Synchronize before stopping the timer, as the example does.</td></tr>
+<tr><td>Other failure or error message</td><td>Possible, unverified on the author's machine.</td><td>Record the full local error and environment details; do not assume a specific driver or installation fault.</td></tr>
+</tbody></table>
+</step>
+
+<step id="proscons" title="PyTorch CUDA brings capability and setup cost">
+<p>A CUDA build enables supported PyTorch operations to use NVIDIA hardware. It also adds a larger package download and driver/build compatibility questions. CPU execution is simpler and portable, but may be slower for sufficiently large parallel workloads. On a Mac, MPS is a different backend; it is not a substitute for testing CUDA behavior.</p>
+<p>Do not install GPU support for scripts that do not need it. Keep CPU-only environment use simple until a workload benefits from device computation; install and check the CUDA path when it is time to learn or use it.</p>
+</step>
+
+<step id="alternatives" title="CPU, NVIDIA CUDA, or another backend">
+<p>CPU is appropriate for small tests, ordinary application logic, and machines without supported accelerators. NVIDIA CUDA is the path for this Windows RTX 4050 when the installed software and driver support it. The author's Mac uses MPS in the captured example; that demonstrates a non-CPU accelerator path but is not evidence of CUDA behavior.</p>
+<p>When the local card cannot support a workload, reduce model/workload size or consider a cloud GPU. This lesson quotes no rental price; check current prices and organizational policy before using a remote machine.</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="What does torch.cuda.is_available() tell you?"><p>It reports whether the installed PyTorch environment can use CUDA in the current runtime context. A true result is a useful visibility check, not proof that every model fits or every operation is supported.</p></qa>
+<qa level="fundamental" q="Why synchronize around a GPU timer?"><p>GPU work may execute asynchronously after Python has submitted it. Synchronization waits for completion so the timer includes the computation rather than only the queueing call.</p></qa>
+<qa level="intermediate" q="Why does a plain PyPI torch install not necessarily provide CUDA?"><p>The measured Windows torch 2.15.0 PyPI wheel contained no CUDA libraries. CUDA requires a CUDA-enabled package build and a suitable driver; use the current selector rather than assuming the default wheel is GPU-enabled.</p></qa>
+<qa level="intermediate" q="What does a short matrix multiplication plus nvidia-smi prove?"><p>It can show that a particular operation ran on a particular device and provide sampled utilization/memory observations. It does not prove an LLM fits, that a production workload is fast, or that a different request has the same behavior.</p></qa>
+<qa level="advanced" q="The device is CUDA but the result is slower than CPU for a small matrix. Is that surprising?"><p>Not necessarily. Launching work and moving or coordinating data can cost more than the small computation saves. The break-even point is workload- and machine-dependent, so time representative sizes with correct synchronization.</p></qa>
+<qa level="advanced" q="What would you include in a reproducible GPU performance report?"><p>Hardware/device identity, driver and software versions, model and dtype, input shape, warm-up policy, timing boundaries and synchronization, repetitions, memory use and workload context. Without these, a single timing is difficult to interpret or reproduce.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: test the device path and report what happened">
+<p>On the Windows RTX 4050, run the GPU check and memory probe from the activated course environment while separately monitoring the listed <code>nvidia-smi</code> fields. Save your own output in your learning notes. Answer: which device did PyTorch select, did the memory reading change, and what does this test <em>not</em> prove? Do not copy the author's Mac output and call it yours. This exercise is not tested on Windows or an NVIDIA GPU by the author; there is no reference output for hardware-dependent values.</p>
+<codeblock src="examples/m00/solutions/setup_gpu_solution.py" level="learning" title="Reference solution: prints only the current machine's CUDA facts"/>
+<p>On a machine without a CUDA GPU it prints only the no-CUDA note. That behavior does not establish CUDA availability on the learner's Windows computer.</p>
+<output id="m00/setup_gpu_solution"/>
+</step>
+
+<step id="senior" title="A senior engineer separates setup, function and capacity evidence">
+<callout type="senior" title="Never quote a GPU benchmark without its machine"><p>Say exactly which machine, backend, software versions and timing method produced a number. A Mac MPS timing can teach asynchronous synchronization, but cannot predict the RTX 4050. A successful CUDA test confirms a path, not a model's viability.</p></callout>
+<p>Course slot: 2 hours. A beginner may need about 3 hours including selecting the right PyTorch wheel, checking the Windows driver path, observing a GPU run and documenting any setup issue. The author cannot estimate target-machine debugging time from a Mac. Re-run the GPU check after changing the CUDA package or driver.</p>
+</step>

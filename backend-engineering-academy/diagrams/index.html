@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagram gallery · Backend Engineering Academy</title>
+<meta name="description" content="Diagram gallery">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">BE</span><span>Backend Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/campushub.html" class="">CampusHub</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="active">Diagrams</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="page-article"><header class="lesson-header"><p class="eyebrow">Diagram gallery</p><h1>Every diagram in the academy</h1><p class="lede">5 diagrams so far. Each one shows a real mechanism or flow, not decoration. Click a diagram to zoom.</p></header><figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart LR
+  PC[&quot;Program counter&lt;br/&gt;address of the&lt;br/&gt;next instruction&quot;] --&gt; F[&quot;1. Fetch&lt;br/&gt;read the instruction&lt;br/&gt;from memory&quot;]
+  F --&gt; D[&quot;2. Decode&lt;br/&gt;which operation?&lt;br/&gt;which operands?&quot;]
+  D --&gt; E[&quot;3. Execute&lt;br/&gt;add, compare,&lt;br/&gt;load or store&quot;]
+  E --&gt; W[&quot;4. Write back&lt;br/&gt;result goes to a&lt;br/&gt;register or memory&quot;]
+  W --&gt;|&quot;advance the counter and repeat&quot;| PC" role="img" aria-label="The fetch-decode-execute cycle"></div></div><figcaption><strong>The fetch-decode-execute cycle.</strong> Whatever you write (Java, Python, SQL) ends up as machine instructions that a core runs through this loop. The program counter is a small register that always holds the address of the next instruction. <a href="../fundamentals/cpu-memory-storage.html">From: CPU, memory &amp; storage: how a computer runs a program</a></figcaption></figure><figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  R[&quot;Registers&lt;br/&gt;inside the core · under 1 ns · a few hundred bytes&quot;]
+  C1[&quot;L1 cache&lt;br/&gt;per core · about 1 ns · tens of KiB&quot;]
+  C2[&quot;L2 / L3 cache&lt;br/&gt;on the chip · a few to tens of ns · MiB&quot;]
+  RAM[&quot;Main memory (RAM)&lt;br/&gt;about 100 ns · gigabytes · volatile&quot;]
+  SSD[&quot;SSD storage&lt;br/&gt;about 100 µs · terabytes · persistent&quot;]
+  NET[&quot;Another machine over the network&lt;br/&gt;0.5 ms in a data centre, 100 ms+ across continents&quot;]
+  R --&gt; C1 --&gt; C2 --&gt; RAM --&gt; SSD --&gt; NET" role="img" aria-label="The memory hierarchy"></div></div><figcaption><strong>The memory hierarchy.</strong> Read top to bottom: each step down is roughly 10 to 1000 times slower and much larger. Typical figures only; the point is the ratios, not the exact numbers. <a href="../fundamentals/cpu-memory-storage.html">From: CPU, memory &amp; storage: how a computer runs a program</a></figcaption></figure><figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="sequenceDiagram
+  participant You as You at the terminal
+  participant OS as Operating system
+  participant SSD as Storage (SSD)
+  participant RAM as Main memory (RAM)
+  participant CPU as CPU and its caches
+  You-&gt;&gt;OS: run java CacheLocalityDemo
+  OS-&gt;&gt;SSD: find and read the program file
+  SSD--&gt;&gt;RAM: copy the code into memory
+  OS-&gt;&gt;CPU: point the program counter at the first instruction
+  loop for every instruction
+    CPU-&gt;&gt;RAM: fetch via the caches
+    RAM--&gt;&gt;CPU: a whole cache line
+    CPU-&gt;&gt;CPU: decode, execute
+  end
+  CPU-&gt;&gt;RAM: write the results
+  OS-&gt;&gt;You: print the output" role="img" aria-label="Running a program, step by step"></div></div><figcaption><strong>Running a program, step by step.</strong> Storage is read once to load the program. After that, the CPU works almost entirely against RAM through its caches. The loop in the middle repeats for every instruction. <a href="../fundamentals/cpu-memory-storage.html">From: CPU, memory &amp; storage: how a computer runs a program</a></figcaption></figure><figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  subgraph ROW[&quot;Row by row: neighbours arrive together&quot;]
+    direction TB
+    A1[&quot;read grid[0][0]&lt;br/&gt;miss: load a whole line&quot;] --&gt; A2[&quot;next ~31 reads&lt;br/&gt;are cache hits&quot;] --&gt; A3[&quot;line used up:&lt;br/&gt;load the next line&quot;]
+  end
+  subgraph COL[&quot;Column by column: every read needs a fresh line&quot;]
+    direction TB
+    B1[&quot;read grid[0][0]&lt;br/&gt;miss: load a line&quot;] --&gt; B2[&quot;read grid[1][0]&lt;br/&gt;different line,&lt;br/&gt;16 KiB away&quot;] --&gt; B3[&quot;read grid[2][0]&lt;br/&gt;another line,&lt;br/&gt;16 KiB away&quot;] --&gt; B4[&quot;after 4096 rows the&lt;br/&gt;first line is evicted&quot;]
+  end" role="img" aria-label="Two ways to walk the same grid"></div></div><figcaption><strong>Two ways to walk the same grid.</strong> Java stores each row of an int[][] as one contiguous block, so walking along a row touches neighbouring memory. Walking down a column jumps about 16 KiB between reads, so each read lands in a different cache line. <a href="../fundamentals/cpu-memory-storage.html">From: CPU, memory &amp; storage: how a computer runs a program</a></figcaption></figure><figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart LR
+  subgraph FIT[&quot;Working set fits in RAM&quot;]
+    Q1[&quot;Query&quot;] --&gt; B1[&quot;RAM page cache&lt;br/&gt;hit: about 100 ns&quot;]
+  end
+  subgraph BIG[&quot;Working set larger than RAM&quot;]
+    Q2[&quot;Same query&quot;] --&gt; B2[&quot;RAM page cache&lt;br/&gt;miss&quot;] --&gt; S2[&quot;SSD read&lt;br/&gt;about 100 µs&quot;]
+  end" role="img" aria-label="The working-set cliff"></div></div><figcaption><strong>The working-set cliff.</strong> Same query, same code. On the left the data it needs is in RAM. On the right the table has grown, pages are evicted, and each read becomes a trip to the SSD. CPU utilisation barely moves; latency does. <a href="../fundamentals/cpu-memory-storage.html">From: CPU, memory &amp; storage: how a computer runs a program</a></figcaption></figure></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

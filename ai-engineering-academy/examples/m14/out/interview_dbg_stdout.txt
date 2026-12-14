@@ -1,0 +1,7 @@
+noisy server (prints on stdout): tools = ['add']
+symptom in the client log       : Failed to parse JSONRPC message from server
+fixed server  (stderr instead) : tools = ['add']
+symptom in the client log       : (none) - stderr is not the protocol channel
+
+[stderr]
+Loading model weights (stderr is fine)...

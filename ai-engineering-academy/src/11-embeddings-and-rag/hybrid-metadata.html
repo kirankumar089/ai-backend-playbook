@@ -1,0 +1,199 @@
+<lede>Dense vectors find what a paraphrase hid; keyword scoring finds what an acronym named. This lesson builds BM25 from its formula by hand, shows with a measured real-corpus query why adding the two scores naively is a bug, fuses them with Reciprocal Rank Fusion, and puts metadata filters where they belong: before the ranking, server-side.</lede>
+
+<objectives><li>Compute an Okapi BM25 score by hand, and explain what k1 and b each control.</li><li>Measure on the Meridian corpus which question categories each method wins, and why a single method is not enough.</li><li>Fuse rankings with RRF by hand and show the raw weighted-sum scale bug it replaces.</li><li>Apply metadata filters pre-ranking for freshness and access control, and name the leak that a misplaced filter causes.</li></objectives>
+
+<prereq><a href="lesson:m11/similarity-search">m11/similarity-search</a> for dense vectors and cosine, and the lesson requires <a href="lesson:m08/bow-tfidf-ngrams">m08/bow-tfidf-ngrams</a>: two lines of review - TF-IDF scores a term by its frequency in a document, discounted by how common the term is across the corpus; a bag-of-words vector counts term occurrences. This lesson reuses both ideas without re-teaching them. Chunks and the funnel come from <a href="lesson:m11/ingestion-chunking">m11/ingestion-chunking</a> and <a href="lesson:m11/retrieval-reranking">m11/retrieval-reranking</a>.</prereq>
+
+<step id="what" title="Hybrid search: two rankings, one fusion, one filter">
+<diagram title="The hybrid pipeline" caption="Both rankings see the same candidates; the metadata predicate runs before scoring (pre-filter), and fusion combines ranks, never raw scores.">
+flowchart TB
+  Q["Query"] --> C["Candidate set<br/>(metadata-filtered)"]
+  C --> D["Dense rank<br/>(embed query, cosine vs vectors)"]
+  C --> B["Lexical rank<br/>(BM25 over chunk text)"]
+  D --> F["RRF fusion<br/>sum 1/(k + rank)"]
+  B --> F
+  F --> T["Top-k fused"]
+  T --> RR["Reranker (previous lesson)"]
+</diagram>
+<callout type="key" title="Fuse ranks, filter permissions before scoring">
+<p>Combine lexical and dense retrieval by rank rather than adding uncalibrated scores, and enforce metadata access predicates before ranking so unauthorized documents never enter the candidate set.</p>
+</callout>
+<p>Hybrid search is not one algorithm but three decisions: which lexical scorer, which fusion rule, and where the metadata filter runs. Each decision below is measured, not asserted.</p>
+</step>
+
+<step id="why" title="One method alone loses measurable categories">
+<p>The Meridian corpus has 64 labelled questions in eight categories. Running three pipelines over it - dense only, BM25 only, and their RRF fusion - with doc-level recall@3 (all gold documents among the top-3, 56 answerable questions):</p>
+<output id="m11/hybrid_metadata_demo" note="macOS, Python 3.12 venv; GloVe-average stand-in + hand-coded BM25; full category table in the capture."/>
+<p>Read the table row by row. <strong>Paraphrase</strong> (q17-q30, questions worded differently from the policy text): dense 10/14, BM25 6/14, fusion 12/14 - the two methods fail on <em>different</em> questions, which is exactly the condition fusion needs. <strong>Exact-value</strong> (q31-q40, "how many days..."): BM25 sweeps 10/10 where dense takes 8/10 - numbers are lexical objects. <strong>Multi-doc</strong> (q50-q55, two gold documents): fusion reaches 6/6 where neither single method exceeds 4/6 - two weak rankings covering different halves. And the honest headline: <strong>negation</strong> (q46-q49, "does Basic support SAML?") - BM25 gets 4/4 while dense gets 1/4 and fusion only 1/4, because fusing with a wrong dense ranking can bury a right lexical one. Hybrid is a measured trade, not an upgrade button; the buried category (0/1 for dense and fusion) belongs to the reranking lesson's second stage.</p>
+</step>
+
+<step id="relevance" title="Meridian's conflict questions are a filter problem, not a ranking problem">
+<p>MKB-004 ("Current plan limits", last_updated 2026-08-20) and MKB-005 ("Archived plan limits, 2025 edition", last_updated 2025-02-14) both talk about seat limits. Five conflict questions (q41-q45) ask for the <em>current</em> numbers. No scorer can reliably rank "current" above "archived": the distinction lives in metadata, not in the text. Filtering on <code>last_updated</code> removes the trap before any scoring happens - and the same mechanism is what keeps one tenant's documents out of another tenant's answers.</p>
+</step>
+
+<step id="internals" title="BM25, from the formula, with its two corrections">
+<p>BM25 scores a document for a query by summing, over the query's terms, an inverse-document-frequency weight times a saturating term-frequency factor:</p>
+<codeblock lang="python" title="BM25 as implemented (from examples/m11/hybrid_lib.py)" level="learning" src="examples/m11/hybrid_lib.py" fn="bm25_scores"/>
+<p>Formally: <code>score(D,Q) = sum over qi of IDF(qi) * tf * (k1+1) / (tf + k1*(1-b+b*|D|/avgdl))</code>, with <code>IDF = ln((N-df+0.5)/(df+0.5)+1)</code>. This is the Okapi BM25 formula as documented on the Wikipedia <em>Okapi BM25</em> page (read 13 December 2026); it differs from plain TF-IDF in exactly two ways, and both have a knob:</p>
+<ul>
+<li><strong>tf saturation (k1, typically 1.2-2.0):</strong> the term "refund" appearing twice helps less than twice as much as once; past a point, more occurrences add almost nothing. The measured sweep: at b=0.75, raising k1 from 0.2 to 2.0 moves the repeated-term document D1 from 0.513 to 0.705 while the single-occurrence D2 falls 0.442 to 0.376.</li>
+<li><strong>length normalisation (b, commonly 0.75):</strong> longer documents get discounted; b=0 disables the discount (D2 rises to 0.470), b=1 fully normalises by length (D2 falls to 0.369).</li>
+</ul>
+</step>
+
+<step id="lifecycle" title="Where hybrid work happens in the two lifecycles">
+<p>Index time: the dense half embeds and stores vectors; the lexical half needs only the chunk text (an inverted index is an optimisation of scanning, not a different algorithm at this scale). Metadata must be stored <em>with</em> both - copied onto each chunk at ingestion (<a href="lesson:m11/ingestion-chunking">m11/ingestion-chunking</a>) so the filter has something to read. Query time: one query embedding, one lexical scoring pass, one fusion, one filter - the filter first, because it shrinks what both scorers touch. When the corpus changes, both halves re-index under the same version.</p>
+</step>
+
+<step id="visual" title="Fusion, drawn with the real numbers">
+<svgdiagram title="Two rankings into RRF (k=0 toy example)" caption="Four documents, two rankings. With k=0 the fused score is the sum of 1/rank per list. d2 is second in list A and first in list B: 1/2 + 1/1 = 1.5 - the highest total - so fusion puts it first even though neither list ranked it first.">
+  <svg viewBox="0 0 760 240" role="img" aria-label="Ranking A lists d1 d2 d3 d4, ranking B lists d2 d3 d1 d4; a fusion column sums reciprocal ranks giving d2 1.5, d1 1.33, d3 0.83, d4 0.5">
+    <text x="30" y="26" font-size="13" font-weight="bold" fill="currentColor">Ranking A (dense)</text>
+    <text x="30" y="52" font-size="13" font-family="monospace" fill="var(--accent)">1. d1</text>
+    <text x="30" y="74" font-size="13" font-family="monospace" fill="var(--accent)">2. d2</text>
+    <text x="30" y="96" font-size="13" font-family="monospace" fill="var(--accent)">3. d3</text>
+    <text x="30" y="118" font-size="13" font-family="monospace" fill="var(--accent)">4. d4</text>
+    <text x="240" y="26" font-size="13" font-weight="bold" fill="currentColor">Ranking B (BM25)</text>
+    <text x="240" y="52" font-size="13" font-family="monospace" fill="var(--accent)">1. d2</text>
+    <text x="240" y="74" font-size="13" font-family="monospace" fill="var(--accent)">2. d3</text>
+    <text x="240" y="96" font-size="13" font-family="monospace" fill="var(--accent)">3. d1</text>
+    <text x="240" y="118" font-size="13" font-family="monospace" fill="var(--accent)">4. d4</text>
+    <text x="450" y="26" font-size="13" font-weight="bold" fill="currentColor">RRF (k=0): sum of 1/rank</text>
+    <text x="450" y="52" font-size="13" font-family="monospace" fill="currentColor">d2: 1/2 + 1/1 = 1.50</text>
+    <text x="450" y="74" font-size="13" font-family="monospace" fill="currentColor">d1: 1/1 + 1/3 = 1.33</text>
+    <text x="450" y="96" font-size="13" font-family="monospace" fill="currentColor">d3: 1/3 + 1/2 = 0.83</text>
+    <text x="450" y="118" font-size="13" font-family="monospace" fill="currentColor">d4: 1/4 + 1/4 = 0.50</text>
+    <text x="450" y="150" font-size="12" fill="currentColor">fused order: d2, d1, d3, d4</text>
+    <text x="30" y="190" font-size="11" fill="currentColor">Neither input score is used - only positions - so the two scorers' scales can never leak into the sum.</text>
+  </svg>
+</svgdiagram>
+<p>The k=60 constant softens the differences (the code run gives d2 0.03252 vs d1 0.03227 - closer together than at k=0) but the mechanism is identical. k is shown as a run value here, not asserted as a universal default: tune it against your labelled set, as the exercise does.</p>
+</step>
+
+<step id="analogy" title="Two judges, ranked ballots">
+<p>Dense retrieval and BM25 are two judges who ranked the same contestants in different orders. You cannot average their <em>scores</em> - one judge grades 0-1, the other 0-100 - but you can average their <em>ballot positions</em>, which is what RRF does. Averaging raw scores is the classic judging mistake: the judge with the big scale decides everything, and the careful judge's opinion disappears.</p>
+</step>
+
+<step id="numeric" title="BM25 by hand on three documents">
+<p>Corpus: D1 = "refund refund", D2 = "refund invoice invoice", D3 = "invoice". Query: "refund". Token lengths 2, 3, 1, so <code>avgdl = 2</code>. Exactly one query term: df(refund) = 2 of N = 3, so <code>IDF = ln((3-2+0.5)/(2+0.5)+1) = ln(1.6) = 0.470</code>.</p>
+<ul>
+<li><strong>D1</strong> (tf=2, len=2): norm = 1.2*(1-0.75+0.75*2/2) = 1.2; tf factor = 2*2.2/(2+1.2) = 1.375; score = 0.470*1.375 = <strong>0.646</strong>.</li>
+<li><strong>D2</strong> (tf=1, len=3): norm = 1.2*(0.25+0.75*3/2) = 1.65; factor = 2.2/(1+1.65) = 0.830; score = 0.470*0.830 = <strong>0.390</strong>.</li>
+<li><strong>D3</strong>: contains no query term, score <strong>0</strong>.</li>
+</ul>
+<p>The run prints <code>[0.646, 0.39, 0.0]</code> - the hand arithmetic matches the code, term for term. Now the fusion arithmetic on the real corpus (question q20, "How many people can belong to the second paid offering?", gold MKB-004):</p>
+<output id="m11/hybrid_metadata_demo" note="Same capture: the scale-bug block with the measured dense/BM25/raw-sum/RRF ranks, then the RRF code examples."/>
+<p>Dense puts the gold document first (cosine 0.886); BM25 buries it at rank 12 (score 1.046) because the paraphrase hides the lexical terms, while MKB-003 scores the BM25 maximum 6.508. A raw 50/50 weighted sum lands the gold document at rank <strong>10</strong> - the BM25 scale dragged a correct rank-1 answer almost out of the top-10. RRF, which never sees the raw scores, puts it at rank <strong>3</strong>. That is the scale bug demonstrated on real data: <code>0.5*cosine + 0.5*bm25</code> is not a fusion, it is a scale collision.</p>
+</step>
+
+<step id="python" title="Fusion and filtering in code">
+<p>The fusion function is eight lines; the filter is a predicate before scoring:</p>
+<codeblock lang="python" title="RRF fusion (from examples/m11/hybrid_lib.py)" level="learning" src="examples/m11/hybrid_lib.py" fn="rrf"/>
+<codeblock lang="python" title="Filter before scoring (Meridian conflict pair)" level="learning">docs = load_docs()                                   # every doc carries last_updated
+docs = [d for d in docs if d["last_updated"] >= "2026-01-01"]   # pre-filter: freshness
+# (an access-control filter would sit in the same place, enforced server-side)
+q = embedder.embed(query)
+dense = [float(v @ q) for v in embedder.embed_many([d["text"] for d in docs])]
+lex = bm25_scores(query, [d["text"] for d in docs])
+fused = rrf([rank_indices(dense), rank_indices(lex)], k=60)</codeblock>
+<p>The measured run filters the MKB-004/MKB-005 pair to <code>['MKB-004']</code> and the newest policy wins the conflict questions - a one-line predicate doing what no amount of score tuning could.</p>
+</step>
+
+<step id="realworld" title="When each half earns its place">
+<ul>
+<li><strong>Lexical wins exact identifiers:</strong> error codes, SKUs, model numbers, API limits ("120 requests per minute"). Dense models blur rare tokens; BM25 nails them (exact-value category: BM25 10/10, dense 8/10).</li>
+<li><strong>Dense wins paraphrase:</strong> "reversed back to my bank account" needs to meet "refund / credit note" (fusion 12/14 vs BM25's 6/14).</li>
+<li><strong>Filters win freshness and tenancy:</strong> "which policy is current" and "only this workspace's documents" are predicates, not similarity problems.</li>
+<li><strong>Watch the negation row:</strong> fusion did not help the category where the dense half was actively wrong (1/4). Fusion mixes rankings; it cannot fix a ranking that is confidently wrong - that takes evaluation and, often, a better embedder.</li>
+</ul>
+</step>
+
+<step id="enterprise" title="Metadata filtering as an access-control surface">
+<diagram title="Pre-filter and post-filter, with their failure modes" caption="Pre-filtering runs the predicate inside the candidate stage - unauthorised documents are never scored. Post-filtering ranks first and removes afterwards: it wastes slots and, if the predicate is wrong or missing, the leak already happened.">
+flowchart TB
+  Q["Query + session-derived predicate"] --> P{"Filter placement"}
+  P -- "pre-filter" --> A["Candidate set:<br/>only authorised docs"] --> S1["Score + fuse + top-k"] --> OK1["k results, all authorised"]
+  P -- "post-filter" --> S2["Score + fuse + top-k"] --> F2["Remove unauthorised"] --> OK2["Fewer than k results;<br/>leak if predicate was wrong"]
+</diagram>
+<ul>
+<li><strong>Enforce server-side.</strong> The tenant predicate must come from the authenticated session, never from user-controlled query parameters. The capture's leak demo shows the consequence of omitting it: a filter for "support, basic plan" that forgets the tenant predicate returns <code>private-tenant-b</code>'s document. This fixture demonstrates the failure shape; real enforcement is a server concern (see <a href="lesson:m16/auth-multitenancy">m16/auth-multitenancy</a>).</li>
+<li><strong>Pre-filter vs post-filter.</strong> Pre-filtering shrinks the candidate set before scoring - both scorers get faster and no unauthorised document can ever be ranked. Post-filtering after top-k can return fewer than k results and has already spent relevance slots on documents you must discard.</li>
+<li><strong>Freshness predicates beat tie-breaking.</strong> Meridian's archived-versus-current seat limits (2025-02-14 vs 2026-08-20) are settled by <code>last_updated &gt;= 2026-01-01</code>, not by hoping the scorer prefers current wording.</li>
+<li><strong>Vector databases differ here.</strong> How each product stores and indexes metadata (and whether filters are applied before or during vector search) is product-specific - that comparison is <a href="lesson:m11/vector-databases">m11/vector-databases</a>'s job. No hosted database runs in this course.</li>
+</ul>
+</step>
+
+<step id="mistakes" title="Failure patterns, each measured in this lesson">
+<ul>
+<li><strong>Raw weighted sums across scorers.</strong> Gold rank 10 instead of 3 on real q20. Fuse ranks (RRF) or normalise scores on a calibration set - never add cosine to BM25 unweighted.</li>
+<li><strong>Post-filtering after top-k.</strong> You can end up with 2 results where the caller asked for 5, and the missing ones are silently unauthorised documents you already ranked.</li>
+<li><strong>User-supplied filter values.</strong> A filter built from client input is an access-control bug dressed as a search feature.</li>
+<li><strong>Tuning k1/b on vibes.</strong> The sweep shows the knobs move real numbers (D1/D2 scores swing 0.376-0.705); pick them against a labelled set.</li>
+<li><strong>Assuming hybrid is a free upgrade.</strong> The negation row: fusion 1/4 vs BM25's 4/4. Measure per category or you will ship a regression inside an improvement.</li>
+</ul>
+</step>
+
+<step id="proscons" title="Fusion and filtering options">
+<table>
+<thead><tr><th>Choice</th><th>Buys</th><th>Costs</th></tr></thead>
+<tbody>
+<tr><td>RRF fusion</td><td>Scale-free, robust, one knob; measured to lift multi-doc to 6/6</td><td>Ignores score magnitudes entirely (a confident 0.99 counts like a lucky rank)</td></tr>
+<tr><td>Normalised weighted sum</td><td>Can express "trust dense more"</td><td>Needs score calibration per scorer per corpus; the raw version is the measured bug</td></tr>
+<tr><td>Pre-filter</td><td>Correctness (tenancy, freshness) and speed</td><td>Over-filtering starves the ranker; filter design is product logic</td></tr>
+<tr><td>Post-filter</td><td>Simple to bolt on</td><td>Fewer than k results; wasted ranking work; leak-by-default risk if forgotten</td></tr>
+</tbody>
+</table>
+</step>
+
+<step id="alternatives" title="Beyond this lesson's shape">
+<p><strong>Learned sparse models</strong> (SPLADE-style) train a model to produce weighted lexical expansions - BM25's strengths with some paraphrase behaviour; needs training infrastructure, not run here. <strong>Score calibration then weighted fusion</strong>: map each scorer's output through a learned monotone function before weighting - worth it when you have labelled data and need to express asymmetric trust. <strong>Hybrid inside the vector DB:</strong> most products (see <a href="lesson:m11/vector-databases">m11/vector-databases</a>) ship BM25-ish + vector + filter as one API; the concepts here are exactly what those APIs orchestrate. <a href="lesson:m11/advanced-rag">m11/advanced-rag</a> layers graph and agentic retrieval on top.</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="What does BM25 add over TF-IDF?">
+<p>Two corrections with knobs. Term frequency saturates: the tf factor tf*(k1+1)/(tf+norm) grows sub-linearly, so the tenth occurrence of a word adds almost nothing (k1 sets how fast it saturates). And document length is normalised: the norm term k1*(1-b+b*|D|/avgdl) discounts long documents (b sets how strongly). Measured on the toy corpus: raising k1 0.2 to 2.0 moved the repeated-term document 0.513 to 0.705; raising b 0 to 1 moved the long document's score 0.470 down to 0.369.</p>
+</qa>
+<qa level="fundamental" q="Why fuse rankings instead of adding scores?">
+<p>Because the scores are on incomparable scales: cosine lives in about [0,1], BM25 is unbounded (max 6.508 on this corpus for one query). On real question q20 the raw 50/50 sum dragged a dense-rank-1 gold document to rank 10, while RRF - which sums only 1/(k+rank) per list - placed it at rank 3. Rank fusion is scale-free by construction.</p>
+</qa>
+<qa level="intermediate" q="How does RRF work, and what does k do?">
+<p>Each document accumulates 1/(k+rank) from every ranking list it appears in; the fused order sorts by the total. With k=0 and the toy rankings (dense: d1,d2,d3,d4; BM25: d2,d3,d1,d4), d2 scores 1/2+1/1=1.5 and fuses first. Larger k compresses the differences between ranks (k=60 gives 0.03252 vs 0.03227 for the same two documents), making the fusion less sensitive to one list's exact ordering. k=60 is a run value from the original paper's experiments, not a law; tune it on your labelled set.</p>
+</qa>
+<qa level="intermediate" q="Where should a metadata filter run, and what goes wrong if it runs too late?">
+<p>Before scoring (pre-filter), with values from server-side session data. Post-filtering after top-k wastes ranking work on documents you will discard and can return fewer than k results; worse, if the predicate is user-controlled or omitted, unauthorised documents enter the ranking at all - the capture's tenant-leak fixture shows a forgotten tenant predicate returning another tenant's document.</p>
+</qa>
+<qa level="advanced" q="On Meridian, hybrid improved paraphrase (10 to 12 of 14) and multi-doc (3 to 6 of 6) but hurt negation (dense 1/4 to fusion 1/4 while BM25 alone got 4/4). What does that pattern tell you?">
+<p>Fusion helps when the two rankings fail on different items (their errors are complementary - paraphrase and multi-doc) and hurts when one ranking is confidently wrong on the same items the other gets right (negation: the dense half's near-miss rankings fused away BM25's correct hits). The operational lesson: evaluate hybrid per category before shipping, and when one method is reliably right on a category, consider routing that category to it instead of fusing everything uniformly.</p>
+</qa>
+<qa level="advanced" q="A question like 'what is the current Pro seat limit?' retrieves both the 2026 table and the 2025 archive, and the model sometimes quotes the archive. Rank-side or filter-side fix?">
+<p>Filter-side. The distinction (last_updated 2026-08-20 vs 2025-02-14) is metadata the scorers cannot see, so no tuning reliably ranks current above archived - one measured predicate removes MKB-005 from the candidate set. Rank-side mitigations (date-boosted scoring, rerankers) add complexity and still compete with the archive's identical vocabulary. Keep the archive reachable for explicit "2025 policy" queries by making the filter query-dependent.</p>
+</qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: fuse two rankings and tune k">
+<p>Reference solution: <code>examples/m11/solutions/hybrid_metadata_exercise.py</code> (capture <code>m11/hybrid_exercise</code>). Predict before running; about thirty minutes:</p>
+<ol>
+<li><strong>Two rankings:</strong> on the 4-document toy corpus, compute the dense ranking (stand-in embedder) and the BM25 ranking for the given query. Where do they disagree?</li>
+<li><strong>Naive sum:</strong> build the 50/50 weighted-sum ranking and compare it to RRF's. Which document moved, and why?</li>
+<li><strong>Tune k:</strong> run RRF at k=0, 10 and 60. Print the top-2 score gap at each k and explain what larger k does to the fusion's sensitivity.</li>
+<li><strong>Filter first:</strong> apply an <code>owner=support</code> pre-filter over the metadata rows. Which documents survive, which is the newest refund policy, and what does a filter that forgets the tenant predicate leak?</li>
+</ol>
+<hint title="What the reference solution printed (look after you have tried)">
+<p>Dense ranks kb-1 first; BM25 matches only kb-4 (bm25 0.865 versus 0.000 elsewhere) - the padded document contains the literal word "refund", while the others say "Refunds" and this tokeniser does not stem. The naive 50/50 sum promotes kb-4 on BM25's raw scale, while RRF keeps kb-1 on top. Top-2 fused-score gaps: k=0 gives 0.1667, k=10 gives 0.0064, k=60 gives 0.0003 - larger k flattens differences. The owner=support pre-filter keeps kb-1 and kb-2, and the newest refund policy is kb-1 (2025-06-01); a filter that forgets the tenant predicate returns kb-4 too - another tenant's document, a leak. Full output in the capture.</p>
+</hint>
+</step>
+
+<step id="senior" title="What a senior engineer worries about">
+<callout type="warn" title="What this stand-in does not show">
+<p>The BM25 here is hand-coded from the Wikipedia formula (verified term-by-term against the hand arithmetic in the capture), not an optimised engine with an inverted index, stemming or stop-word policy - at 32 documents scanning is fine, at a million chunks you would use a real lexical engine and different tokenisation. The dense half is the GloVe-average stand-in: its category numbers (41/56 dense, 46/56 fused) demonstrate that the fusion <em>code</em> and the measurement harness work, not that production sentence-embedders produce these exact trade-offs - but the direction of the category pattern (numbers lexical, paraphrase dense) is the well-repeated reason hybrid exists. No hosted vector database was used; its filter semantics are a product question covered in <a href="lesson:m11/vector-databases">m11/vector-databases</a>. The tenant-leak fixture is a demonstration of a failure shape, not a security audit.</p>
+</callout>
+<ul>
+<li><strong>Fusion knobs are configuration, not constants.</strong> k, k1, b and the filter set all move measured numbers; they belong in versioned config with their sweep results attached, like the prompt registry in <a href="lesson:m10/prompting">m10/prompting</a>.</li>
+<li><strong>The filter is a trust boundary.</strong> Session-derived predicates server-side; log the filter alongside the query so an over-broad filter is debuggable.</li>
+<li><strong>Per-category dashboards or nothing.</strong> A global recall number hid the negation regression in this lesson's own table; ship the breakdown.</li>
+</ul>
+</step>
+
+<meridian title="Stage 8: Meridian's hybrid retrieval with filters">
+<p>Meridian's support assistant retrieves with BM25 + dense fused by RRF (k=60, tuned on the 64-question set), the metadata predicate (tenant, visibility, last_updated freshness) applied pre-ranking from session data server-side. The measured category table - including the negation regression fusion causes - is the assistant's known profile, and the MKB-004/MKB-005 conflict is settled by the date filter before any scoring. Record in <code>PROJECT_TRACKER.md</code>: the fusion config and its per-category numbers, the filter schema and its source of truth, and the rule that no user-controlled value ever reaches a filter predicate.</p>
+</meridian>

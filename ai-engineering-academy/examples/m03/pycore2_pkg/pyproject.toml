@@ -1,0 +1,13 @@
+[project]
+name = "meridian-core"
+version = "0.1.0"
+description = "Meridian support-ticket loading and summarising (the academy's demo installable package)"
+requires-python = ">=3.11"
+dependencies = []            # standard library only, on purpose: nothing to install
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/meridian_core"]

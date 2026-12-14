@@ -1,0 +1,156 @@
+<lede>You have built Spring controllers for years. FastAPI is not a new kind of backend; it is a small Python web framework that gives you route declarations, request models, dependency setup and a test client. The genuinely new part is putting a slow, metered model call inside a route without blocking the event loop, letting it wait forever, or retrying a request that can never succeed. This lesson teaches just enough FastAPI to build that route, then proves the async, deadline and retry choices against an offline model endpoint.</lede>
+<objectives><li>Read and write a FastAPI route and Pydantic request/response model, using Spring MVC and DTOs as the map</li><li>Explain why synchronous work inside <code>async def</code> blocks every request on the event loop</li><li>Use an async Anthropic SDK client and await the model call</li><li>Set an end-to-end request deadline and map timeout, endpoint rejection and connection failure to honest HTTP statuses</li><li>Explain which errors the SDK retries, and why retries must be bounded and budgeted</li></objectives>
+<prereq>Know the AI-backend responsibilities from <a href="lesson:m16/architecture">Designing AI-powered backend applications</a> and the async event-loop basics from <a href="lesson:m03/async-and-apis">Async and HTTP APIs</a>. This is the first full FastAPI lesson in the academy: no prior FastAPI knowledge is assumed. All calls use the real <code>anthropic.AsyncAnthropic</code> client pointed at the local FakeServer, never a provider.</prereq>
+
+<step id="what" title="FastAPI route, model call, honest response">
+<p>A FastAPI route is a Python function attached to an HTTP path. A Pydantic model describes the JSON body and response shape; the framework parses and validates the incoming bytes before calling your function. Inside an <code>async def</code> route, an awaited async HTTP call yields the event loop while the remote server is working. That is the important shape: the web framework is ordinary; the model dependency is slow.</p>
+<callout type="key" title="The load-bearing idea: async must reach the wait">
+<p>Declaring a route <code>async def</code> does not make its work non-blocking. If that function calls a synchronous client, Python blocks the one event loop until the response arrives. Other requests queued on that loop cannot even start. Use an async client and <code>await</code> the network operation, or put unavoidable blocking work in a normal <code>def</code> route/thread pool. Async is a property of the whole wait path, not a decorator.</p>
+</callout>
+<p>We will use one endpoint throughout: accept a support question, ask the fake assistant, and return text plus usage. Then we will deliberately break the wait path, add a deadline, and observe the SDK's retry policy.</p>
+</step>
+
+<step id="why" title="The framework is not the hard part">
+<p>FastAPI is a good fit for this lesson because its route functions can be synchronous or asynchronous, it uses Pydantic for typed request/response models, and it has a TestClient for in-process tests. Those are useful facts; they are not the architectural lesson. The architectural lesson is that a slow network wait must not occupy the event loop, and every wait must have a deadline.</p>
+<p>FastAPI's normal request validation can reject malformed JSON before a route runs. That is your input contract, not model validation. A valid request body can still be too large, inappropriate, unaffordable, or beyond the model endpoint's context limit. The route owns those policies separately. Likewise, the generated reply can be a string that is well-formed but false; a response model proves only that your service returned its own declared shape.</p>
+<p>FastAPI added its first-party <code>EventSourceResponse</code> SSE support in version 0.135.0; streaming is the next lesson. Here we keep the response whole so the route mechanics and failure mapping stay visible.</p>
+</step>
+
+<step id="relevance" title="Spring MVC to FastAPI, one boundary at a time">
+<p>The translations are close enough to be useful, but name them precisely:</p>
+<ul><li><code>@PostMapping("/ask")</code> &rarr; <code>@app.post("/ask")</code>. The Python decorator registers the function as the route handler.</li>
+<li>Java request/response DTO plus Jackson and Bean Validation &rarr; Pydantic <code>BaseModel</code>. The type declarations describe and validate the body.</li>
+<li>Spring Boot application context startup/shutdown &rarr; FastAPI lifespan context manager. Create one shared async client at startup; close its connection pool at shutdown.</li>
+<li>WebClient's async request &rarr; <code>await client.messages.create(...)</code> on <code>anthropic.AsyncAnthropic</code>. The SDK wraps HTTP details; awaiting is still required.</li>
+<li>MockMvc &rarr; FastAPI <code>TestClient</code>. It calls the app in process, without a socket or port.</li></ul>
+<p>Where this map breaks: Python's <code>async def</code> does not magically dispatch blocking work to a thread pool. FastAPI only automatically runs a plain <code>def</code> route in its worker thread pool. In Spring, a blocking call commonly occupies one Tomcat thread; in one Python async worker, a blocking call can stall every coroutine sharing its event loop. That distinction is the point of the first measurement.</p>
+</step>
+
+<step id="internals" title="One event loop: blocked versus waiting">
+<p>Think of one event loop as a single cashier serving many customers. An awaited network wait is like putting one customer's order in the kitchen and serving the next person while it cooks. A synchronous network call inside <code>async def</code> is like the cashier leaving the till until the meal is cooked: nobody else gets served.</p>
+<diagram title="One event loop with blocked and awaited network calls" caption="Two concurrent requests, each waiting 0.2 seconds at the fake model endpoint. With a blocking client inside async def, the first route holds the only event loop until its reply arrives; the second cannot progress, so the waits serialize to about 0.4 seconds. With an async client, each route yields during the network wait; the model calls overlap and complete in about 0.2 seconds. A plain def route also runs blocking work in FastAPI's worker thread pool, leaving the event loop free.">flowchart LR
+  subgraph BAD["blocking client inside async def"]
+    B0["start A"] --> B1["block loop 0.2 s"] --> B2["finish A"] --> B3["start B"] --> B4["block loop 0.2 s"] --> B5["finish B"]
+  end
+  subgraph GOOD["await async client"]
+    G0["start A"] --> G1["await: loop free"] --> G3["finish A"]
+    G2["start B"] --> G4["await: loop free"] --> G5["finish B"]
+    G1 -. "overlap" .- G4
+  end</diagram>
+<p>The demo runs all routes through one <code>httpx.ASGITransport</code> client and one event loop, the closest in-process analogue to one Uvicorn worker. It uses a 0.2-second server-side delay; measured timings wobble, so the code prints approximate values instead of promising a constant.</p>
+<codeblock src="examples/m16/fastapi_llm_concurrency.py" fn="drive_concurrent" level="learning" title="Drive concurrent requests through one event loop"/>
+<callout type="warn" title="What the stand-in does not show">
+<p>The FakeServer sleeps for 0.2 seconds to make waiting observable. It does not reproduce real model latency distributions, token billing, network variability, or provider throttling. The routes use the real async Anthropic client, but all conclusions about production response times, worker counts and provider limits must be measured with the chosen provider. The 0.2-second figure is a test knob, not a forecast.</p>
+</callout>
+</step>
+
+<step id="lifecycle" title="Construct the service, open the client, serve, close">
+<p>A request's useful path is short:</p>
+<ol><li>At process startup, FastAPI's lifespan creates a shared <code>AsyncAnthropic</code> client with connection pooling, a base URL, SDK retries and a client-level timeout.</li><li>The route receives a validated Pydantic body. Framework validation failures are returned before the route runs.</li><li>The service operation wraps the awaited model call in an application deadline and catches typed SDK exceptions.</li><li>A successful model response is converted into the service's response model, including token usage.</li><li>At shutdown, lifespan closes the client so pooled connections and resources are released.</li></ol>
+<p>A module-global client is tempting, but explicit lifespan makes ownership testable and shutdown predictable. The test must enter <code>TestClient</code> as a context manager for lifespan startup and shutdown to run; merely constructing it does not start the app. The app factory accepts the FakeServer URL, so tests never need a real provider or environment key.</p>
+<diagram title="Client ownership and the request path" caption="The shared async client belongs to the application process, not to each request: create it at lifespan startup, use it for each awaited call, then close it at shutdown. Per-request clients discard connection pooling and can multiply sockets. Each individual request still has its own deadline and error mapping.">flowchart TB
+  START["FastAPI lifespan starts"] --> CLIENT["create one AsyncAnthropic client"]
+  CLIENT --> R1["request A: validate → await call → map reply"]
+  CLIENT --> R2["request B: validate → await call → map reply"]
+  CLIENT --> RN["request N: validate → await call → map reply"]
+  R1 --> DONE["lifespan shutdown"]
+  R2 --> DONE
+  RN --> DONE
+  DONE --> CLOSE["close shared client"]</diagram>
+<p>Here is the error boundary as an explicit policy, not as a generic catch-all:</p>
+<diagram title="Typed model errors mapped to caller-facing HTTP statuses" caption="A timeout while waiting for the upstream becomes 504; an inability to connect becomes 502; a request the model endpoint rejects becomes 400 because the caller must change it. Successful calls return the declared response. The distinction matters: callers can safely retry a timeout under their own budget, but repeating an identical rejected prompt cannot help.">flowchart LR
+  CALL["await model call"] -->|"deadline elapsed / APITimeoutError"| G504["504 Gateway Timeout"]
+  CALL -->|"APIConnectionError"| G502["502 Bad Gateway"]
+  CALL -->|"BadRequestError"| H400["400 Bad Request"]
+  CALL -->|"success"| OK["200 + text and token usage"]</diagram>
+</step>
+
+<step id="visual" title="Three boundaries: validation, waiting, mapping">
+<p>This is the whole FastAPI route in a line: Pydantic guards the incoming boundary, async waiting protects the event loop, and a small policy function translates provider errors to the service's HTTP contract.</p>
+<codeblock src="examples/m16/apps/ask_service.py" fn="ask_with_policy" level="learning" title="Deadline and typed errors live at the service boundary"/>
+<p>Notice what is intentionally not caught: an arbitrary <code>Exception</code>. A blanket catch would turn programming bugs into fake upstream errors and hide them from operators. Add a mapping when a failure category has a real, documented caller-facing meaning; let unexpected bugs surface as server errors.</p>
+</step>
+
+<step id="analogy" title="Async is like non-blocking WebClient — but not like @Async">
+<p><code>await client.messages.create(...)</code> is an honest analogue of awaiting a WebClient response: the socket wait does not block the event loop. That wait has to be async all the way through the SDK and HTTP transport. An <code>async def</code> wrapper around a synchronous SDK is <em>not</em> the same thing.</p>
+<p><code>@Async</code> in Spring is usually a request to dispatch work onto another executor. Python's <code>async</code> keyword describes a coroutine that cooperatively yields at <code>await</code>; it does not move code to a thread. To run unavoidable blocking I/O without freezing the loop, use a normal <code>def</code> FastAPI route (which FastAPI runs in its thread pool) or explicitly offload it. Neither choice changes the fact that the model call should have a timeout.</p>
+</step>
+
+<step id="numeric" title="By hand: concurrency and retry budget">
+<p>The captured concurrency run is noisy by nature; use the simple 0.2-second model delay to predict its scale by hand:</p>
+<ol><li>Two synchronous requests inside <code>async def</code> each wait 0.2 s, one after the other: <strong>2 x 0.2 = 0.4 s</strong>, plus transport overhead.</li><li>Eight such serialized waits: <strong>8 x 0.2 = 1.6 s</strong>.</li><li>Eight async waits overlap: ideally the slowest one dominates, about <strong>0.2 s</strong>, plus connection and scheduling overhead.</li></ol>
+<p>The measured run confirms the order of magnitude: blocking eight took about 1.65 s; the async and thread-pool cases about 0.22–0.23 s. These are one-machine measurements, not guaranteed latencies. Run the capture below to see its current values.</p>
+<output id="m16/fastapi_llm_concurrency"/>
+<p>Retries change the budget too. The SDK defaults to at most two retries for transient statuses such as 408, 409, 429, 5xx and connection failures; a retry adds another full request latency. If the first call takes 0.4 s and two attempts each wait for a retry, a rough upper bound is already near 1.2 s before backoff. In the injected 429 demo, default retries made three attempts and took about 1.38 s. The SDK honors <code>Retry-After</code> when supplied; an injected 0.1 s delay finished in about 0.21 s. The lesson is not to predict exact SDK timing but to count attempts and fit the deadline around the total.</p>
+<output id="m16/fastapi_llm_sdk_retries"/>
+<p>Use an application deadline shorter than the caller's patience, account for SDK retry time inside it, and set the SDK's own network timeout as a guardrail. A retry policy without a deadline can turn one slow call into a long series of slow calls.</p>
+</step>
+
+<step id="python" title="Run the route against FakeServer">
+<p>Run the three scripts from <code>examples/m16</code> with the academy environment. The timeout script drives the actual app using FastAPI TestClient and forces both a slow model and a rejected prompt:</p>
+<codeblock lang="bash" title="Run the measured examples">cd examples/m16
+python fastapi_llm_concurrency.py
+python fastapi_llm_timeout.py
+python fastapi_llm_sdk_retries.py</codeblock>
+<output id="m16/fastapi_llm_timeout"/>
+<p>The healthy request returns 200 with text and stand-in usage. The overlong input triggers an endpoint <code>BadRequestError</code> and maps to 400. A 0.05-second application deadline around the deliberately slow stand-in returns 504; the same call with a 1-second budget succeeds. These are not mocked function returns: the real SDK sends HTTP to FakeServer. The server is started and stopped inside each script.</p>
+<p>To try the framework shell yourself, open <code>examples/m16/apps/ask_service.py</code>: the route is a Pydantic body, a dependency in <code>app.state.client</code>, and a typed response model. FastAPI's request validation handles malformed JSON; the route policy handles model and deadline failures. They are separate boundaries.</p>
+</step>
+
+<step id="realworld" title="Deadlines are end-to-end budgets">
+<p>A client timeout and a route deadline protect different layers. The SDK's network timeout bounds an individual HTTP operation; <code>asyncio.timeout</code> bounds the work your route is willing to wait for, including SDK retries and any processing around them. Set the application deadline below the upstream gateway or load balancer's timeout, and below the caller's own patience, so your service can return a useful 504 rather than having a proxy cut the connection first.</p>
+<p>Timeouts are cancellation. When the deadline trips, Python cancels the in-flight coroutine. The SDK closes the request stream; the upstream may or may not have already completed generation and billed the tokens. A timeout is not evidence that the model did no work. Never automatically retry a timed-out generation unless the operation's idempotency and cost semantics are understood.</p>
+<p>In production, tune the deadline from measured latency percentiles and user needs; make it configurable; emit status, duration and retry count without logging prompt contents. The stand-in's 0.2-second delay and the lesson's 0.05/1.0-second test deadlines demonstrate cancellation mechanics only. Provider-specific latency, rate limits, retry headers and charges must be verified against current provider documentation before deployment.</p>
+</step>
+
+<step id="enterprise" title="Meridian: stage 9 begins at the HTTP boundary">
+<meridian title="Stage 9: the chatbot becomes an API">
+<p>Meridian stage 9 turns the Module 10 ticket assistant into an HTTP service. This lesson's <code>/ask</code> route is the first service boundary: typed input and output, one lifespan-owned async client, a deadline, typed error mapping and token usage in the response. Lesson 3 makes that boundary stream pieces; lesson 4 gives it conversation memory. The service still uses the offline FakeServer here; connecting a real provider is explicitly outside the exercise.</p>
+</meridian>
+<p>Two Spring-grounded operating rules matter on day one:</p>
+<ul><li><strong>One shared client per application process.</strong> It owns a connection pool. Close it at shutdown. Do not construct a client per route invocation.</li><li><strong>Separate input rejection from upstream failure.</strong> Framework validation errors mean the caller's body is malformed; 400/413 may mean its content is unacceptable; 502/504 mean your dependency path failed. These categories tell callers what they can change.</li></ul>
+<p>Capture enough observability to explain a slow request: request id, model name, elapsed time, token usage when returned, attempt count and status. Do not emit the prompt or API key by default. A service that has no per-request accounting is blind to the one new cost this dependency introduced.</p>
+</step>
+
+<step id="mistakes" title="Mistakes and misconceptions">
+<callout type="misconception" title="I marked the route async, so the call is non-blocking">
+<p>False. The synchronous client call still blocks the event loop. The measured anti-pattern takes roughly <code>n x delay</code> for n requests. Use an async client and await the network call, or use a synchronous <code>def</code> route if you have a reason to keep blocking code.</p>
+</callout>
+<ul><li><strong>Creating the SDK client inside the route.</strong> That discards connection pooling and complicates cleanup. Own one client in lifespan.</li><li><strong>Returning 200 with an error-shaped string.</strong> The caller cannot distinguish a usable answer from a failure. Return an honest status with a stable detail.</li><li><strong>Mapping every SDK error to 500.</strong> A caller can act differently on a 400, 429, 502 and 504. Preserve the category and relevant safe metadata.</li><li><strong>Retrying bad requests.</strong> The 400 example repeats the same rejected prompt; another attempt cannot fix it. The SDK does not retry 400s for a reason.</li><li><strong>Thinking SDK retries are a complete policy.</strong> They are bounded transport-level retries, not an application budget, circuit breaker, queue, per-tenant limiter or idempotency system.</li><li><strong>Using both a long SDK timeout and an unbounded route wait.</strong> Bound both the individual request and the whole operation.</li><li><strong>Ignoring cancellation.</strong> Cancellation should propagate; swallowing it can keep spending time after the caller gave up.</li></ul>
+</step>
+
+<step id="proscons" title="What the simple route buys, and what remains">
+<div class="cols-2"><div class="card"><h4>Benefits</h4><ul><li>FastAPI validates typed JSON at the boundary and documents the schema.</li><li>Async waiting allows one worker's event loop to serve other requests.</li><li>Deadlines and error mapping give callers a predictable HTTP contract.</li><li>Lifespan gives the shared client one explicit owner and cleanup point.</li><li>In-process tests exercise the route without ports or provider credentials.</li></ul></div><div class="card"><h4>Costs and gaps</h4><ul><li>Async code adds cancellation and lifecycle concepts that a beginner must learn.</li><li>SDK retries can multiply latency and token use unless they fit a request budget.</li><li>One process's event loop is not unlimited concurrency; sockets, thread pools and upstream quotas still bound it.</li><li>This route has no auth, tenancy, distributed rate limit, queue, circuit breaker or durable conversation store.</li><li>HTTP 200 and a Pydantic response shape say nothing about answer correctness.</li></ul></div></div>
+<p>Do not confuse a clean demonstration route with a production-ready service. The next modules add the controls deliberately left out here.</p>
+</step>
+
+<step id="alternatives" title="Async, thread pool, or queue?">
+<p>Three choices all have legitimate use:</p>
+<ul><li><strong>Async client inside <code>async def</code>:</strong> the default for network I/O at scale. It yields the event loop during the wait and keeps one shared async client.</li><li><strong>Blocking client inside a plain <code>def</code> route:</strong> reasonable when the dependency library is synchronous or the route does mostly blocking work. FastAPI dispatches the handler to its worker thread pool. Thread capacity is finite, so measure saturation.</li><li><strong>Queue and background worker:</strong> right when the work outlasts an HTTP request's patience, must survive client disconnects, or should be retried independently. Adds queue state, acknowledgement and failure policy; covered in <a href="lesson:m16/background-ingestion">Background jobs and document ingestion pipelines</a>.</li></ul>
+<p>Do not choose async because it sounds faster or a queue because it sounds scalable. Choose from the request's latency target, arrival rate, worker budget and cancellation semantics. Async lets one worker wait efficiently; it does not make the provider faster or grant more upstream quota.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What does FastAPI do when a route is declared async def?"><p>It calls the coroutine on the event loop. It does not automatically move synchronous work inside that coroutine to a thread. The coroutine gives the loop control back only when it awaits an operation that yields.</p></qa>
+<qa level="fundamental" q="How is a Pydantic model like a Spring DTO, and where does that analogy end?"><p>Both describe the request/response schema and support boundary validation. A valid Pydantic request proves its JSON fields have the declared shape; it does not prove the prompt is safe, within a context budget, affordable, or that a generated answer is true.</p></qa>
+<qa level="intermediate" q="Why does a sync-def FastAPI route behave differently from a sync call inside async def?"><p>FastAPI runs a plain def handler in its worker thread pool, so it does not occupy the event loop while blocking. A sync call made directly inside async def blocks the event-loop thread. The thread pool is finite, while one blocked event loop can stall every coroutine on that worker.</p></qa>
+<qa level="intermediate" q="What is the difference between an SDK timeout and an application deadline?"><p>The SDK timeout bounds an HTTP operation; the application deadline bounds the whole awaited operation, including retries and surrounding work. Both need values. The application budget should fit inside the caller and gateway budgets.</p></qa>
+<qa level="intermediate" q="Why map APITimeoutError to 504 and APIConnectionError to 502?"><p>The service acts as a gateway to an upstream dependency. 504 says the upstream did not answer in time; 502 says the service could not get a valid upstream connection/response. The statuses let the caller distinguish a slow upstream from its own bad request.</p></qa>
+<qa level="advanced" q="Why is an automatic retry after a timeout not always safe for a model call?"><p>The first request may have completed generation and incurred cost even though the service did not receive the reply. Retrying can duplicate billed work. Retry only within a bounded policy and understand whether the operation and provider support idempotency semantics.</p></qa>
+<qa level="advanced" q="If eight requests each spend 0.2 seconds waiting, why can an awaited client finish near 0.2 seconds rather than 1.6 seconds?"><p>With an async client all eight network waits can be in flight at once while the event loop serves other work. The ideal total is near the maximum individual wait, plus overhead, not the sum. A blocking call inside async def serializes them on the single loop.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: map an upstream 500 honestly">
+<p>Run the reference solution. It wraps the existing <code>/ask</code> operation with a test-only injected upstream 500, maps the resulting <code>InternalServerError</code> to HTTP 503 with a safe detail, and then makes a second request that succeeds. The production app's error policy is yours to extend: do not change the SDK's retry behavior or leak the response body.</p>
+<p>Before looking at the solution, predict the two status codes and how many model attempts each request should produce. Then inspect the injector and route mapping in the reference script.</p>
+<codeblock lang="bash" title="Run the reference solution">cd examples/m16
+python solutions/fastapi_llm_exercise.py</codeblock>
+<hint title="Reference output"><output id="m16/fastapi_llm_exercise"/></hint>
+</step>
+
+<step id="senior" title="The senior engineer's review checklist">
+<p>Before this endpoint ships, ask:</p>
+<ul><li><strong>Is every remote wait bounded?</strong> Client-level timeout and route-level deadline, with the reverse-proxy and caller budgets considered.</li><li><strong>Does the waiting path yield?</strong> Verify async all the way through the client, or isolate blocking work in a finite worker pool. Never rely on the word <code>async</code> in a function name.</li><li><strong>What can be retried?</strong> Only the transient categories; how many attempts; how much total latency and token cost; how do 429 and <code>Retry-After</code> work?</li><li><strong>Can the caller distinguish its mistake from our outage?</strong> Stable mapping for validation, rejection, timeout, connection failure and unexpected errors.</li><li><strong>Who owns client resources?</strong> One shared client, created at startup and closed on shutdown.</li><li><strong>What is observed without leaking data?</strong> Duration, attempt count, status and usage, not message bodies or secrets.</li></ul>
+<p>That checklist is framework-independent. FastAPI gives you the route and the lifecycle hook; good backend engineering supplies the policy.</p>
+<div class="callout warn"><p class="callout-title">Not production-ready</p><p>This lesson's service is deliberately missing authentication, authorisation, tenant isolation, distributed rate limits, durable storage, a circuit breaker, structured tracing, request-size policy, deployment tuning and a real provider. Its 0.2-second delay, retry timing and stand-in token counts are demonstrations, not operational targets. Provider-specific error/retry behavior must be checked against the deployed SDK and current provider documentation. Nothing in this lesson contacts or bills a real model.</p></div>
+</step>

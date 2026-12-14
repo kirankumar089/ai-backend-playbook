@@ -1,0 +1,2 @@
+q41 dense top-3 ['MKB-005', 'MKB-004', 'MKB-018']; unfiltered reply cites the archived 2025 doc: The August 2026 policy supersedes this table and is the source of truth for new seat assignments. [MKB-005#0]
+filter last_updated >= 2026-01-01 keeps ['MKB-004']; filtered reply: The table is the current Meridian plan limit reference, effective on the date in this header. [MKB-004#0]

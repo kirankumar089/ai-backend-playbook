@@ -1,0 +1,349 @@
+<lede>Two companies share your retrieval service. One of them asks "when can I request a refund?" — and the naive implementation, a similarity search over the whole index, happily returns the OTHER company's refund policy, scores and all. This lesson builds the three gates that stop that: authentication (prove who you are, with an API key exchanged for a signed, expiring token), authorisation (what may that verified caller do, with roles), and multi-tenancy (whose data may be touched, taken from the verified token and applied before a single row is scored). We measure the leak, count it, fix it, and write the regression test that fails if anyone ever removes the fix.</lede>
+
+<objectives>
+<li>Tell authentication, authorisation and tenancy apart, and give each a different HTTP answer: 401 for "prove who you are", 403 for "you are somebody, just not somebody allowed", 404 for "exists, but not in your tenant"</li>
+<li>Store API keys as hashes and compare them in time-independent fashion, with the arithmetic of why a short key loses</li>
+<li>Take a JWT apart by hand — header, payload, the 43-character signature — and explain what a JWT proves and what it does not</li>
+<li>Name and demonstrate the four rejection modes PyJWT enforces on a bad token, and why the algorithms list must be pinned</li>
+<li>Show the multi-tenant leak in a real run, explain why similarity has no concept of ownership, and fix it with a pre-filter that takes the tenant from the verified token</li>
+<li>Prove all of it with assertions over plain HTTP calls — the same shape a production regression test takes</li>
+</objectives>
+
+<prereq><a href="lesson:m16/background-ingestion">Background jobs and document ingestion pipelines</a> built the ingestion service whose endpoints we now protect (its job table and tenant-free search are the "before" picture here). <a href="lesson:m03/async-and-apis">the async lesson</a> is where the client's side of 401s and retries is taught; this lesson is the server's side. You will meet one new library: PyJWT (already installed, version 2.15.1 — every one of its behaviours this lesson quotes was verified against this installed version on 13 December 2026). Everything runs offline: stdlib sqlite3 for storage, FastAPI's TestClient for HTTP, and the GloVe-average embedder stand-in from <a href="lesson:m11/embeddings">Module 11</a> for the retrieval whose leak we measure. Run scripts from <code>examples/m16</code>.</prereq>
+
+<step id="what" title="The pattern: prove identity, prove permission, prove ownership — in that order, with different answers">
+<p>Three questions a request must survive, and the vocabulary for each:</p>
+<ul>
+<li><strong>Authentication</strong> answers <em>who is calling</em>. Here: the caller presents a long-lived API key once, at <code>POST /token</code>, and receives a short-lived signed token (a JWT). Every later request carries that token in the <code>Authorization: Bearer</code> header; the server verifies the signature and the expiry.</li>
+<li><strong>Authorisation</strong> answers <em>what may this verified caller do</em>. Roles travel inside the token; an endpoint declares the role it requires. Being a verified caller is not the same as being an allowed caller.</li>
+<li><strong>Multi-tenancy</strong> answers <em>whose data may be touched</em>. The tenant id comes out of the verified token — never from a query parameter, a header the client sets, or a form field — and it is applied to the query itself, before any scoring.</li>
+</ul>
+<callout type="key" title="The idea in one sentence">
+<p>Every request passes three gates in order — identity (an API key exchanged for a signed, expiring JWT), permission (roles from the verified token), ownership (tenant from the same token, applied as a pre-filter on the query) — and each gate has its own failure answer: <strong>401</strong>, <strong>403</strong>, <strong>404</strong>.</p>
+</callout>
+<p>The whole exchange, once, as the two parties see it:</p>
+<diagram title="One key, one token, and every request carrying it" caption="The client proves itself ONCE with the API key and gets a token good for one hour (exp - iat = 3600 s). Every request after that carries the token; the dependency turns it into a Principal - user, tenant, roles - and the tenant becomes a WHERE clause before any row is read. Note what does NOT appear in any request after the first: the API key (it stays client-side, and hashed server-side).">
+sequenceDiagram
+  participant C as Client (alice, acme)
+  participant T as POST /token
+  participant D as the principal dependency
+  participant S as GET /search
+
+  C->>T: user_id + api_key (once)
+  T->>T: hash the key (sha256), compare to the stored hash<br/>(hmac.compare_digest: constant time)
+  T-->>C: 200 { token, expires_in: 3600 }   (or 401)
+  C->>S: Authorization: Bearer eyJhbGciOi...
+  S->>D: decode: signature (HS256, pinned list),<br/>exp (expired?), iat (not yet valid?)
+  D-->>S: Principal(user_id="alice", tenant_id="acme", roles=["admin","viewer"])
+  S->>S: SELECT ... WHERE tenant_id='acme'  (pre-filter: no other rows are ever scored)
+  S-->>C: 200 only acme's chunks
+</diagram>
+</step>
+
+<step id="why" title="Why — the leak, counted, in a run">
+<p>What goes wrong without the third gate? This is not hypothetical: the app in this lesson ships a deliberate antipattern route (<code>/search-unsafe</code>) that does the same search <em>without</em> the tenant filter, so the bug can be measured instead of imagined. Carol is globex's admin; she asks the one question both tenants have an answer to:</p>
+<callout type="warn" title="The failure you must feel before the fix makes sense">
+<p>From the run below (section 3 of the API scenario): through <code>/search</code>, carol gets globex-refunds (score 0.792) and globex-support (0.517). Through <code>/search-unsafe</code>, the same question returns globex-refunds (0.792), <strong>acme-refunds (0.78)</strong> and <strong>acme-support (0.6)</strong> — two of her top three hits are another company's refund policy and support hours, complete with acme's "30 calendar days" rule. The leak is not a risk or a maybe; it is <strong>2 of 3 hits</strong>, and in a RAG service those hits go straight into the prompt, so the model will <em>answer carol with acme's policy</em>.</p>
+</callout>
+<p>And the second failure this lesson prevents, just as concretely: if permission problems answered 401 instead of 403, every client would conclude "my token is bad, let me re-authenticate" — bob would re-send his API key, get a fresh token, and be denied again, forever, in an infinite re-login loop. The distinction between the gates is not pedantry; each answer tells the client a different next action: 401 → re-authenticate; 403 → do not bother, you are not allowed; 404 → stop asking, there is nothing for you here.</p>
+</step>
+
+<step id="relevance" title="Why an AI backend specifically">
+<ul>
+<li><strong>The index mixes everyone's data by design.</strong> A vector store's whole job is to find similar text across everything in it — <a href="lesson:m11/rag-architecture">the RAG architecture lesson</a> put all documents in one searchable place, which was correct for one tenant and is exactly wrong for many. Similarity scoring has no concept of ownership; only the query does.</li>
+<li><strong>Retrieved text becomes model output.</strong> A leak in a CRUD service exposes a row to one caller; a leak in a RAG service puts another tenant's words into a generated answer, which the user can quote, screenshot and forward. The leak leaves the system wearing your logo.</li>
+<li><strong>Every authenticated request spends money.</strong> A model call costs input and output tokens (<a href="lesson:m16/routing-cost">the cost lesson</a> quantifies this) — so authentication is not just a gate in front of data, it is the gate in front of the meter: who called decides whose budget pays.</li>
+<li><strong>The expensive operations need roles, not just identity.</strong> Re-ingesting a whole corpus, deleting documents (<a href="lesson:m16/background-ingestion">the ingestion lesson's</a> right-to-be-forgotten path) — these are admin actions, and "every authenticated user may delete" is how a viewer empties the index.</li>
+<li><strong>Background jobs blur the request boundary.</strong> The ingestion worker runs without a request at all; tenancy has to be carried in the job row so the worker filters by tenant too — the pattern here (tenant from a verified token, stored with the work) is the one that carries.</li>
+</ul>
+</step>
+
+<step id="internals" title="Internals: hashed keys, pinned algorithms, one dependency, one WHERE clause">
+<h4>1. API keys: store the hash, compare in constant time</h4>
+<p>The database stores <code>sha256(key)</code>, never the key (the run prints the stored form: a 64-character hex digest). Verification compares the stored hash to <code>sha256(guess)</code> with <code>hmac.compare_digest</code> — the Python documentation (read from this install) says it "uses an approach designed to prevent timing analysis, making it appropriate for cryptography". A plain <code>==</code> compares byte by byte and stops at the first mismatch, so a stopwatch over many guesses leaks one character at a time.</p>
+<h4>2. The token: what is actually in it</h4>
+<svgdiagram title="A JWT, at its real measured size" caption="The token the run minted for alice, exactly as long as the real one: a 36-character base64url header (alg and typ), a 123-character payload (the claims: sub, tenant, roles, iat, exp), a dot, and a 43-character signature - base64url of 32 bytes (HMAC-SHA256 output). The signature covers header-dot-payload; change any character of the payload and it no longer matches. exp - iat = 3600: the token is a ticket with a print time and a validity window, nothing more.">
+<svg viewBox="0 0 960 266" role="img" aria-label="A JWT shown as three coloured segments: 36-character header, 123-character payload, 43-character signature, with a bracket underneath showing the signature is HMAC-SHA256 over header dot payload, and the expiry window exp minus iat equals 3600 seconds." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:960px">
+<text x="30" y="36" font-weight="700">header . payload . signature  — 204 characters, measured</text>
+<rect x="30" y="56" width="72"  height="34" rx="4" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="66" y="77" text-anchor="middle" font-size="12">36 ch</text>
+<text x="66" y="107" text-anchor="middle" font-size="10.5" fill-opacity="0.75">{"alg":"HS256", "typ":"JWT"}</text>
+<text x="106" y="77" font-size="15">.</text>
+<rect x="114" y="56" width="246" height="34" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="237" y="77" text-anchor="middle" font-size="12">123 ch</text>
+<text x="237" y="107" text-anchor="middle" font-size="10.5" fill-opacity="0.75">sub, tenant, roles, iat, exp</text>
+<text x="362" y="77" font-size="15">.</text>
+<rect x="370" y="56" width="86" height="34" rx="4" fill="currentColor" fill-opacity="0.20" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="413" y="77" text-anchor="middle" font-size="12">43 ch</text>
+<text x="413" y="107" text-anchor="middle" font-size="10.5" fill-opacity="0.75">base64url of 32 bytes</text>
+<text x="490" y="68" font-size="11" fill-opacity="0.8">43 = ceil(32 x 4/3): base64 writes 3 bytes</text>
+<text x="490" y="84" font-size="11" fill-opacity="0.8">as 4 characters, so 32 bytes need 42.67,</text>
+<text x="490" y="100" font-size="11" fill-opacity="0.8">i.e. 43 characters.</text>
+<text x="490" y="118" font-size="11" fill-opacity="0.8">length check: 36 + 1 + 123 + 1 + 43 = 204.</text>
+<path d="M 37 130 L 360 130 L 360 136 L 37 136 Z" fill="currentColor" fill-opacity="0.5"/>
+<path d="M 37 133 L 37 143 L 34 139 L 40 139 Z" fill="currentColor" fill-opacity="0.7"/>
+<text x="30" y="164" font-size="11">The signature is HMAC-SHA256(header + "." + payload) with the server's secret,</text>
+<path d="M 370 130 L 456 130 L 456 136 L 370 136 Z" fill="currentColor" fill-opacity="0.5"/>
+<path d="M 456 133 L 456 143 L 453 139 L 459 139 Z" fill="currentColor" fill-opacity="0.7"/>
+<text x="30" y="180" font-size="11">so it covers the claims: change one character of the payload and the signature no longer matches.</text>
+<text x="30" y="210" font-size="11.5">exp - iat = 1900003600 - 1900000000 = 3600 s (TOKEN_TTL_S): the token proves identity for one hour,</text>
+<text x="30" y="228" font-size="11.5">then it must be re-issued. A leaked token is a problem for 3600 seconds, not forever.</text>
+<text x="30" y="252" font-size="11" fill-opacity="0.7">the claims a JWT carries: sub (who), tenant (whose data), roles (what), iat/exp (until when) - and nothing else: no secrets.</text>
+</svg>
+</svgdiagram>
+<h4>3. The pinned algorithms list: PyJWT's four refusals</h4>
+<p>Every rejection below is quoted from a run against this exact install (PyJWT 2.15.1), and all four are demonstrated in section D of the demo:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Bad token</th><th>What PyJWT raises</th><th>What the API answers</th></tr></thead>
+<tbody>
+<tr><td>Payload edited by hand (signature no longer matches)</td><td><code>InvalidSignatureError</code>: "Signature verification failed"</td><td>401 <code>invalid_token</code></td></tr>
+<tr><td>Decoding without an <code>algorithms</code> list</td><td><code>DecodeError</code>: "It is required that you pass in a value for the "algorithms" argument when calling decode()."</td><td>— the bug is in the server code, not the token</td></tr>
+<tr><td>A token with <code>"alg": "none"</code>, decoded with a key</td><td><code>InvalidKeyError</code>: "When alg = "none", key value must be None."</td><td>401 — a decoder that accepts <code>none</code> trusts <em>any</em> payload an attacker writes</td></tr>
+<tr><td>An HS256 token presented to a decoder pinned to RS256</td><td><code>InvalidAlgorithmError</code>: "The specified alg value is not allowed"</td><td>401 — pinning is what stops algorithm-confusion attacks</td></tr>
+</tbody></table></div>
+<p>And the failure that needs no attacker at all: a 5-byte HMAC key makes PyJWT itself raise <code>InsecureKeyLengthWarning</code> (twice: at encode and at decode); the teaching secret is 36 bytes, above the 32-byte minimum. PyJWT 2.15.1 also validates <code>iat</code> — a token whose issue time is in the future is rejected with <code>ImmatureSignatureError</code> ("The token is not yet valid (iat)"). All of this is one function in the app:</p>
+<codeblock src="examples/m16/apps/auth_tenant_api.py" fn="decode_token,principal_of" level="production" title="Verification is one small function: pinned algorithms, every failure mapped to one answer"/>
+<h4>4. The dependency and the pre-filter</h4>
+<p>FastAPI turns "must be authenticated" into a dependency (<code>current_principal</code> in the app): it reads the header, decodes the token, and hands every endpoint a <code>Principal(user_id, tenant_id, roles)</code> — or raises 401 before the endpoint's code ever runs. The search then filters <em>before</em> scoring: <code>SELECT ... WHERE tenant_id=?</code>, and only afterwards the cosine ranking over the rows the caller owns. The antipattern twin (<code>naive_search</code>, no WHERE) exists in the same file so the two functions can be diffed line by line — the entire security fix is one missing line in the wrong version.</p>
+<h4>5. Log redaction belongs here, not "later"</h4>
+<p>A log that echoes request headers keeps a copy of every token the system ever issued, outliving their expiry, readable by anyone with log access — usually a much wider group than the API's users. The app routes its own log lines through a <code>logging.Filter</code> (<code>RedactingFilter</code>) that rewrites <code>Bearer &lt;token&gt;</code> to <code>Bearer ***</code> before any handler writes; the run proves the raw token never reaches the sink (a boolean check printed as <code>False</code>).</p>
+</step>
+
+<step id="lifecycle" title="One request, end to end — and every way it dies">
+<p>Walk <code>DELETE /documents/acme-support</code> through every gate, as the decision tree the app actually implements:</p>
+<diagram title="The 401 / 403 / 404 / 200 decision tree for a delete" caption="Each gate has its own answer, and each answer tells the client a different next action. The 404 at the bottom is deliberate and load-bearing: carol (globex admin) deleting an ACME document and carol deleting a made-up document return the SAME status and body, so the API never admits that another tenant's document exists - existence of someone else's data is itself a secret. The run prints all four exits.">
+flowchart TB
+  REQ["DELETE /documents/acme-support<br/>Authorization: Bearer ..."] --> H{"Authorization: Bearer<br/>present and parseable?"}
+  H -- "no" --> E401["401 missing_token<br/>client: re-authenticate"]
+  H -- "yes" --> V{"signature + exp + iat<br/>all verify (pinned HS256)?"}
+  V -- "no" --> E401b["401 invalid_token / token has expired<br/>client: re-authenticate (401 loops mean: stop)"]
+  V -- "yes" --> P["Principal(user_id, tenant_id, roles)"]
+  P --> R{"required role<br/>('admin') held?"}
+  R -- "no" --> E403["403 forbidden<br/>client: do not retry, you are not allowed"]
+  R -- "yes" --> T{"DELETE ... WHERE doc_id=? AND tenant_id=?<br/>rowcount > 0?"}
+  T -- "no (other tenant's doc,<br/>or no such doc)" --> E404["404 not_found<br/>client: stop asking"]
+  T -- "yes" --> OK["200 deleted, chunks_removed=N"]
+</diagram>
+<p>The paths in words, each one printed in the run: a missing token is 401 <code>missing_token</code>; a token with a flipped payload character is 401 with the reason <code>InvalidSignatureError</code>; a token whose <code>exp</code> has passed is 401 <code>token has expired</code> (its signature is fine — a valid signature is not a valid ticket); bob (a verified <em>viewer</em>) is 403; carol (a verified admin of the <em>other</em> tenant) is 404 — the same answer she would get for a document that never existed; alice (acme admin) deletes and gets 200 with the chunk count. Six callers, six different answers, all from one dependency and two WHERE clauses.</p>
+</step>
+
+<step id="visual" title="The leak versus the fix, side by side">
+<p>Both panels are the same question, "when can I request a refund?", asked by carol (globex) against the same index holding both tenants' documents. The only difference is where the tenant comes from:</p>
+<svgdiagram title="Tenant from a query parameter (leaks) vs tenant from the verified token" caption="Left: the antipattern - the client tells the server whose data to search, so the query scores every row and the response carries the other tenant's documents (the measured run: 2 of carol's top 3 hits are acme's). Right: the fixed design - the dependency decodes the token, the tenant becomes part of the SQL before any row is read, and the other tenants' rows are never scored, never ranked, never serialised. Post-filtering after ranking (deleting the foreign rows from the response) is NOT the fix: by then the scores and text have been computed, and in a streaming design partly sent.">
+<svg viewBox="0 0 960 420" role="img" aria-label="Two panels. Left: a client sends a query parameter tenant equals globex; the search reads all rows, scores acme and globex together, and returns three hits including two acme documents - the leak. Right: the client sends a bearer token; a dependency verifies it and yields tenant equals globex; the query filters WHERE tenant equals globex; only globex rows are scored and two hits return." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:960px">
+<defs><marker id="arrB2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="20" y="20" width="450" height="378" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="38" y="46" font-weight="700">THE LEAK: tenant as a query parameter</text>
+<rect x="38" y="62" width="232" height="26" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="154" y="79" text-anchor="middle" font-size="11">GET /search?q=refund&amp;tenant=globex</text>
+<line x1="270" y1="75" x2="300" y2="75" stroke="currentColor" stroke-opacity="0.6" marker-end="url(#arrB2)"/>
+<text x="154" y="56" text-anchor="middle" font-size="10" fill-opacity="0.7">anyone can type the tenant</text>
+<rect x="306" y="62" width="140" height="26" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="376" y="79" text-anchor="middle" font-size="11.5">score ALL rows</text>
+<rect x="38" y="104" width="408" height="46" rx="4" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="46" y="121" font-size="11">index (one shared table):</text>
+<text x="46" y="140" font-size="11" fill-opacity="0.85">acme-refunds   acme-support   globex-refunds   globex-support</text>
+<rect x="38" y="168" width="408" height="88" rx="4" fill="currentColor" fill-opacity="0.10" stroke="currentColor" stroke-opacity="0.6"/>
+<text x="46" y="188" font-size="11.5" font-weight="600">top-3 hits returned to carol (globex):</text>
+<text x="60" y="210" font-size="11">globex-refunds  0.792   (hers - correct)</text>
+<text x="60" y="228" font-size="11" fill-opacity="0.9">acme-refunds    0.780   (THE LEAK: another company's policy)</text>
+<text x="60" y="246" font-size="11" fill-opacity="0.9">acme-support    0.600   (THE LEAK - their support hours)</text>
+<text x="245" y="382" text-anchor="middle" font-size="11" fill-opacity="0.75">2 of 3 hits are foreign, and go straight into the prompt</text>
+
+<rect x="492" y="20" width="450" height="378" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="510" y="46" font-weight="700">THE FIX: tenant from the verified token</text>
+<rect x="510" y="62" width="200" height="26" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="610" y="79" text-anchor="middle" font-size="11">GET /search + Bearer token</text>
+<line x1="710" y1="75" x2="750" y2="75" stroke="currentColor" stroke-opacity="0.6" marker-end="url(#arrB2)"/>
+<text x="610" y="56" text-anchor="middle" font-size="10" fill-opacity="0.7">the server decodes the token</text>
+<rect x="756" y="62" width="170" height="26" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="841" y="79" text-anchor="middle" font-size="11">Principal(tenant="globex")</text>
+<rect x="510" y="104" width="408" height="46" rx="4" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="518" y="121" font-size="11">index (same shared table):</text>
+<text x="518" y="140" font-size="11" fill-opacity="0.85">acme-refunds   acme-support   globex-refunds   globex-support</text>
+<rect x="510" y="168" width="408" height="46" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.6"/>
+<text x="518" y="188" font-size="11.5" font-weight="600">SELECT ... WHERE tenant_id = ? (pre-filter):</text>
+<text x="518" y="206" font-size="11" fill-opacity="0.85">globex-refunds   globex-support   (only these two are read)</text>
+<rect x="510" y="228" width="408" height="60" rx="4" fill="currentColor" fill-opacity="0.10" stroke="currentColor" stroke-opacity="0.6"/>
+<text x="518" y="248" font-size="11.5" font-weight="600">top hits returned to carol:</text>
+<text x="532" y="268" font-size="11">globex-refunds  0.792   (hers)</text>
+<text x="532" y="284" font-size="11">globex-support  0.517   (hers)</text>
+<text x="717" y="360" text-anchor="middle" font-size="11" fill-opacity="0.75">foreign rows: never read, never scored, never serialised</text>
+<text x="717" y="380" text-anchor="middle" font-size="11" fill-opacity="0.75">the fix is one WHERE clause, with the tenant from the token</text>
+</svg>
+</svgdiagram>
+<p>Check both panels against the run: the scores (0.792, 0.780, 0.600, 0.517) are the measured ones from the API scenario, not illustrations.</p>
+</step>
+
+<step id="analogy" title="The everyday analogy: a hotel key card">
+<ul>
+<li><strong>The front desk is <code>POST /token</code>.</strong> You prove who you are once, with something long-lived you keep in your wallet (an API key / a passport): the desk checks it, and hands you a key card (the JWT).</li>
+<li><strong>The card is signed and dated, not secretly consulted.</strong> Any door lock can verify the card (the signature) without calling the front desk; the card carries its own issue time and expiry (<code>iat</code>/<code>exp</code> — one hour, in our run). That is the property that makes JWTs work in a distributed service: verification needs the secret, but not a session lookup.</li>
+<li><strong>Your floor is your tenant.</strong> The card encodes which floor it opens, and a lock on floor 4 refuses a floor-7 card — that is the tenant pre-filter: the lock does not "consider all floors and then decide", it does not even try.</li>
+<li><strong>A staff card is a role.</strong> Housekeeping opens rooms you cannot; being a guest (authenticated) is not the same as being staff (authorised) — that is 401 versus 403.</li>
+</ul>
+<callout type="warn" title="Where the analogy breaks">
+<p>A hotel can <em>deactivate a card instantly</em> — call the desk, the lock list is updated. A plain JWT cannot be revoked before its <code>exp</code>: verification is offline, by design, so "forget this token" needs extra machinery (a revocation list checked on every request, short expiry plus rotation, or versioned tokens). This is the honest trade-off of stateless tokens: you gain verification without a lookup and you lose instant revocation. The senior step comes back to it.</p>
+</callout>
+</step>
+
+<step id="numeric" title="By hand: key strength, signature size, the ticket window">
+<p>Three pencil calculations; the run prints each input and result.</p>
+<h4>1. Why a short API key loses (the attacker's arithmetic)</h4>
+<p>A 6-character alphanumeric key has <strong>62^6 = 56,800,235,584</strong> possibilities (62 choices per character: a-z, A-Z, 0-9). At an optimistic 1,000,000 guesses per second: 56,800,235,584 / 1,000,000 = <strong>56,800 seconds ≈ 15.8 hours</strong> to try them all. And because the server stores only <code>sha256(key)</code>, the attacker who steals the database can hash guesses offline at their own pace — the defence is never "the key is secret from the server", it is "the key's space is large enough" (32 random bytes ≈ 2^256 ≈ 1.16 x 10^77, printed by the run) <em>plus</em> a rate limit on the guessing endpoint (which this teaching API deliberately lacks — it is in the not-production-ready list).</p>
+<h4>2. Why the signature is exactly 43 characters</h4>
+<p>HMAC-SHA256 produces <strong>32 bytes</strong>. Base64url encodes 3 bytes as 4 characters, so 32 bytes need 32 x 4/3 = 42.67, i.e. <strong>43 characters</strong> (with one <code>=</code>-free padding quirk the JWT spec handles). The run's measured token: header 36 + 1 + payload 123 + 1 + signature 43 = <strong>204 characters</strong> — and that arithmetic is why token length grows with claims: roles and tenant ride along in the payload, and every one of those 204 characters travels in <em>every</em> request header.</p>
+<h4>3. The ticket window</h4>
+<p><code>exp - iat = 3600</code> (printed from the real claims). The window is the blast radius of a leak: a token stolen from a log, a proxy or a laptop is usable for at most one hour. Halve the window and you halve the blast radius, at the price of twice the <code>/token</code> traffic — the trade is made consciously, not by default.</p>
+<h4>4. The leak, as arithmetic</h4>
+<p>Carol's top-3 without the filter: 3 hits, of which <strong>2 are foreign</strong> (67%). With the pre-filter: 2 hits, <strong>0 foreign</strong>. The interesting number is the one you cannot fix after the fact: if the unsafe response had been streamed, those 2 foreign hits would have left the process before any post-hoc cleanup could touch them. Pre-filter or nothing.</p>
+</step>
+
+<step id="python" title="Run it: the tokens, the API, the matrix">
+<p>Three runs, all offline, from <code>examples/m16</code>:</p>
+<codeblock lang="bash" title="Run it">
+cd examples/m16
+python auth_tokens_demo.py                 # keys, JWT anatomy, the four refusals, the leak
+python apps/auth_tenant_api.py             # the whole 401/403/404 matrix through real HTTP
+python solutions/auth_tenant_fix_solution.py # the exercise's reference solution
+</codeblock>
+<p>The demo, section by section — A keys, B anatomy, C expiry, D the four refusals, E the leak with the self-check:</p>
+<output id="m16/auth_tokens"/>
+<p>Read section B against the token diagram above (204 characters, the 43-character signature, exp-iat=3600 — same token, same numbers), and section D against the rejection table in the internals step: all four refusals are PyJWT's own messages, from this install. Section E is the exercise in miniature: the unsafe search quantified (acme's top-3 includes 1 globex hit — their 45-day refund policy), the safe search clean, and two <code>assert</code>s that turn a regression into a crash instead of a quiet leak.</p>
+<p>Now the same ideas as one HTTP service, driven with FastAPI's TestClient — every status below is the server's actual answer:</p>
+<output id="m16/auth_api"/>
+<p>Five things to check in that output. Section 1: a wrong API key is 401 <code>bad_credentials</code> — and the response never says whether the user or the key was wrong (that distinction is a gift to an attacker). Section 3: the leak counted — 2 of carol's top-3 through the unsafe route, 0 through the safe one. Section 4: the full matrix — bob's 403, carol's 404 (indistinguishable from a missing document, which is the point), alice's 200. Section 5: an expired token is rejected <em>even though its signature verifies</em>. Section 6: the log line with the bearer token masked, and the check that the raw token never reached the sink.</p>
+<callout type="warn" title="What the stand-in does not show">
+<p>No identity provider, no HTTPS, no refresh tokens, no token revocation, no rate limit on <code>/token</code>, no rotation of the HMAC secret, no aud/iss claims, no audience scoping — the "Not run here" step names what each would add. The timing-attack story is told via PyJWT's and <code>hmac</code>'s own documentation, not measured: a real timing measurement needs many runs and controlled noise, which this offline lesson does not attempt. The GloVe-average embedder is a stand-in, so the exact scores say nothing about a real embedding model — the leak count is the teaching content, not the numbers.</p>
+</callout>
+</step>
+
+<step id="realworld" title="What production adds (Not run here)">
+<callout type="warn" title="What is NOT production-ready in this lesson's code">
+<p>Honest inventory of <code>apps/auth_tenant_api.py</code> and the demo: API keys are fixed teaching strings, not high-entropy secrets, and are committed in source (a real system generates them, shows them once, and stores only the hash — the shape is here, the values are toys); no rate limit on <code>/token</code>, so offline guessing is unthrottled; no HTTPS story (tokens in clear text on the wire are only as safe as the transport); no refresh-token rotation or revocation — a stolen token is valid for its full hour; no <code>aud</code>/<code>iss</code> claims, so a token minted for one service would be accepted by another sharing the secret; one HMAC secret for everything, not per-environment, not rotatable; the redaction filter covers two patterns (<code>Bearer</code>, <code>api_key</code>), not a full structured-logging policy; and the roles model is a flat string, not scoped to resources. Each gap is deliberate and named; none is silently "fine".</p>
+</callout>
+<p>None of the following is run in this lesson; each is the category production would use:</p>
+<ul>
+<li><strong>An identity provider.</strong> The category is "a separate service that owns login, token issuance and user management" — the OIDC/OAuth2 family of protocols and the products implementing them. Your service then verifies tokens instead of issuing them, and the front desk from the analogy is outsourced. We do not run one here and make no claims about any product's API.</li>
+<li><strong>Refresh tokens and rotation.</strong> Short-lived access tokens (minutes) plus longer-lived refresh tokens that can be revoked; the access token's small blast radius removes the need to revoke it at all.</li>
+<li><strong>Secrets management.</strong> The HMAC secret lives in a vault/secret store with rotation, not in source or environment files — the teaching secret is in source precisely so the lesson can be honest about it.</li>
+<li><strong>Scoping and audiences.</strong> <code>aud</code> (which service this token is for) and <code>iss</code> (who issued it) claims, checked on decode, so tokens cannot be replayed across services.</li>
+<li><strong>Per-tenant audit trails.</strong> Who did what, to whose data, when — the delete endpoint in this toy keeps no audit row at all.</li>
+</ul>
+</step>
+
+<step id="enterprise" title="Meridian: stage 9-10, the service gets a front door">
+<meridian title="Stages 9-10: the authenticated, tenant-aware service">
+<p>Stage 9 made Meridian a service (<a href="lesson:m16/background-ingestion">the ingestion lesson</a> built its ingestion half — with no authentication, a gap this lesson closes and that lesson's callout promised). This lesson adds the front door: Meridian Support Platform now serves <em>multiple customers</em> (the invented acme and globex stand in for real tenants), so every endpoint behind <code>/token</code> answers as a specific verified user, every retrieval filters by that user's tenant before scoring, and the admin-only operations from the ingestion lesson (re-ingest, delete) demand the <code>admin</code> role. Stage 10 (conversation memory) inherits the same gate: <a href="lesson:m16/conversations-context">conversation history</a> is tenant-scoped from here on — a memory row is as private as a document chunk, and the same leak pattern would apply to it.</p>
+</meridian>
+<p>Three enterprise rules this stage makes concrete:</p>
+<p><strong>The tenant id is a claim, not a parameter.</strong> Any design where the client names the tenant is one URL edit away from the leak in this lesson's run. The tenant travels in the signed token, is extracted by exactly one dependency, and every query binds it. The same rule carries into the job table of the ingestion service: a job row stores its tenant, so the worker — which never sees an HTTP request — filters the same way.</p>
+<p><strong>Existence is information.</strong> "That document exists but belongs to another tenant" and "that document does not exist" get the same 404. An API that answers differently lets an attacker enumerate other tenants' document ids; the run shows both paths returning the same status and body.</p>
+<p><strong>Roles are least privilege, written down.</strong> Viewers may read, admins may re-ingest and delete, and the difference is one token claim checked by one dependency — the simplest model that still lets you say "a viewer cannot empty the index" and point at the line that enforces it.</p>
+</step>
+
+<step id="mistakes" title="Misconceptions and common mistakes">
+<callout type="misconception" title="The tenant can be a query parameter">
+<p>It cannot. Anything the client sets, the client can change — that is what makes it a parameter. A query parameter named <code>tenant</code> is not an access control, it is a suggestion; the leak run shows exactly what happens when the server takes the suggestion. The tenant is a <em>claim inside the signed token</em>, extracted server-side, bound into the SQL. (Post-filtering is not the fix either: the foreign scores and text were already computed, and in a streaming response already partly sent.)</p>
+</callout>
+<callout type="misconception" title="401 and 403 are interchangeable 'denied'">
+<p>They tell the client different next actions. 401 means "your proof failed — re-authenticate"; 403 means "your proof is fine — you are not allowed, do not retry". Answer 403 with 401 and every limited user enters an infinite re-login loop; answer 401 with 403 and clients with expired tokens never refresh them. The demo's matrix (bob: 403 with a valid token; expired token: 401) is the whole distinction, in statuses.</p>
+</callout>
+<callout type="misconception" title="A JWT is encrypted, so its claims are secret">
+<p>It is not encrypted — it is <em>signed</em>. The header and payload are base64url, readable by anyone who can paste (the demo decodes them with three lines of stdlib). What the signature guarantees is <em>integrity</em> — nobody changed the claims since issuance — not confidentiality. Never put a secret, a password or anything private in a JWT's payload; the app's token carries only sub, tenant, roles, iat, exp, and the internals diagram shows that is by design.</p>
+</callout>
+<ul>
+<li><strong>Decoding without pinning algorithms.</strong> PyJWT refuses outright: <code>DecodeError</code> ("It is required that you pass in a value for the 'algorithms' argument when calling decode().") — the library knows that guessing the algorithm from the token header means letting the <em>attacker</em> choose it. Passing <code>algorithms=["none"]</code> anywhere near a production decoder is the classic unsigned-token takeover; the demo shows both of PyJWT's refusals.</li>
+<li><strong>Storing API keys in plaintext.</strong> The database stores <code>sha256(key)</code>; the run prints the hash next to the key so the difference is visible. A leaked database of hashes forces offline guessing; a leaked database of keys hands over every account with no guessing at all.</li>
+<li><strong>Comparing secrets with <code>==</code>.</strong> A plain string compare short-circuits at the first differing byte; <code>hmac.compare_digest</code> is documented as designed "to prevent timing analysis". The bug is invisible in every functional test — the tests pass, the stopwatch betrays you.</li>
+<li><strong>Logging the Authorization header "temporarily".</strong> The redaction run shows the masked line; the mistake it prevents is a log archive holding every token ever issued, valid until each one's <code>exp</code>. Debugging convenience today is a compliance incident at audit time.</li>
+<li><strong>A real debugging story from building this lesson.</strong> To make captured output deterministic, the demo first minted its anatomy token with a fixed future epoch (iat = 1900000000). Decode failed — not with <code>ExpiredSignatureError</code> but with <code>ImmatureSignatureError</code>: "The token is not yet valid (iat)". PyJWT 2.15.1 validates the issue time too, not just the expiry. The lesson keeps the story (a fixed future timestamp is not "a token that works later", it is a token that is not yet trusted), and the demo now mints freshness with the real clock while keeping printed output stable by printing lengths and claim differences, not raw timestamps.</li>
+</ul>
+</step>
+
+<step id="proscons" title="What each choice costs">
+<div class="cols-2">
+<div class="card"><h4>JWTs (this lesson)</h4>
+<ul>
+<li><strong>Advantages.</strong> Verification needs the secret but no session lookup — any process, worker or machine holding the secret can verify; claims (tenant, roles) travel with the caller, so the ingestion worker and the search endpoint see the same authority; expiry is enforced by arithmetic, not a database query.</li>
+<li><strong>Costs.</strong> No instant revocation before <code>exp</code> (the hotel-card problem); claims are public (base64, not encrypted); the secret is a shared trust anchor — leak it and every token ever signed by it is forgeable.</li>
+<li><strong>Wrong when</strong> you need instant logout, or tokens so large (many claims) that they bloat every request.</li>
+</ul></div>
+<div class="card"><h4>Server-side sessions (a token table in the database)</h4>
+<ul>
+<li><strong>Advantages.</strong> Instant revocation (delete the row); nothing to verify offline; opaque to the client (no readable claims); the server can change authorities mid-session.</li>
+<li><strong>Costs.</strong> Every request pays a lookup — and in this module that lookup lands on the same SQLite database as the retrieval; multi-process deployments need a shared store for sessions; the ingestion worker needs a way to resolve a session it never saw.</li>
+<li><strong>Wrong when</strong> requests must verify without a round trip, or many services must trust the same proof.</li>
+</ul></div>
+</div>
+<p>And the API key by itself, the third option: perfect for machine-to-machine calls (no expiry ceremony, one string to rotate), but with no roles, no tenant and no expiry it is a password you can never change silently — which is why this lesson uses it <em>only</em> as the once-per-hour front-door proof, and mints JWTs for everything else.</p>
+</step>
+
+<step id="alternatives" title="Choosing between the options, honestly">
+<div class="table-wrap"><table>
+<thead><tr><th>Need</th><th>Options, and when each wins</th></tr></thead>
+<tbody>
+<tr><td>Prove the caller's identity</td><td>API key (machines, low ceremony — hashed + rate-limited, as here); session cookie (browsers, with CSRF care); JWT (services verifying without a lookup). This lesson: API key at the front door, JWT behind it — the common production split.</td></tr>
+<tr><td>Carry tenant and roles</td><td>JWT claims (verified, stateless — this lesson); session row (revocable, stateful); per-request database lookup (most flexible, pays a query every call). Claims win when the worker never sees a request.</td></tr>
+<tr><td>Isolate tenant data in retrieval</td><td>Row-level pre-filter, <code>WHERE tenant_id=?</code> (this lesson — cheapest, correct, survives any index); post-filter after ranking (NOT the fix — scores/text already computed); separate index or schema per tenant (strongest isolation, real operational cost: one index to back up, monitor and re-embed per tenant). Pre-filter wins until compliance demands more.</td></tr>
+<tr><td>Compare secret values</td><td><code>hmac.compare_digest</code> (this lesson, documented against timing analysis); plain <code>==</code> (fine for non-secrets, a stopwatch leak for secrets); constant-time from a crypto library (same idea, more ceremony).</td></tr>
+<tr><td>Keep tokens out of logs</td><td>A <code>logging.Filter</code> that rewrites before handlers (this lesson); never log headers (fragile: one new debug line breaks it); structured logging with an allow-list of fields (the production version of the same filter).</td></tr>
+</tbody></table></div>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="What is the difference between authentication and authorisation, and which HTTP status goes with which?">
+<p>Authentication is <em>who you are</em> — proving identity (API key, token, credentials); failure is 401: "prove yourself". Authorisation is <em>what you may do</em> — checking the verified identity against a policy (roles, ownership); failure is 403: "you are somebody, just not somebody allowed". The run shows both in one row: bob authenticates fine (GET /me answers 200 with his identity) and is still denied the delete (403). Mixing them up produces infinite re-login loops (403 answered as 401) or silent permission leaks (401 answered as 403).</p>
+</qa>
+<qa level="fundamental" q="What exactly does a JWT prove, and what does it not?">
+<p>It proves integrity and origin: the claims (sub, tenant, roles, iat, exp) have not changed since the issuer signed them, because the signature is HMAC-SHA256 over header-payload with a secret only the issuer holds — measured: a 32-byte signature, 43 base64url characters, inside a 204-character token. It proves <em>nothing</em> about secrecy (the payload is readable base64, not encryption) and nothing about revocation (until exp passes, the token works). So: integrity, origin, and a validity window — not confidentiality, not revocability.</p>
+</qa>
+<qa level="intermediate" q="Why must the algorithms list be pinned when decoding, and what happens if it is not?">
+<p>Because the algorithm is announced in the token header — by whoever built the token. A decoder that trusts the header lets the attacker choose the verification scheme: the classic move is <code>"alg": "none"</code> (no signature at all — the decoder then trusts any payload) or an algorithm-confusion swap (HS256 token presented where the server also holds an RSA public key, hoping the decoder uses the public key as an HMAC secret). PyJWT refuses to guess — decoding without an algorithms list raises DecodeError outright — and a pinned list rejects everything else with InvalidAlgorithmError ("The specified alg value is not allowed"). The demo shows all of these as runs, not folklore.</p>
+</qa>
+<qa level="intermediate" q="Your retrieval service answers a question with another tenant's document. Walk the diagnosis and the fix.">
+<p>Reproduce with a known-good query whose vocabulary overlaps both tenants (the lesson's "refund deadline" gets 2 of 3 hits foreign). Diagnosis: the query lacks a tenant predicate — either the tenant came from a client-controlled place (parameter, header) or there is no predicate at all. Fix in three parts: the tenant becomes a claim in the signed token, extracted by one server-side dependency; the query binds it before any row is read (<code>WHERE tenant_id=?</code> — a pre-filter); and a regression assertion fails the build if a foreign hit ever returns. Then check the other read paths: conversation memory, job status, document GETs — anything that reads by id and forgets the predicate.</p>
+</qa>
+<qa level="intermediate" q="Why store API keys hashed, and why compare hashes with hmac.compare_digest rather than ==?">
+<p>Hashed, because the database is the most likely thing to leak, and a leaked table of sha256 digests forces the attacker into offline guessing of a large key space, while a table of plaintext keys is game over with no guessing. compare_digest rather than == because == short-circuits at the first differing byte, and comparison time becomes a side channel: with enough timed requests, the attacker learns the correct prefix character by character. hmac's own documentation describes compare_digest as "an approach designed to prevent timing analysis, making it appropriate for cryptography". Add the second half of the answer unprompted: hashing makes offline guessing possible, so the guessing endpoint must also be rate-limited.</p>
+</qa>
+<qa level="advanced" q="A user's laptop is stolen with a valid token on it. What can you actually do about the token?">
+<p>Nothing, until it expires — that is the honest starting point of stateless tokens (the hotel-card problem). Mitigations, in order of strength: keep TOKEN_TTL_S small (the lesson's is 3600 s, so the exposure window is bounded by arithmetic); issue short-lived access tokens plus revocable refresh tokens, so the stolen artifact is worthless in minutes and the long-lived credential never leaves the auth exchange; maintain a revocation list (token jti, or a per-user token version checked on each request — which reintroduces the lookup JWTs were meant to avoid); and rotate the signing secret only as a nuclear option, since it invalidates every issued token at once, for every user. Then say the real answer: threat-model the leak — tokens expire; keys must be rotated; passwords must change.</p>
+</qa>
+<qa level="advanced" q="Design tenancy for the Meridian service: shared tables with a tenant column, a schema per tenant, or a database per tenant?">
+<p>Start with the shared table and the pre-filter (this lesson): one deployment, one backup, one migration, and isolation enforced in one reviewed place — the WHERE clause the dependency writes. A schema or database per tenant buys stronger isolation (a missed predicate cannot leak across a boundary the storage enforces) and per-tenant restore, at real cost: N schemas to migrate, monitor, re-embed and back up, connection-pool fragmentation, and cross-tenant analytics become a federation problem. The deciding questions are compliance ("does the contract demand physical separation?") and scale (how many tenants, and how skewed their sizes). And whichever you choose, the tenancy decision must not live in the retrieval code: the Principal abstraction means the search never learns where the tenant column physically lives.</p>
+</qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: prove all three gates through HTTP, then write the failing test">
+<p>The app ships with the safe route and the antipattern route. Using <strong>only</strong> the HTTP API (no direct database access, no reading the app's source for the answers), prove each claim with a checkable status — and write the pair of assertions that makes the tenant filter a tested behaviour rather than a hopeful one:</p>
+<ol>
+<li><strong>Authentication.</strong> Show that a wrong API key at <code>/token</code> and a missing bearer header elsewhere both answer 401 — and that the 401 body does not reveal whether the user or the key was wrong.</li>
+<li><strong>Authorisation.</strong> Show that bob (a verified <em>viewer</em>) passes <code>GET /me</code> yet is denied <code>DELETE</code> with 403, while alice (admin) succeeds on the same call.</li>
+<li><strong>Tenancy.</strong> Show that carol (globex admin) deleting an acme document and deleting a made-up document both answer the same 404 with the same body — then explain in one sentence why that sameness is a security property, not sloppiness.</li>
+<li><strong>The regression test.</strong> Ask the "when can I request a refund?" question as carol through both routes. Assert: the safe route returns zero foreign hits, and the unsafe route returns at least one. Predict the counts before you run; then flip the assertions' meaning by imagining the WHERE clause deleted — which assertion fails first?</li>
+<li><strong>Expiry.</strong> Mint a token whose <code>exp</code> has passed and show the API rejects it with 401 even though the signature is valid — one sentence on why that is the right failure.</li>
+</ol>
+<p>A reference solution is in <code>examples/m16/solutions/auth_tenant_fix_solution.py</code> — every claim there is an <code>assert</code>, so a regression fails the script instead of a customer. Try it yourself first, then run:</p>
+<codeblock lang="bash" title="Run the reference solution">
+cd examples/m16
+python solutions/auth_tenant_fix_solution.py
+</codeblock>
+<output id="m16/auth_exercise"/>
+<p>Check the run against your predictions: five sections, every status from the table above, and the two leak assertions passing (0 foreign on the safe path, 1 on the unsafe path — the counted bug). If any of your own assertions compared response <em>text</em> instead of status and code, tighten them: bodies change, contracts should not.</p>
+</step>
+
+<step id="senior" title="What a senior engineer worries about">
+<callout type="senior" title="Revocation is a requirement, so design for it before you need it">
+<p>"We will add logout later" is the stateless-token trap: by the time the requirement arrives (a fired employee, a stolen laptop, a leaked log), retrofitting revocation means touching every verification path. Decide the shape early — short access-token TTL plus revocable refresh tokens is the default that needs no retrofit — and write the expiry arithmetic into the design doc, because the TTL <em>is</em> the incident-response plan: 3600 s means "a stolen token works for up to an hour", and someone senior has to sign that sentence.</p>
+</callout>
+<ul>
+<li><strong>Verification paths are attack surface, test them like code.</strong> The four refusals in the internals table are behaviours of a library; pin them with tests (the exercise's shape) so a dependency upgrade that changes one is a red build, not a quiet weakening.</li>
+<li><strong>Logs are the second copy of every secret.</strong> The redaction filter is one pattern wide; production writes a structured-logging policy where Authorization never leaves the process, and audits for lines that predate the policy.</li>
+<li><strong>Fail closed.</strong> If the token store, the identity provider or the revocation list is unreachable, the safe default is to reject, not to serve "just this once". Design which failure mode each dependency has <em>before</em> the outage chooses for you — <a href="lesson:m16/production-errors">the error-handling lesson</a> builds that decision list.</li>
+<li><strong>The secret is the trust anchor.</strong> One leaked HMAC secret forges every token, forever, invisibly. Production: per-environment secrets, in a vault, rotatable without redeploying, and a rotation drill that has actually been run.</li>
+<li><strong>Enum vs data.</strong> The 404-sameness property (other tenant vs nonexistent) is a policy decision with a name: don't let the API become an oracle for other tenants' document ids. Every read-by-id endpoint gets the same treatment, or the delete endpoint's careful 404 is undone by a GET one line later.</li>
+</ul>
+<p>Next: identity proven, permissions checked, data isolated — now every call costs money, and the question becomes who pays, how much, and what happens when the answer is "too much": <a href="lesson:m16/routing-cost">model routing, token tracking and cost management</a>.</p>
+</step>

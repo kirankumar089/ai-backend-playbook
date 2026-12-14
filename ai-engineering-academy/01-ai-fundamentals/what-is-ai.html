@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is AI, and how is it different from the software you already write? · AI Engineering Academy</title>
+<meta name="description" content="You already know how to make a computer decide something: you write the rules. This lesson is about the other way, where you show the computer examples and it finds the rules itself, and about why that second way is both more powerful than rules and easier to fool yourself with. By the end you will have run a program that learns, read exactly what it learned, and caught it flattering itself.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 1 · AI Fundamentals</a></div><ul class="nav-list"><li class="nav-item current" data-lesson="m01/what-is-ai"><a href="what-is-ai.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>What is AI, and how is it different from the software you already write?<span class="nav-meta">3 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m01/history-of-ai"><a href="history-of-ai.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>A short history of AI: why each wave started and stalled<span class="nav-meta">2 h · backfill</span></span></a></li><li class="nav-item" data-lesson="m01/ai-ml-dl-landscape"><a href="ai-ml-dl-landscape.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>AI vs machine learning vs deep learning, narrow vs general, predictive vs generative<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m01/data-vocabulary"><a href="data-vocabulary.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Datasets, features, labels, models and parameters<span class="nav-meta">2.5 h · phase 7</span></span></a></li><li class="nav-item" data-lesson="m01/how-systems-learn"><a href="how-systems-learn.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Training, loss and inference: how an AI system learns<span class="nav-meta">3 h · phase 7</span></span></a></li><li class="nav-item" data-lesson="m01/limitations"><a href="limitations.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>What AI cannot do: limits, failure modes and when not to use it<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m01/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · backfill</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item current"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 1</a></span><span>Lesson 1 of 6</span></p><h1>What is AI, and how is it different from the software you already write?</h1><p class="lede">You already know how to make a computer decide something: you write the rules. This lesson is about the other way, where you show the computer examples and it finds the rules itself, and about why that second way is both more powerful than rules and easier to fool yourself with. By the end you will have run a program that learns, read exactly what it learned, and caught it flattering itself.</p><div class="meta-row"><span class="pill accent">3 h study + practice</span><span class="pill">Module 1 · AI Fundamentals</span><span class="pill green">Phase 1</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Explain, with an example, which kind of problem AI solves that hand-written rules do not</li>
+<li>Point at the line of a program where the "rules" come from a person, and the line where they come from data</li>
+<li>Say what training, inference, a model, a parameter, a label and a dataset are, using a program you have run</li>
+<li>Work out by hand how a simple learned model scores a text, and explain a score you did not expect</li>
+<li>Recognise two reasons a good-looking accuracy figure can mislead, and the baseline every model must beat first</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> Python 3.9 or newer (<code>python3 --version</code>; on Windows use <code>py --version</code>) and this academy folder as you received it. You need no knowledge of AI. The code uses only the standard library, so there is nothing to install. Every abbreviation is expanded the first time it appears. Run the commands from the <code>examples/m01</code> folder.</p></header>
+
+
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">A machine doing what we would call intelligent if a person did it</h2>
+<p>On 31 August 1955 four researchers, from Dartmouth College, Harvard, IBM and Bell Telephone Laboratories, wrote a proposal for a two-month summer study of "artificial intelligence". The study was to proceed, they said, on the basis of a conjecture: <em>every aspect of learning or any other feature of intelligence can in principle be so precisely described that a machine can be made to simulate it</em>. (<a href="https://www-formal.stanford.edu/jmc/history/dartmouth/dartmouth.html">The proposal is online</a>; it is short and readable.)</p>
+<p>That sentence is a good one-line statement of what the field is trying to do, and it is worth reading slowly, because it contains the whole difficulty. If something can be <em>precisely described</em>, you can write the description as a program. So what happens when you cannot describe it precisely?</p>
+<p>Here is a working definition for this academy. It is ours, not an official one, because nobody has a definition everyone accepts.</p>
+<div class="callout key"><p class="callout-title">Working definition</p>
+<p><strong>Artificial intelligence (AI)</strong> is the effort to build machines that do tasks which, if a person did them, we would say needed intelligence: recognising a face, understanding a sentence, deciding which customer needs help first. "Artificial" means we built it. "Intelligence" is deliberately vague, and the boundary moves: tasks that once seemed to need intelligence are often no longer called AI once they work reliably.</p>
+</div>
+<p>Throughout this lesson we use one small task, because a concrete task teaches more than a general definition. It is the first piece of <a href="../projects/meridian.html">Meridian</a>, our running project: <strong>read a customer's support ticket and decide whether it is urgent</strong>.</p>
+<ul>
+<li><em>"the whole site is down"</em> is urgent.</li>
+<li><em>"how do I reset my password"</em> is not.</li>
+<li><em>"our checkout page is borked, customers cannot pay"</em> is urgent, though it never says so, and uses a word, "borked", that a program may never have met.</li>
+</ul>
+<p>There are exactly two ways to make a computer do this, and the rest of the lesson is a comparison of them.</p>
+<div class="cols-2">
+<div class="card"><h4>Way 1: write the rules</h4><p>A person works out what makes a ticket urgent and writes it as code: <em>if the ticket contains "urgent", "asap" or "critical", it is urgent</em>. This is <strong>traditional programming</strong>, and it is everything you have done so far. All the intelligence is in the head of the person who wrote the rule.</p></div>
+<div class="card"><h4>Way 2: learn the rules</h4><p>A person collects tickets that people have already judged, each marked urgent or not, and writes a program that <em>finds</em> what the urgent ones have in common. The rule is an output of the program, not an input. This is <strong>machine learning</strong>, the dominant way modern AI is built.</p></div>
+</div>
+<p>Before going on, here are six words you will see many times. They are revisited in <a href="data-vocabulary.html">a later lesson</a> (phase 7, just before you build models yourself); this is already enough to read the program.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Word</th><th>Plain meaning</th><th>In our ticket program</th></tr></thead>
+<tbody>
+<tr><td><span class="term">Dataset</span></td><td>The collection of examples.</td><td>1,000 tickets in a file.</td></tr>
+<tr><td><span class="term">Label</span></td><td>The correct answer attached to an example, supplied by a person.</td><td>1 if a person marked the ticket urgent, 0 if not.</td></tr>
+<tr><td><span class="term">Model</span></td><td>The thing that makes the decision. In machine learning it is data, not code.</td><td>A table of 114 numbers, one per word, plus one more.</td></tr>
+<tr><td><span class="term">Parameter</span></td><td>One of the numbers inside a model that training sets.</td><td>The score for the word "down", for example.</td></tr>
+<tr><td><span class="term">Training</span></td><td>Running a program over labelled examples to set the model's parameters.</td><td>The <code>train()</code> function, which counts words.</td></tr>
+<tr><td><span class="term">Inference</span></td><td>Using a trained model on a new example it has not seen.</td><td>The <code>score()</code> function, applied to a new ticket.</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Because some rules cannot be written down, and some will not stay written</h2>
+<p>If rules were always easy to write, nobody would need anything else. Rules run out for three separate reasons, and it matters to tell them apart, because only some of them are solved by learning.</p>
+<p><strong>1. You cannot say what the rule is.</strong> Try writing down how you recognise your friend's face in a crowd, so precisely that a program could follow the steps. You do it effortlessly and cannot explain it. Much of what people do well is <em>tacit</em>: we can do it, we cannot describe it. The Dartmouth conjecture quietly assumes that everything can be described. For a large class of tasks, writing the description turned out to be the hard part.</p>
+<p><strong>2. The rules are too many, or too changeable.</strong> You can write a rule for "urgent" tickets that mention an outage. Then someone writes "our checkout page is borked" and you add a rule for "borked". Then a new product launches and customers invent new words for its failures. The rule list never stops growing, and nobody checks it against reality except by waiting for it to fail.</p>
+<p><strong>3. The right rule depends on the data.</strong> Which words signal urgency in <em>your</em> customers' tickets depends on who they are, what you sell and how they write. A rule written once, in general, is wrong for each specific company.</p>
+<p>Learning from examples answers all three, by moving the bottleneck. You no longer need someone who can <em>state</em> the rule; you need <strong>examples that people have already judged</strong>. In the experiment below, a hand-written keyword rule catches 12 of the 56 urgent tickets in our test set, about one in five. A program that learned from 800 labelled tickets catches 45.</p>
+<div class="callout warn"><p class="callout-title">It moves the effort. It does not remove it.</p>
+<p>Collecting enough labelled examples, making sure the labels are right, and checking that the learned rule works on tickets it has not seen is real work, and it is the main subject of this academy. A learned rule also costs you something a hand-written one gives for free: you can no longer assume it does what you meant. You have to measure it.</p>
+</div>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Because the hard part of the job is judging when it works, not building it</h2>
+<p>In a few years you will not be paid for knowing that this algorithm exists. You will be paid for deciding whether a task should use AI at all, preparing the data it depends on, proving that it works, and running it safely after launch. Everything here is a habit for that job. You come with a real head start, and a real habit that will trip you.</p>
+<p>The head start: APIs, deployment, state, failure, monitoring, all the things around a model, are backend engineering, and most of a working AI system is that. The habit that will trip you is that backend code is built to a <em>specification</em>: for any input you can say what the right output is, and a test can check it. A learned model has no such specification. It has an error rate, measured on examples. (It is not random: our model is plain arithmetic and gives the same answer every time. It is just not <em>specified</em>.)</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>The software you write today</th><th>A system with a learned component</th></tr></thead>
+<tbody>
+<tr><td><strong>Where the logic comes from</strong></td><td>You wrote it.</td><td>A training run found it in data.</td></tr>
+<tr><td><strong>What "correct" means</strong></td><td>It matches the specification, every time.</td><td>It is right some measured share of the time. Which share is acceptable is a decision.</td></tr>
+<tr><td><strong>How it fails</strong></td><td>An exception, a wrong branch, a visible bug.</td><td>A confident wrong answer, with no error anywhere.</td></tr>
+<tr><td><strong>How you test it</strong></td><td>Unit tests with fixed expected outputs.</td><td>An evaluation on held-back examples, reported as rates, compared with a baseline.</td></tr>
+<tr><td><strong>How you fix a bug</strong></td><td>Edit the code, add a test.</td><td>Change the data, the labels, the model or the threshold, then re-measure everything.</td></tr>
+<tr><td><strong>Why it gets worse over time</strong></td><td>It does not, unless something changes.</td><td>The world drifts away from the data it learned from, and nothing in the code changes at all.</td></tr>
+</tbody></table></div>
+<p>Notice that none of this means AI is flaky. It means the guarantees move from the code to the measurement, so measurement becomes part of the engineering instead of an afterthought.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">A table of numbers, filled in by counting</h2>
+<p>We will compare three programs on the same task, all in a short standard-library Python program, so that nothing is hidden inside a framework.</p>
+<ol>
+<li><strong>The baseline</strong> says "not urgent" for every ticket. It is silly, and it is the most important program here, because any model must beat the dumbest sensible alternative or it has no reason to exist.</li>
+<li><strong>The rule</strong> is traditional programming: five keywords a person thought of.</li>
+<li><strong>The learned model</strong> finds its own word scores by counting.</li>
+</ol>
+<p>Start with the rule, because it is the one you can already read.</p>
+<div class="code-block" data-lang="python" data-start="21"><div class="code-bar"><span class="code-title">The rule&#x27;s knowledge is a hand-typed set of five words</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>KEYWORDS = {"urgent", "asap", "critical", "emergency", "immediately"}   # chosen by a person
+
+
+def words(text):
+    """Features: the set of distinct lower-case words in a ticket."""
+    return set(text.lower().replace(":", " ").replace(",", " ").split())</code></pre></div>
+<div class="code-block" data-lang="python" data-start="41"><div class="code-bar"><span class="code-title">rule_vs_learned.py (lines 41-43)</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code># ---------------------------------------------------------------- 2. the hand-written rule
+def rule_predict(text):
+    return int(bool(words(text) &amp; KEYWORDS))</code></pre></div>
+<p>Line 21 is the knowledge: a person decided these five words matter. <code>words()</code> turns a ticket into the set of its distinct lower-case words, which is how we represent text for now. It is deliberately crude: it splits only on spaces, colons and commas, so "down." with a full stop would count as a different word from "down". Module 8 handles text properly. The rule fires if the ticket and the keyword set share any word.</p>
+<p>Now the learned model. Read the function slowly; it is the centre of the lesson.</p>
+<div class="code-block" data-lang="python" data-hl="7,12,13,18" data-start="47"><div class="code-bar"><span class="code-title">Learning is counting: train() fills a table, score() reads it</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def train(rows):
+    """Return (weights, bias). Training only counts words in urgent vs other tickets."""
+    n_urgent = sum(label for _, label in rows)
+    n_other = len(rows) - n_urgent
+    in_urgent, in_other = Counter(), Counter()
+    for text, label in rows:
+        (in_urgent if label else in_other).update(words(text))
+    weights = {}
+    for w in set(in_urgent) | set(in_other):
+        p_urgent = (in_urgent[w] + 1) / (n_urgent + 2)    # +1, +2: never take log(0)
+        p_other = (in_other[w] + 1) / (n_other + 2)
+        weights[w] = math.log(p_urgent / p_other)         # &gt; 0: towards urgent, &lt; 0: away
+    bias = math.log((n_urgent + 1) / (n_other + 1))   # urgent is rarer: start doubtful
+    return weights, bias
+
+
+def score(text, weights, bias):
+    return bias + sum(weights.get(w, 0.0) for w in words(text))   # unseen words add 0
+
+
+def learned_predict(text, model):
+    weights, bias = model
+    return int(score(text, weights, bias) &gt; 0)</code></pre></div>
+<p>What happens, in order:</p>
+<ol>
+<li><strong>Lines 49-50</strong> count how many training tickets are urgent and how many are not. In our 800 training tickets, 184 are urgent and 616 are not.</li>
+<li><strong>Lines 51-53</strong> count, for every word, how many urgent tickets contain it and how many other tickets contain it. This is the whole of the "learning": two tallies.</li>
+<li><strong>Lines 55-58</strong> turn the tallies into one number per word. <code>p_urgent</code> is roughly the share of urgent tickets containing the word, <code>p_other</code> the share of other tickets. If a word is much more common among urgent tickets, the ratio is large and the weight is large and positive. If it is more common among the others, the weight is negative. If it is equally common, the weight is near zero: the word tells you nothing. The <code>+1</code> and <code>+2</code> add one imaginary ticket to each side so that a word seen on only one side does not produce a ratio of infinity.</li>
+<li><strong>Line 59</strong> sets the <em>bias</em>, a starting score before any word is read. It is negative (&minus;1.20) because urgent tickets are the minority, so with no evidence the sensible guess is "not urgent".</li>
+<li><strong>Line 64</strong>, <code>score()</code>, is inference: start at the bias, add the weight of every distinct word in the ticket, and ignore any word the model never saw. If the total is above 0, call the ticket urgent.</li>
+</ol>
+<p>The <em>model</em> is the pair <code>(weights, bias)</code>: 114 word weights and one bias, so 115 numbers in all. The program around it (<code>score</code>, <code>learned_predict</code>) never changes. When new data arrives, you re-run <code>train()</code> and get a different table. That is the central separation in machine learning: <strong>the code is fixed, and the behaviour lives in the numbers</strong>.</p>
+<details class="deep"><summary>Why logarithms, and what is 'naive' about this?</summary><div class="deep-body">
+<p>Take the word "down". In our tiny hand-worked example below it appears in 75% of urgent tickets (after the +1 adjustment) and 20% of the others, a ratio of 3.75. Taking the natural logarithm of a ratio gives a number with three convenient properties: a ratio of 1 (no information) becomes 0, a ratio of 2 becomes +0.69, and a ratio of one half becomes &minus;0.69. Equal-and-opposite evidence cancels.</p>
+<p>The reason to use logarithms is that combining evidence from several words properly means <em>multiplying</em> their ratios, and adding logarithms is the same as multiplying ratios without the numbers shrinking towards zero when there are many of them. The multiplication is only correct if the words are independent of each other, which they are not ("site" and "down" tend to appear together). Ignoring that is the "naive" assumption, and the technique is a simplified relative of an algorithm called <strong>Naive Bayes</strong>, which has its own <a href="../05-machine-learning/naive-bayes.html">lesson in the backfill part of Module 5</a>; you do not need it to continue. It works surprisingly often despite being wrong in this respect.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">From a file of tickets to a verdict you can trust, one step at a time</h2>
+<p>The program is a small version of the lifecycle every machine-learning system follows. Following the data through it shows where each concept lives, and, more usefully, where mistakes get in.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  G[&quot;make_tickets.py&lt;br/&gt;invents 1,000 tickets&quot;] --&gt; CSV[(&quot;tickets_synthetic.csv&lt;br/&gt;text + label&quot;)]
+  CSV --&gt; SH[&quot;Shuffle once&lt;br/&gt;fixed seed, so reruns match&quot;]
+  SH --&gt; TRN[&quot;800 training tickets&quot;]
+  SH --&gt; TST[&quot;200 test tickets&lt;br/&gt;held back&quot;]
+  TRN --&gt; FIT[&quot;train(): count each word&lt;br/&gt;in urgent vs other tickets&quot;]
+  FIT --&gt; MOD[&quot;Model&lt;br/&gt;114 word weights + bias&quot;]
+  MOD --&gt; P1[&quot;learned_predict()&lt;br/&gt;on each test ticket&quot;]
+  TST --&gt; P1
+  TST --&gt; P2[&quot;rule_predict()&lt;br/&gt;on each test ticket&quot;]
+  P1 --&gt; EV[&quot;Compare answers with&lt;br/&gt;the human labels:&lt;br/&gt;accuracy, recall, precision&quot;]
+  P2 --&gt; EV" role="img" aria-label="What rule_vs_learned.py does with the data"></div><noscript><pre>flowchart TB
+  G["make_tickets.py&lt;br/&gt;invents 1,000 tickets"] --&gt; CSV[("tickets_synthetic.csv&lt;br/&gt;text + label")]
+  CSV --&gt; SH["Shuffle once&lt;br/&gt;fixed seed, so reruns match"]
+  SH --&gt; TRN["800 training tickets"]
+  SH --&gt; TST["200 test tickets&lt;br/&gt;held back"]
+  TRN --&gt; FIT["train(): count each word&lt;br/&gt;in urgent vs other tickets"]
+  FIT --&gt; MOD["Model&lt;br/&gt;114 word weights + bias"]
+  MOD --&gt; P1["learned_predict()&lt;br/&gt;on each test ticket"]
+  TST --&gt; P1
+  TST --&gt; P2["rule_predict()&lt;br/&gt;on each test ticket"]
+  P1 --&gt; EV["Compare answers with&lt;br/&gt;the human labels:&lt;br/&gt;accuracy, recall, precision"]
+  P2 --&gt; EV</pre></noscript></div><figcaption><strong>What rule_vs_learned.py does with the data.</strong> Notice what is missing: there is no arrow from the test tickets into train(). The model must never see the tickets it is graded on. Everything else in the diagram is bookkeeping around that one boundary.</figcaption></figure>
+<p>Step by step:</p>
+<ol>
+<li><strong>Collect and label.</strong> <code>make_tickets.py</code> stands in for a support system plus the people who marked each ticket urgent or not. In real life this step is slow, expensive and the main source of errors.</li>
+<li><strong>Split.</strong> The tickets are shuffled once with a fixed seed (so everyone gets the same split) and cut: 800 to learn from, 200 held back. We hold some back for the same reason an examiner does not set the exam from the questions the class already memorised.</li>
+<li><strong>Train.</strong> <code>train()</code> sees only the 800.</li>
+<li><strong>Predict.</strong> Both the rule and the model answer each of the 200 test tickets, without looking at the correct answer.</li>
+<li><strong>Evaluate.</strong> Only now are the answers compared with the labels, and the comparison is reported as rates.</li>
+</ol>
+<p>In production the lifecycle gains a few steps (deploy, monitor, collect new labels, retrain), which we draw in step 11. The shape stays the same.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">Diagram A: where the rules come from</h2>
+<p>This is the most important picture in the module. It shows traditional programming and machine learning side by side, and the single place where they differ.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 900 540" role="img" aria-label="Top: rules written by a person and data go into a program that produces an answer. Bottom: during training, data and answers go into a learning algorithm that produces a model; during inference, fixed code reads that model to turn new data into an answer." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="arrA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="20" y="16" width="860" height="176" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="40" y="42" font-weight="700">Traditional programming: a person supplies the rules</text>
+<rect x="60" y="66" width="190" height="44" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="155" y="86" text-anchor="middle">Rules<tspan x="155" dy="16" font-size="11.5" fill-opacity="0.7">written by a person</tspan></text>
+<rect x="60" y="130" width="190" height="44" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="155" y="150" text-anchor="middle">Data<tspan x="155" dy="16" font-size="11.5" fill-opacity="0.7">a new ticket</tspan></text>
+<rect x="370" y="98" width="150" height="48" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="445" y="127" text-anchor="middle">Program</text>
+<rect x="650" y="98" width="190" height="48" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="745" y="116" text-anchor="middle">Answer<tspan x="745" dy="16" font-size="11.5" fill-opacity="0.7">urgent or not</tspan></text>
+<line x1="250" y1="90" x2="368" y2="114" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrA)"/>
+<line x1="250" y1="152" x2="368" y2="132" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrA)"/>
+<line x1="520" y1="122" x2="648" y2="122" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrA)"/>
+
+<rect x="20" y="214" width="860" height="310" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="40" y="240" font-weight="700">Machine learning: the rules are found in examples</text>
+
+<rect x="40" y="256" width="440" height="252" rx="10" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="5 4"/>
+<text x="56" y="278" font-weight="600">Training: once, offline</text>
+<rect x="60" y="294" width="180" height="42" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="150" y="311" text-anchor="middle">Data<tspan x="150" dy="15" font-size="11.5" fill-opacity="0.7">800 tickets</tspan></text>
+<rect x="270" y="294" width="190" height="42" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="365" y="311" text-anchor="middle">Answers<tspan x="365" dy="15" font-size="11.5" fill-opacity="0.7">800 human labels</tspan></text>
+<rect x="150" y="372" width="200" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="250" y="391" text-anchor="middle">Learning algorithm<tspan x="250" dy="15" font-size="11.5" fill-opacity="0.7">count words</tspan></text>
+<line x1="150" y1="336" x2="214" y2="370" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrA)"/>
+<line x1="365" y1="336" x2="288" y2="370" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrA)"/>
+<g style="color:var(--accent)"><rect x="140" y="452" width="220" height="44" rx="6" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/></g>
+<text x="250" y="470" text-anchor="middle" font-weight="700">Model<tspan x="250" dy="15" font-size="11.5" font-weight="400" fill-opacity="0.8">114 word weights + bias</tspan></text>
+<line x1="250" y1="418" x2="250" y2="450" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrA)"/>
+
+<rect x="520" y="256" width="340" height="252" rx="10" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="5 4"/>
+<text x="536" y="278" font-weight="600">Inference: every request</text>
+<rect x="600" y="294" width="180" height="42" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="690" y="311" text-anchor="middle">Data<tspan x="690" dy="15" font-size="11.5" fill-opacity="0.7">a new ticket</tspan></text>
+<rect x="580" y="372" width="220" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="690" y="391" text-anchor="middle">Fixed code<tspan x="690" dy="15" font-size="11.5" fill-opacity="0.7">that reads the model</tspan></text>
+<rect x="600" y="452" width="180" height="44" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="690" y="470" text-anchor="middle">Answer<tspan x="690" dy="15" font-size="11.5" fill-opacity="0.7">urgent or not</tspan></text>
+<line x1="690" y1="336" x2="690" y2="370" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrA)"/>
+<line x1="690" y1="418" x2="690" y2="450" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrA)"/>
+
+<g style="color:var(--accent)"><path d="M360 474 H552 V395 H578" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#arrA)"/></g>
+<text x="372" y="465" font-size="11.5" font-style="italic">the learned rules</text>
+</svg></div><figcaption><strong>Diagram A: traditional programming vs machine learning.</strong> Top: a person writes the rules, and they and the data produce an answer. Bottom: in training, data and human-supplied answers go into a learning algorithm, which produces the rules (the model). In inference, fixed code reads that model to answer for new data. The model, highlighted, is what training produces and inference consumes.</figcaption></figure>
+<p>Read the top box first. A person writes the rules; data goes in; an answer comes out. Now look at the bottom one: the learning algorithm takes <strong>data and answers</strong> as inputs and produces <strong>the rules</strong> (the model) as its output. That is the inversion. The right-hand box inside it, inference, is then <em>ordinary traditional programming again</em>, with the learned model standing in for the hand-written rules. So a machine-learning system is two programs: one that makes a model, run rarely, and one that uses it, run constantly.</p>
+<p>Now try it. The widget below uses the exact model that <code>rule_vs_learned.py</code> trains on its 800 training tickets (the numbers are exported to a file the page loads). Type your own tickets and watch both programs decide. Try the presets in order, and notice what the trace at the bottom reveals about <em>why</em> the model said what it said.</p>
+<div class="widget"><div class="widget-head">Rule vs learned model, on tickets you type<span class="pill accent">Interactive</span></div><div class="widget-body" data-widget="ticket-lab"></div></div>
+<div class="callout note"><p class="callout-title">Things to try</p>
+<p>Type <em>everything is on fire</em>. Neither program flags it, and the model's trace shows why: it has never seen "everything" or "fire", so they add nothing. Then type <em>the whole site is down, not urgent</em>: both programs flag it, for different reasons (the rule saw "urgent", the model saw "down", "site" and "whole"). Finally type a sentence of your own and add words from the "weights" list in step 9 to push the score across zero.</p>
+</div>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">A new support hire, and a lookup table</h2>
+<p>Imagine two ways to prepare a new hire to triage tickets.</p>
+<p><strong>The checklist.</strong> You write them a sheet: <em>escalate anything containing "urgent", "asap" or "critical"</em>. They follow it faithfully. They also escalate "not urgent but how do I reset my password" and ignore "customers cannot pay". The sheet is exactly as good as your foresight.</p>
+<p><strong>The apprenticeship.</strong> You hand them 800 resolved tickets, each with the verdict a senior colleague gave, and tell them to read them all. After a week they have a feel for it: tickets about outages and missing data are serious, tickets about colours and passwords are not. They never wrote it down, and if you ask why they decided something they can partly say. That is machine learning: the experience <em>is</em> the rules.</p>
+<p>For a backend engineer there is a second analogy that is closer to the code. The learned model is a <code>Map&lt;String, Double&gt;</code> that a <strong>batch job</strong> built from historical data. Training is the batch job: run it overnight, write the map to a file. Inference is the request path: read the map, add up some values, return an answer. You would deploy, version and roll back that file like any other artifact, and you would be right to.</p>
+<div class="callout warn"><p class="callout-title">Where the analogies break</p>
+<p>The new hire knows what an outage <em>is</em>. Our model knows only that the string "outage" appeared in tickets that people labelled urgent. It has no idea what a site is, or what down means, or that a customer who cannot pay is losing money. This matters in practice: shown "our checkout page is borked, customers cannot pay", it scores the ticket urgent, but for the wrong reasons (see the next step). It is right the way a stopped clock is right at 3 o'clock.</p>
+</div>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Doing it by hand with five tickets</h2>
+<p>You do not understand a calculation until you have done it with a pencil. Here is the entire training procedure on a dataset small enough to check by eye. <code>by_hand.py</code> reuses the real <code>train()</code> and <code>score()</code> and prints the arithmetic.</p>
+<div class="code-block" data-lang="python"><div class="code-bar"><span class="code-title">by_hand.py</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>"""
+Module 1 / Lesson 1 - the learning step done on five tickets you can check with a pencil.
+
+Uses the same train() and score() as rule_vs_learned.py, then shows the arithmetic for one word.
+"""
+import math
+
+from rule_vs_learned import score, train, words
+
+TICKETS = [
+    ("site is down", 1),
+    ("payments are down", 1),
+    ("how do I reset password", 0),
+    ("can I add dark mode", 0),
+    ("invoice question", 0),
+]
+
+weights, bias = train(TICKETS)
+n_urgent = sum(l for _, l in TICKETS)
+n_other = len(TICKETS) - n_urgent
+
+print(f"{n_urgent} urgent tickets, {n_other} other tickets, bias = ln(({n_urgent}+1)/({n_other}+1)) = {bias:+.3f}\n")
+for w in ["down", "is", "i", "reset"]:
+    cu = sum(w in words(t) for t, l in TICKETS if l)
+    co = sum(w in words(t) for t, l in TICKETS if not l)
+    p_u, p_o = (cu + 1) / (n_urgent + 2), (co + 1) / (n_other + 2)
+    print(f"{w!r:8} in {cu} urgent, {co} other   "
+          f"P(urgent)=({cu}+1)/({n_urgent}+2)={p_u:.3f}  "
+          f"P(other)=({co}+1)/({n_other}+2)={p_o:.3f}  "
+          f"weight=ln({p_u / p_o:.3f})={math.log(p_u / p_o):+.3f}")
+
+print()
+for text in ["is down", "can I reset"]:
+    parts = " ".join(f"{weights.get(w, 0):+.3f}" for w in sorted(words(text)))
+    print(f"{text!r:14} score = {bias:+.3f} (bias) {parts}  =  {score(text, weights, bias):+.3f}  -&gt;  "
+          f"{'URGENT' if score(text, weights, bias) &gt; 0 else 'not urgent'}")</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title">python3 by_hand.py</span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>2 urgent tickets, 3 other tickets, bias = ln((2+1)/(3+1)) = -0.288
+
+'down'   in 2 urgent, 0 other   P(urgent)=(2+1)/(2+2)=0.750  P(other)=(0+1)/(3+2)=0.200  weight=ln(3.750)=+1.322
+'is'     in 1 urgent, 0 other   P(urgent)=(1+1)/(2+2)=0.500  P(other)=(0+1)/(3+2)=0.200  weight=ln(2.500)=+0.916
+'i'      in 0 urgent, 2 other   P(urgent)=(0+1)/(2+2)=0.250  P(other)=(2+1)/(3+2)=0.600  weight=ln(0.417)=-0.875
+'reset'  in 0 urgent, 1 other   P(urgent)=(0+1)/(2+2)=0.250  P(other)=(1+1)/(3+2)=0.400  weight=ln(0.625)=-0.470
+
+'is down'      score = -0.288 (bias) +1.322 +0.916  =  +1.950  -&gt;  URGENT
+'can I reset'  score = -0.288 (bias) -0.470 -0.875 -0.470  =  -2.103  -&gt;  not urgent</code></pre><div class="code-note">Python 3.15.2 on macOS (Apple silicon). Identical output on Python 3.9.6.</div></div>
+<p>Follow one row all the way through, say <strong>"down"</strong>:</p>
+<ol>
+<li>"down" appears in both urgent tickets ("site is down", "payments are down") and in none of the three others.</li>
+<li>Share of urgent tickets containing it, with the +1 adjustment: (2 + 1) / (2 + 2) = 3/4 = 0.750. Share of other tickets: (0 + 1) / (3 + 2) = 1/5 = 0.200.</li>
+<li>Ratio: 0.750 / 0.200 = 3.75, so "down" is 3.75 times more common among urgent tickets. Its weight is ln(3.75) = <strong>+1.322</strong>.</li>
+</ol>
+<p>And the word <strong>"i"</strong> (the "I" in "how do I reset password", lower-cased by <code>words()</code>): in 0 urgent and 2 other tickets, so its ratio is 0.250 / 0.600 = 0.417 and its weight is <strong>&minus;0.875</strong>. The word "I" now counts as evidence against urgency, not because first-person pronouns are calm, but because in these five tickets the only two that contain it are routine. Hold that thought; the real data does the same thing on a larger scale.</p>
+<p>The score for "is down" is the bias plus the weights of its two words: &minus;0.288 + 1.322 + 0.916 = <strong>+1.950</strong>, which is above 0, so the ticket is urgent.</p>
+<p>Now the real model, on the real ticket <em>"the whole site is down"</em>. Its distinct words are <em>the, whole, site, is, down</em>, with learned weights of &minus;0.32, +3.34, +3.34, +0.69 and +3.34, and the bias is &minus;1.20:</p>
+<p style="text-align:center"><code>&minus;1.20 &minus; 0.32 + 3.34 + 3.34 + 0.69 + 3.34 = +9.19</code></p>
+<p>That is the <code>+9.19</code> printed by the program, and a confident "urgent".</p>
+<p>Now the troubling one, <em>"our checkout page is borked, customers cannot pay"</em>. The model knows only four of its eight words:</p>
+<p style="text-align:center"><code>&minus;1.20 (bias) + 2.15 (customers) + 1.41 (our) + 0.69 (is) &minus; 1.78 (page) = +1.26</code></p>
+<p style="text-align:center;font-size:.86rem;color:var(--text-3)">(Adding the rounded figures gives 1.27. The program adds the unrounded weights, which total 1.2629.)</p>
+<p>"checkout", "borked", "cannot" and "pay" are not in the table, so they add 0. The ticket scores urgent, which is the right answer, but nothing that actually describes the emergency contributed. It was pushed over the line by "customers" and "our", words that happen to be common in the urgent training tickets. And "page" pulled the other way because the ordinary ticket "the logo on the login page looks blurry" taught the model that "page" is calm. Change one word and the verdict could flip. <strong>A correct answer reached for the wrong reasons is a bug waiting for different input.</strong> This model is explainable, which is why you can see this; most of the models later in the course are not so open, and you will need other ways to find the same problem.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Running the experiment</h2>
+<p>Four small files make up the experiment. All are in <code>examples/m01</code>, and all use only the standard library.</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run it</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m01
+python3 make_tickets.py          # Windows: py make_tickets.py   (writes datasets/tickets_synthetic.csv)
+python3 rule_vs_learned.py       # the experiment
+python3 by_hand.py               # the five-ticket arithmetic
+python3 export_widget_model.py   # re-exports the numbers the lab widget uses</code></pre></div>
+<p><code>make_tickets.py</code> invents the tickets (the generator is seeded, so you get exactly the file this lesson used). <code>rule_vs_learned.py</code> is the experiment. Its evaluation function is worth reading before you see its output, because it defines the words in the output:</p>
+<div class="code-block" data-lang="python" data-start="73"><div class="code-bar"><span class="code-title">evaluate(): turning answers into rates</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def evaluate(name, predict, rows):
+    tp = fp = fn = tn = 0
+    for text, label in rows:
+        p = predict(text)
+        tp += p == 1 and label == 1
+        fp += p == 1 and label == 0
+        fn += p == 0 and label == 1
+        tn += p == 0 and label == 0
+    accuracy = (tp + tn) / len(rows)
+    precision = tp / (tp + fp) if tp + fp else float("nan")
+    recall = tp / (tp + fn) if tp + fn else float("nan")
+    print(f"{name:&lt;9} accuracy {accuracy:5.1%}   urgent caught (recall) {recall:5.1%}   "
+          f"flagged that were urgent (precision) {precision:5.1%}   missed {fn:&gt;3}   false alarms {fp:&gt;3}")</code></pre></div>
+<p>It counts four outcomes, where "positive" means "called urgent": <strong>tp</strong> (true positive: said urgent, was urgent), <strong>fp</strong> (false positive: said urgent, was not), <strong>fn</strong> (false negative: said not urgent, was urgent) and <strong>tn</strong> (true negative). From these:</p>
+<ul>
+<li><strong>Accuracy</strong> is the share of all answers that were right: (tp + tn) / everything.</li>
+<li><strong>Recall</strong> is, of the tickets that really were urgent, the share it caught: tp / (tp + fn). This is the number that says whether emergencies get through.</li>
+<li><strong>Precision</strong> is, of the tickets it flagged, the share that really were urgent: tp / (tp + fp). This is the number that says whether people are being paged for nothing.</li>
+</ul>
+<p>The lesson <a href="../05-machine-learning/evaluation-metrics.html">Evaluating models</a> (Module 5, phase 5) treats these properly, and is written to need nothing beyond this lesson. Here is what the experiment printed.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title">python3 rule_vs_learned.py</span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>1000 tickets: 800 to learn from, 200 held back for testing (56 of them urgent)
+
+Measured on the held-back test tickets:
+baseline  accuracy 72.0%   urgent caught (recall)  0.0%   flagged that were urgent (precision)  nan%   missed  56   false alarms   0
+rule      accuracy 71.5%   urgent caught (recall) 21.4%   flagged that were urgent (precision) 48.0%   missed  44   false alarms  13
+learned   accuracy 94.5%   urgent caught (recall) 80.4%   flagged that were urgent (precision) 100.0%   missed  11   false alarms   0
+
+Check 1: 114 of the 200 test tickets have exactly the same text as a training ticket.
+         Scoring only the 86 whose text the model has never seen:
+baseline  accuracy 60.5%   urgent caught (recall)  0.0%   flagged that were urgent (precision)  nan%   missed  34   false alarms   0
+rule      accuracy 61.6%   urgent caught (recall) 35.3%   flagged that were urgent (precision) 52.2%   missed  22   false alarms  11
+learned   accuracy 95.3%   urgent caught (recall) 88.2%   flagged that were urgent (precision) 100.0%   missed   4   false alarms   0
+
+Check 2: the learned model missed 11 urgent tickets. Read them:
+         labelled urgent: 'hello, thanks for the quick fix last week please advise'
+         labelled urgent: 'just curious, the report page is a little slow today on chrome'
+         labelled urgent: 'hello, how do I change the colour of my dashboard thanks'
+         labelled urgent: 'how do I reset my password since yesterday'
+         labelled urgent: 'the report page is a little slow today'
+
+The model has 114 learned numbers (one per word) plus a bias of -1.20.
+Words pushing hardest towards urgent:  after (+4.4), data (+4.4), missing (+4.4), update (+4.4), an (+4.3), and (+4.3), loads (+4.3), nothing (+4.3)
+Words pushing hardest away from urgent: time (-2.2), when (-2.2), fix (-2.1), last (-2.1), quick (-2.1), week (-2.1), about (-1.9), format (-1.9)
+
+Two tickets typed by hand:
+  'the whole site is down'
+    score +9.19 -&gt; URGENT   (knows 5 of its 5 words; this exact text was in the training tickets: yes)
+  'our checkout page is borked, customers cannot pay'
+    score +1.26 -&gt; URGENT   (knows 4 of its 8 words; this exact text was in the training tickets: no)</code></pre><div class="code-note">Python 3.15.2 on macOS (Apple silicon), 11 December 2026. The same output on Python 3.9.6, and on every value of PYTHONHASHSEED tried. Synthetic tickets.</div></div>
+<p>Read it line by line, because every line teaches something.</p>
+<p><strong>The baseline scores 72.0% accuracy, and has caught no emergency at all.</strong> 144 of the 200 test tickets are not urgent, so saying "not urgent" every time is right 72% of the time. That is the number to beat, and it is why accuracy alone is a dangerous way to judge a model when one outcome is much rarer than the other. Its precision prints as <code>nan</code> ("not a number") because it flagged nothing, and 0 divided by 0 is undefined.</p>
+<p><strong>The hand-written rule is <em>less accurate</em> than the baseline (71.5% against 72.0%)</strong>, yet it is not useless: it catches 12 of the 56 urgent tickets, which the baseline never does. Its accuracy is dragged down by 13 false alarms, such as "not urgent but how do I reset my password". Same task, and the number you look at decides whether the rule seems worse or better than nothing. Which number is right depends on what a missed emergency costs, and that is a business question, not a mathematical one.</p>
+<p><strong>The learned model reaches 94.5% accuracy, 80.4% recall and 100% precision</strong>: it caught 45 of the 56 urgent tickets and never raised a false alarm.</p>
+<p>Then come two checks, and they are in the program on purpose, because the first impression above should not be trusted until you have tried to break it.</p>
+<p><strong>Check 1: the test set is not as independent as it looks.</strong> The generator builds tickets from a small stock of phrases, so there are only 581 distinct texts among the 1,000 tickets, and 114 of the 200 test tickets are word-for-word copies of a training ticket. A model that simply memorised its training tickets would score well on those copies. When we score only the 86 test tickets whose text the model has never seen, the learned model still gets 95.3%, so here the duplicates did not inflate the result. The point is the habit: in real data, duplicates are common (people paste the same error message), and a test set contaminated with training examples measures memory, not understanding.</p>
+<p><strong>Check 2: read the errors.</strong> The 11 urgent tickets the model "missed" include <em>"thanks for the quick fix last week"</em> and <em>"how do I reset my password since yesterday"</em>. Nobody would call these emergencies. The model was right, and the <strong>label was wrong</strong>. Our generator deliberately flips 5% of labels, imitating the mistakes people make when they label thousands of tickets in a hurry. We can confirm that these 11 are the whole story: every one of the 11 is an ordinary ticket with a flipped label, and with the label noise set to 0, the learned model scores 100.0% on the same kind of test, so 94.5% was the ceiling the noisy labels allowed and not the limit of the method. <strong>A model cannot beat its labels, and your measurement is made against those labels.</strong></p>
+<p>Finally, look at the words the model trusts most. "after", "data", "missing" and "update" make sense: they come from sentences like "our data is missing after the update". But "an" and "and" are on the list too, with weights near +4.3. Neither word means anything about urgency. In these 1,000 tickets, every one of the 25 tickets labelled urgent that contains "an" is the sentence "we have an outage and nothing loads", and no other ticket contains "an" at all. The model learned a coincidence, because <strong>it learns whatever separates the labels in its data, whether or not it is meaningful</strong>.</p>
+<div class="callout note"><p class="callout-title">What this experiment does and does not prove</p>
+<p><strong>It shows</strong> that the code works, that learning can beat a hand-written rule on this task, and that three kinds of trap (a misleading metric, duplicated data, wrong labels) are real and visible in a short Python program.</p>
+<p><strong>It does not show</strong> that a learned model beats a rule on real tickets. We wrote the data generator, and we designed it so that a keyword rule struggles: only about a third of the urgent tickets (67 of 205 by content) contain one of the rule's five words, while about one ordinary ticket in eleven (69 of 795) does, in phrases like "not urgent but" and "could you reply asap". On real tickets a keyword rule might do much better or much worse, and you would have to measure. All figures above come from synthetic tickets, one random split, one run. Treat them as a demonstration, not a benchmark.</p>
+</div>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">Where learned rules replace written ones</h2>
+<p>The pattern in this lesson, an example-driven rule replacing a hand-written one, is behind many everyday systems: filtering junk email, flagging suspicious card transactions, ranking search results, suggesting what to watch next, turning speech into text, translating a sentence, and spotting abnormalities in medical images. In each, the reasons from step 2 apply. Nobody can write down precisely what makes an email spam to every reader, the senders keep changing their wording, and the right answer depends on what <em>this</em> recipient has marked as junk.</p>
+<p>Notice what these have in common, because it is also your test for whether a problem suits learning. There are <strong>many examples</strong> (millions of emails). There is a <strong>clear signal for the right answer</strong> (the recipient clicks "junk"). <strong>Mistakes are tolerable</strong> when they are occasional and rare (one spam message in the inbox, or one wanted message in the junk folder). And <strong>the pattern is too complicated or too changeable to write down</strong>.</p>
+<p>Notice what is <em>not</em> on the list. Nobody learns the rule for computing tax, validating a credit-card number's check digit, or applying a company's refund policy. Those rules are known exactly, and a learned approximation of an exact rule is strictly worse than the rule.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: the problem statement, and where the model sits</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stage 0: the problem statement</header>
+<p>Before any model, Meridian's first deliverable is a page of answers to questions an engineer should ask before touching data. <strong>What decision is being made?</strong> Which tickets a human looks at first. <strong>What does each mistake cost?</strong> A missed outage means a customer is down for hours, while a false alarm costs someone a minute. Those costs are very unequal, so the right target is high recall with tolerable precision, not maximum accuracy. <strong>What is the baseline?</strong> "Everything normal", and the keyword rule. <strong>Who labels, and how will we know the labels are good?</strong> That question is why this lesson's dataset has deliberately bad ones. Record the answers in <code>PROJECT_TRACKER.md</code>; every later stage is measured against them.</p>
+</div>
+<p>In an enterprise, the learned model is not a script. It is an <em>artifact</em> produced by one process and consumed by another, and the two run on different schedules. This is the same picture as Diagram A, drawn as the system you would actually operate.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 920 470" role="img" aria-label="Offline: labelled history feeds a training job, then an evaluation gate, then a versioned model store. The model store is loaded into the online inference service. Online: a client submits a ticket to the ticket API, which asks the inference service for a score and routes urgent tickets to on-call and others to the normal queue. Inference logs each prediction; people label a sample of the log, and the labels flow back into the labelled history." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:920px">
+<defs><marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="20" y="12" width="380" height="338" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="38" y="36" font-weight="700">Offline: a batch job, run when you decide</text>
+<rect x="100" y="56" width="240" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="220" y="76" text-anchor="middle">Labelled history<tspan x="220" dy="16" font-size="11.5" fill-opacity="0.7">resolved tickets</tspan></text>
+<rect x="100" y="130" width="240" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="220" y="155" text-anchor="middle">Training job</text>
+<rect x="100" y="198" width="240" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="220" y="223" text-anchor="middle">Evaluate on held-back data</text>
+<rect x="100" y="288" width="240" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="220" y="308" text-anchor="middle">Model store<tspan x="220" dy="16" font-size="11.5" fill-opacity="0.7">versioned file</tspan></text>
+<line x1="220" y1="102" x2="220" y2="128" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrB)"/>
+<line x1="220" y1="170" x2="220" y2="196" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrB)"/>
+<line x1="220" y1="238" x2="220" y2="286" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrB)"/>
+<text x="232" y="259" font-size="11.5" font-style="italic">only if it beats<tspan x="232" dy="14">the one in production</tspan></text>
+
+<rect x="440" y="12" width="460" height="338" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="458" y="36" font-weight="700">Online: every request</text>
+<rect x="460" y="56" width="130" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="525" y="81" text-anchor="middle">Client</text>
+<rect x="460" y="136" width="130" height="44" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="525" y="163" text-anchor="middle">Ticket API</text>
+<rect x="740" y="136" width="140" height="44" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="810" y="154" text-anchor="middle">Inference<tspan x="810" dy="16" font-size="11.5" fill-opacity="0.7">score the text</tspan></text>
+<rect x="460" y="236" width="130" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="525" y="261" text-anchor="middle">Page on-call</text>
+<rect x="620" y="236" width="130" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="685" y="261" text-anchor="middle">Normal queue</text>
+<line x1="525" y1="96" x2="525" y2="134" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrB)"/>
+<text x="535" y="120" font-size="11.5">submit ticket</text>
+<line x1="590" y1="150" x2="738" y2="150" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrB)"/>
+<text x="664" y="144" text-anchor="middle" font-size="11.5">score(text)</text>
+<line x1="738" y1="168" x2="592" y2="168" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrB)"/>
+<text x="664" y="184" text-anchor="middle" font-size="11.5">score</text>
+<line x1="505" y1="180" x2="505" y2="234" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrB)"/>
+<text x="497" y="212" text-anchor="end" font-size="11.5">urgent</text>
+<line x1="560" y1="180" x2="660" y2="234" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrB)"/>
+<text x="632" y="204" font-size="11.5">not urgent</text>
+
+<g style="color:var(--accent)">
+<path d="M340 311 H775 V182" fill="none" stroke="currentColor" stroke-width="2.2" marker-end="url(#arrB)"/>
+<text x="560" y="332" text-anchor="middle" font-size="11.5" font-weight="600">loaded at start-up or on deploy</text>
+</g>
+
+<rect x="680" y="392" width="200" height="46" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="780" y="412" text-anchor="middle">Prediction log<tspan x="780" dy="16" font-size="11.5" fill-opacity="0.7">text + prediction</tspan></text>
+<path d="M860 180 V390" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrB)"/>
+<text x="852" y="338" text-anchor="end" font-size="11.5">logs each request</text>
+<path d="M680 415 H56 V79 H98" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrB)"/>
+<text x="368" y="408" text-anchor="middle" font-size="11.5">people label a sample</text>
+</svg></div><figcaption><strong>A learned model inside a backend system.</strong> Two paths on different clocks. The offline path runs when you decide, and nothing reaches production unless its evaluation beats the model already running (the highlighted hop is the only thing that crosses from offline to online: a versioned file). The online path runs on every request and only reads the model. The dotted loop is how the system improves: the inference service logs each text and prediction, people label a sample, and those labels feed the next training run.</figcaption></figure>
+<p>Several things a backend engineer will recognise, and several they will not. The model store is a versioned artifact, like a jar or a container image. Inference is cheap and stateless here, so it scales like any other service. But <strong>the evaluation gate and the labelling loop have no equivalent in ordinary backends</strong>: nothing about the code changed, yet the system can get worse as the language of tickets drifts (a new product, a new slang word like "borked"), and only the loop from the log back to labels will tell you. Module 17 builds this system for real, in phase 6.</p>
+<p>One more enterprise concern: explanations. Because this model is a table of words, you can show a reviewer exactly why a ticket was flagged, which is valuable when a customer disputes a decision or an auditor asks. Larger models give most of that up, so a team that needs explanations has to plan for them from the start.</p>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Misconceptions and common mistakes</h2>
+<div class="callout misconception"><p class="callout-title">'AI' means ChatGPT-style chatbots</p>
+<p>Chatbots are one recent kind of AI. The model in this lesson has 115 numbers and fits in a text file. AI covers everything from this to systems with hundreds of billions of numbers, and the engineering questions (data, evaluation, cost of errors) are the same at both ends.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">The model understands the text</p>
+<p>It counts which words co-occurred with which labels. It never learned what a site is. The "an" and "and" weights, and the "borked" ticket that scored urgent for the wrong reasons, are the visible proof. Larger models are far better at imitating understanding, and whether that amounts to understanding is a question you should hold open, but they do share the property that they learn what is in their data.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">High accuracy means a good model</p>
+<p>Doing nothing scored 72.0%. Accuracy is only meaningful against the baseline, against the class balance, and against what each kind of error costs. Always ask: <em>compared with what, and accurate at what?</em></p>
+</div>
+<div class="callout misconception"><p class="callout-title">More data always helps</p>
+<p>It helps until something else is the limit. In the exercise you will train on 5, 10, 20, 50, 100, 400 and 800 tickets. The accuracy rises steeply, then stops improving long before 800, because the remaining errors are the wrong labels, which more of the same data cannot fix.</p>
+</div>
+<ul>
+<li><strong>Grading on the training data.</strong> A model scored on the examples it learned from will look excellent, because it can simply remember them. Always hold some data back, as <code>split()</code> does.</li>
+<li><strong>Treating a passing test as proof.</strong> In ordinary software a green test means the case works. Here a good score on one split is an <em>estimate</em>, with noise, on data of one particular kind.</li>
+<li><strong>Not reading the errors.</strong> Check 2 took ten seconds and changed the interpretation of the whole experiment. Whenever a model disappoints you, look at what it got wrong before you change anything.</li>
+<li><strong>Forgetting the rule is a baseline too.</strong> The hand-written rule is not an embarrassment; it is the cheapest competitor, and often the answer.</li>
+</ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">Advantages and disadvantages of learning rules from data</h2>
+<div class="cols-2">
+<div class="card"><h4>Advantages</h4><ul>
+<li>Handles tasks you cannot describe precisely.</li>
+<li>Adapts to <em>your</em> data without a person rewriting rules: retrain and the table changes.</li>
+<li>Finds patterns a person did not think of (and in the experiment, it found 45 of the 56 urgent tickets where the rule found 12).</li>
+<li>Scales to thousands of weak signals that no one would write by hand.</li>
+</ul></div>
+<div class="card"><h4>Disadvantages</h4><ul>
+<li>Needs labelled examples, which are slow and costly, and their errors become the model's errors.</li>
+<li>No guarantee: the output is a probability-flavoured guess, so some wrong answers are certain.</li>
+<li>Learns coincidences ("an", "and") as readily as real signals.</li>
+<li>Gets worse silently when the world drifts away from the training data.</li>
+<li>Harder to test, explain and debug than a rule. This one is explainable; many models are not.</li>
+</ul></div>
+</div>
+<p>Notice that the advantages and disadvantages are two sides of the same fact: the logic comes from data, so it is as good, as biased and as dated as the data.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Rules, learned models, or both: choosing by evidence</h2>
+<p>This is not a contest in which the learned model always wins. Choose by looking at the problem.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Situation</th><th>Prefer</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>The rule is known exactly (tax, check digits, a refund policy)</td><td>A written rule</td><td>A learned approximation of an exact rule can only be worse, and you give up certainty.</td></tr>
+<tr><td>You can state the rule, and it is short and stable</td><td>A written rule</td><td>Cheaper, testable, explainable, and nothing to retrain.</td></tr>
+<tr><td>You cannot state the rule, and have many labelled examples</td><td>A learned model</td><td>This is the case learning exists for.</td></tr>
+<tr><td>Mistakes are very costly (safety, money, law)</td><td>Rules for the hard limits, a model to prioritise, a person to decide</td><td>Let the model rank and suggest; never let it be the only safeguard.</td></tr>
+<tr><td>You have few or no labelled examples</td><td>A rule first, and start collecting labels</td><td>A model cannot be better than its data. A rule now, plus labels logged for later, is a fine plan.</td></tr>
+<tr><td>The hand-written rule is good but misses edge cases</td><td>A hybrid: the rule for the sure cases, a model for the rest</td><td>Combines the certainty of one with the coverage of the other.</td></tr>
+</tbody></table></div>
+<p>There is also a third option that did not exist a few years ago: describe the task in words to a large language model and let it decide. It might handle "borked" gracefully, since it has seen far more text than our 800 tickets. Whether it does better here, at what cost per ticket, and with what consistency, is something you will <strong>measure in Module 10</strong> (Meridian stage 6) and compare against the model you just built, rather than assume. The experimental habit from this lesson, a baseline, a held-back test, and a look at the errors, is exactly what makes that comparison fair.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What is the difference between traditional programming and machine learning?</summary><div class="answer">
+<p>In traditional programming a person writes the rules, and the program applies them to data to produce answers. In machine learning a person supplies data <em>and the correct answers</em>, and a learning algorithm produces the rules (the model). At run time the model is then applied to new data, which looks like traditional programming again. The practical consequence is that correctness becomes a measured rate against held-out data instead of a specification, so evaluation becomes part of the engineering.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What are training and inference?</summary><div class="answer">
+<p>Training is the process of fitting a model's parameters to labelled examples, usually done offline and occasionally. Inference is using the trained model to answer for a new input, done on every request. They have very different costs, hardware needs and failure modes: training is expensive and batch, inference is cheap per call and latency-sensitive. In our program, <code>train()</code> is training and <code>score()</code> is inference.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why do we split data into training and test sets?</summary><div class="answer">
+<p>To estimate how the model will do on data it has not seen. A model evaluated on its own training data can score well simply by remembering it, which tells you nothing about new inputs. The test set must be kept entirely out of training, and also out of decisions about the model, or it stops being an honest estimate.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>A model reports 95% accuracy. Is it good?</summary><div class="answer">
+<p>You cannot tell yet. Ask what a trivial baseline scores (if 95% of cases are one class, always guessing it scores 95%), what the error costs are (a missed fraud case and a false alarm rarely cost the same), whether the test data is independent of the training data, whether the labels are reliable, and how the model does on the cases that matter most rather than on average. In our experiment the baseline scored 72% while catching nothing, so accuracy alone would have misled us.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Your model is excellent on the test set and poor in production. What would you check?</summary><div class="answer">
+<p>First, leakage: did any test example, or a near-copy, appear in training, as duplicates did in our check 1? Second, drift: is production data different from what the model learned (new vocabulary, new customers, a changed upstream system)? Third, a mismatch between the test set and reality, such as a test set that was cleaned while production data is messy. Fourth, label quality, since the offline "ground truth" and the production outcome may not mean the same thing. Then look at actual production errors, not only the aggregate.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>A keyword rule scores 71.5% accuracy and an always-'not urgent' baseline scores 72.0%. Is the rule worse than doing nothing?</summary><div class="answer">
+<p>Not necessarily, and the question exposes why metric choice is a decision. The rule has lower accuracy because of false alarms, but it catches some real emergencies that the baseline never does (recall 21.4% against 0%). If a missed emergency is far more expensive than a false alarm, the rule is better in value, even though it is "less accurate". The right comparison uses a measure that reflects those costs, for example an expected cost per ticket, or precision and recall at a threshold the business chooses.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>How would you decide whether to ship the learned model instead of the rule?</summary><div class="answer">
+<p>Define the decision and its costs first. Compare against both baselines on held-back data that matches production, using recall and precision at the operating point you would actually use, not accuracy. Read the errors, checking whether they reflect label noise or real failures. Check robustness to inputs the training data lacked (our "borked" ticket was right for the wrong reasons). Decide how you will monitor drift and gather new labels after launch, and keep the rule as a fallback and as a check. Ship if the gain is meaningful, measured, and maintainable by the team that owns it.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Hands-on exercise: beat the model with a pencil, then break it</h2>
+<p>Do these in order, and write your <em>prediction</em> before you run each. Predicting first is the exercise: a surprise is where the learning is. Each part takes about fifteen minutes. A reference solution for parts 2 to 4 is in <code>examples/m01/solutions/exercise_m01_l1.py</code>; try to finish without it.</p>
+<ol>
+<li><strong>Predict, then run.</strong> Before running <code>rule_vs_learned.py</code>, write down what you expect the baseline, the rule and the learned model to score on accuracy and on recall. Run it. Which of your guesses was furthest off, and why?</li>
+<li><strong>Write a better rule.</strong> Look at some urgent tickets in <code>datasets/tickets_synthetic.csv</code> and write the best keyword set you can in ten minutes. Score it with the <code>evaluate()</code> function on the same test tickets. Can you match the learned model's recall? What happens to your false alarms?</li>
+<li><strong>Draw a learning curve.</strong> Train the model on only the first <code>n</code> training tickets, for <code>n</code> = 5, 10, 20, 50, 100, 400 and 800, and print accuracy for each. Where does the curve flatten, and what does that tell you about where the remaining errors come from?</li>
+<li><strong>Read the misses.</strong> Print every urgent-labelled test ticket the model scored as not urgent. For each, decide: is the model wrong, or is the label?</li>
+<li><strong>Stretch: remove the noise.</strong> In <code>make_tickets.py</code>, set <code>LABEL_NOISE = 0.0</code>, regenerate, and re-run. <em>Before you do</em>, predict the new accuracy. Then explain the gap between that number and the original 94.5% in one sentence.</li>
+<li><strong>Stretch: break the lab.</strong> In the widget, find a short ticket that is clearly urgent to a person but that the model scores as not urgent, and say which of its words it has never seen.</li>
+</ol>
+<details class="hint"><summary>Hint for part 2</summary><div class="hint-body">
+<p>Keep a list of the words that appear in urgent tickets and rarely elsewhere, such as "down", "outage", "errors", "missing". Then run your rule and look at <em>only its false alarms</em>. One innocent word usually causes most of them.</p>
+</div></details>
+<details class="hint"><summary>What the reference solution printed (look after you have tried)</summary><div class="hint-body">
+<p>Part 2: a twelve-word rule reaches 87.0% accuracy, 80.4% recall and 75.0% precision, with 15 false alarms. All 15 come from one word, "login", in the ordinary ticket "the logo on the login page looks blurry". A human wrote a rule almost as good as the model's recall, at a price in false alarms, and with a rule list that now needs maintaining.</p>
+<p>Part 3: on this one shuffle, accuracy is 51.5% (5 tickets), 49.5% (10), 67.5% (20), 83.0% (50), 94.5% (100) and 94.5% at both 400 and 800. The small-<code>n</code> numbers depend on which tickets happen to come first, so yours may differ if you change the seed, but the shape (steep rise, then a flat ceiling) should not.</p>
+<p>Part 4: 11 tickets, none of which describes an emergency. All 11 are label errors.</p>
+<p>Part 5: with <code>LABEL_NOISE = 0.0</code> the learned model scored 100.0% accuracy on a 200-ticket test set (the earlier accuracy gap was entirely the flipped labels).</p>
+</div></details>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">What a senior engineer worries about</h2>
+<div class="callout senior"><p class="callout-title">Start with the boring baseline, and keep it</p>
+<p>The first thing a senior engineer builds on any prediction task is the dumbest sensible baseline, then the cheapest rule, then a model. Not out of laziness: every later decision ("is this model worth its complexity?") needs those numbers. In this lesson the rule was a poor competitor and the baseline taught us what accuracy hides. On some real problems the rule will win, and the team that did not measure will never find out.</p>
+</div>
+<ul>
+<li><strong>The labels are the product.</strong> The most valuable asset in a learned system is usually not the model but the labelled data and the process that keeps it correct. Ask who labels, how disagreements are resolved, and how a label error is found and fixed. Our 5% of bad labels made the model look worse than it was, and on a bad day they make it look better.</li>
+<li><strong>Metrics are a business decision wearing a maths costume.</strong> "Accuracy" was a quiet choice that favoured doing nothing. Write down the cost of each error type and derive the metric from it, with the people who pay those costs in the room.</li>
+<li><strong>Right for the wrong reasons is the failure to fear.</strong> The "borked" ticket was classified correctly by accident. A system that works because of coincidences passes every test you have and fails on the first input that is different. Whenever you can, look <em>inside</em> a decision.</li>
+<li><strong>Plan for the model to go stale.</strong> The moment a model ships, the data begins to drift away from it. A system with no loop from production back to labels is a system that is slowly decaying while its dashboards stay green.</li>
+<li><strong>Keep humans where mistakes are expensive.</strong> The best use of the model here is to order the queue, not to decide alone. "Rank, then a person decides" is a cheap design that captures most of the value and almost none of the risk.</li>
+<li><strong>Be honest about what you measured.</strong> A result on a single split of synthetic data is a demonstration. Writing "the model is 94.5% accurate" in a design document, without those words, is how a demo becomes a promise.</li>
+</ul>
+<p>Next on the path is <a href="ai-ml-dl-landscape.html">AI, machine learning and deep learning: what each word covers</a>. (A <a href="history-of-ai.html">short history of AI</a> exists too, in the backfill; it is optional and nothing depends on it.) Before moving on, tick this lesson complete only when the exercise runs, and write three lines in <code>LEARNING_NOTES.md</code>: what you can now explain, what is still shaky, and one question for a senior engineer.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m01/what-is-ai" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><span></span><a class="next" href="ai-ml-dl-landscape.html"><span class="dir">Next</span><span class="ttl">AI vs machine learning vs deep learning, narrow vs general, predictive vs generative</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/ticket-model.js"></script><script src="../assets/js/widgets.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

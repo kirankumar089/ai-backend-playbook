@@ -1,0 +1,4 @@
+mypy exit code: 1
+pycore1_mypy_bad_example.py:10: error: Unsupported operand types for + ("int" and "str")  [operator]
+pycore1_mypy_bad_example.py:14: error: TypedDict "Ticket" has no key "not_a_key"  [typeddict-item]
+Found 2 errors in 1 file (checked 1 source file)

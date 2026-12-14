@@ -1,0 +1,26 @@
+8 lookups, limit=3, seeded faults: value and attempt trace per path
+  /ticket/T-00007  attempt 1: 200, valid JSON
+                   value=7
+  /ticket/T-00013  attempt 1: 200, valid JSON
+                   value=13
+  /ticket/T-00021  attempt 1: 500; attempt 2: 200, valid JSON
+                   value=21
+  /ticket/T-00033  attempt 1: 200, valid JSON
+                   value=33
+  /ticket/T-00042  attempt 1: 200, valid JSON
+                   value=42
+  /ticket/T-00054  attempt 1: 500; attempt 2: 500; attempt 3: 200, valid JSON
+                   value=54
+  /ticket/T-00068  attempt 1: 200, valid JSON
+                   value=68
+  /ticket/T-00099  attempt 1: 200, valid JSON
+                   value=99
+
+max simultaneously in flight: 3 (the semaphore held the line)
+input order kept: True
+paths that needed a retry: /ticket/T-00021, /ticket/T-00054
+
+what to notice: the semaphore is a concurrency LIMIT, not a speedup -
+it exists because the server decides how much is abuse; the results come
+back in the order you asked for, because gather promises that; and the
+retried paths were served by the same in-process handler, no network touched.

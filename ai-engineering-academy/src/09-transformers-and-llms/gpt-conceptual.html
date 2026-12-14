@@ -1,0 +1,95 @@
+<lede>A language model’s behavior is carried by learned numbers, while its context is the temporary text it can use for the current answer. We will save a tiny tensor locally, budget a weight file by hand, and separate those two ideas without opening a transformer.</lede>
+
+<objectives><li>Explain parameters and weights as learned numbers stored for inference.</li><li>Distinguish a model’s persistent weights from its temporary context window.</li><li>Use byte arithmetic to estimate a weight file and interpret a local context-limit error.</li><li>Describe pretraining and instruction tuning at a high level without attention or neural-network math.</li></objectives>
+
+<prereq>Read the language-model and tokenization lessons. This conceptual lesson uses NumPy and safetensors already in the shared environment; it does not download GPT-2 weights or run a neural network.</prereq>
+
+<step id="what" title="GPT-style means predicting the next token repeatedly">
+<p>In this course, “GPT-style” refers conceptually to a decoder that predicts the next token from preceding text and repeats the process to generate a continuation. A neural network computes each next-token distribution; the architecture and its attention mechanism are taught later, so we will not rely on them here. See <a href="lesson:m09/attention-qkv">attention</a> and the phase-7 transformer lessons for the proper internals.</p><p>During training, the model adjusts parameters using large text corpora. During inference, the learned numbers are loaded and used to predict continuations. The exact mechanisms behind GPT systems are more involved than this simplified description.</p>
+</step>
+
+<step id="why" title="The learned numbers are the deployable model state">
+<p>A model’s parameters are numbers set during training. A weights file stores those values so an inference program can use them later. This is analogous to a Java service loading a configuration or artifact, except that the values are part of a learned function rather than a hand-authored set of business rules.</p><p>Keeping weights separate from inference code makes it possible to version and distribute the model artifact. It also means size, format, hardware and licence become engineering decisions.</p>
+</step>
+
+<step id="relevance" title="Persistent model state and per-request state differ">
+<p>In a service, weights are long-lived loaded state; the prompt is short-lived request state. A context window is the amount of tokenized conversation the model can consider for a particular operation. If the input is too long, the request may fail or require deliberate trimming. A model cannot use context that has not been provided in its current request merely because the model file is large.</p><p>For Meridian, both dimensions matter: a support assistant needs enough weights to load and enough context for its ticket, instructions and question.</p>
+</step>
+
+<step id="internals" title="Parameters, tensors and file representation">
+<p>Parameters are often organized as multidimensional arrays called tensors. The small example saves one six-value float32 array with safetensors and reads it back. The payload arithmetic is simply number of values times bytes per value. File formats add headers or metadata; a real model file can also include additional tensors and format-specific details.</p><p>A large language model uses a neural network, which is taught later. Here we treat it as a function parameterized by stored numbers. The weights encode learned patterns; they are not a live database of every training document and should not be treated as a reliable record of a particular ticket.</p><diagram title="Model file, inference program and request context" caption="The persisted file supplies learned parameter values to the inference program. The prompt arrives per request and its tokens are temporary context; the returned text is not written back into the weights.">
+flowchart TB
+ A["Weights file on disk"] -->|load numeric parameters| B["Inference program"]
+ C["Prompt and conversation"] -->|tokenized request context| B
+ B -->|predict and generate| D["Response text"]
+ D -->|returned to caller, not training update| E["Application boundary"]
+</diagram>
+</step>
+
+<step id="lifecycle" title="Pretraining, instruction tuning and inference">
+<p>At a high level, pretraining uses a large text corpus to teach next-token patterns. Instruction tuning then uses examples of instructions and responses to shape the model toward following requests. The InstructGPT abstract reports a comparison in which human raters preferred outputs from a smaller instruction-tuned model over outputs from a much larger GPT-3 model. That claim is specific to its study, not a general size rule: <a href="https://arxiv.org/abs/2203.02155">Ouyang et al., arXiv:2203.02155</a> (listed on the sources page).</p><p>Neither stage should be confused with inference. Inference uses the resulting weights to process a prompt; it does not automatically update those weights. We omit training mathematics and network internals until the course reaches them.</p><diagram title="Conceptual model lifecycle" caption="The arrows separate the two training stages from deployment. The prompt conditions inference using loaded weights; inference output does not update the weights in this path.">
+flowchart TB
+ A["Text corpus"] -->|pretraining adjusts| B["Base model weights"]
+ C["Instruction and response examples"] -->|instruction tuning adjusts| B
+ B -->|saved artifact loaded by| D["Inference program"]
+ E["Current tokenized prompt"] -->|conditions each prediction| D
+ D -->|returns generated continuation| F["Application"]
+</diagram>
+</step>
+
+<step id="visual" title="A weight file cannot remember an unprovided ticket">
+<p>A file of learned values is not the same thing as a database query. To answer a question about ticket status, the application should provide that evidence in the request or call a controlled lookup tool. Context is what the model can attend to for this request; weights are what the model learned during training.</p><p>The drawing intentionally shows the database outside the model. There is no arrow from the weights file to the current ticket system.</p><diagram title="Weights versus external ticket facts" caption="The prompt and loaded weights feed generation, but authoritative ticket data comes from a separate lookup path whose result must be supplied to the application or prompt.">
+flowchart TD
+ A["Model weights"] -->|learned patterns used by| C["Language model"]
+ B["Current prompt context"] -->|conditions prediction by| C
+ D["Ticket database"] -->|application performs explicit lookup| E["Verified ticket fields"]
+ E -->|application may add evidence to prompt| B
+ C -->|generates draft, not database truth| F["Assistant text"]
+</diagram>
+</step>
+
+<step id="analogy" title="A compiled artifact plus a request buffer">
+<p>Think of the weights as an installed artifact loaded by a service, and the context as a request buffer passed to a handler. The handler can use the artifact and the buffer but cannot see a record that was never loaded or looked up.</p><p>The analogy breaks because a neural network’s parameters are not a Java configuration map with explicit named rules. Their influence is distributed through a learned computation. The phase-7 lessons explain that computation.</p>
+</step>
+
+<step id="numeric" title="Count tensor bytes and estimate a stored checkpoint">
+<p>The local tensor has 6 float32 values. The explicit arithmetic is <code>6 values * 4 bytes = 24 payload bytes</code>; the file on disk is 104 bytes because it includes a small metadata header. Saving and reading the file produces an identical array in this run.</p><p>The size of the GPT-2 weights file on the Hugging Face Hub, read from the download's HTTP content-length on 13 December 2026, is 548,105,171 bytes. Division by 4 bytes per float32 value gives 137,026,292 float32-sized values, roughly 137 million by decimal arithmetic. This is an arithmetic estimate, not a sourced GPT-2 parameter count; the asset’s parameter count was not independently read. The script prints the division and qualification.</p><output id="m09/tokens_gpt_conceptual"/><output id="m09/tokens_open_vs_proprietary"/>
+</step>
+
+<step id="python" title="Inspect the local tensor and the stand-in context boundary">
+<p>Run the tiny save/load demonstration. It writes a small temporary example artifact under the module’s captured output folder; no model is fetched. For the context illustration, the second captured script uses FakeChat, a scripted stand-in with an intentionally small limit. Its error is the stand-in’s behavior, not a real model’s error message.</p><codeblock lang="bash" title="Run from the academy folder">cd examples/m09
+python tokens_gpt_conceptual.py
+python tokens_open_vs_proprietary.py</codeblock><codeblock src="examples/m09/tokens_gpt_conceptual.py" fn="main" level="learning" title="Write and read a float32 weights tensor"/><p>Context windows are measured in tokens rather than Java characters or words. The tokenization lesson showed why. The stand-in’s context counter is crude word-and-punctuation counting, not a real tokenizer.</p>
+</step>
+
+<step id="realworld" title="Model artifacts and current knowledge">
+<p>An inference service loads a particular weights artifact, tokenizer and runtime. A support answer may also depend on user-supplied context or retrieved documents. Since the weights reflect training rather than a live database, a production application should look up information that must be current.</p><p>The captured tokenizer asset identifies GPT-2’s license tag as MIT on the Hub, but no model weights are downloaded here. A license tag is a starting point for review, not a substitute for checking the exact artifact and terms you plan to use.</p>
+</step>
+
+<step id="enterprise" title="Meridian: budget weights and context separately">
+<p>When Meridian evaluates a model, its weight-file size is not its full runtime memory. Inference also has runtime overhead and context-related memory. We will later derive the key/value cache; at this point we only separate persistent weights from request context and avoid pretending that file size alone is a fit test.</p><meridian title="Stage 6: a ticket assistant has two budgets"><p>Keep one budget for the model artifact and another for ticket, history, instructions, question and answer tokens. A ticket status is not “stored in the weights”; supply it from the ticket system. Any choice that a model fits in 6 GB is arithmetic only until runtime memory and context are measured on the actual machine.</p></meridian>
+</step>
+
+<step id="mistakes" title="Do not conflate model size with context or knowledge">
+<p><strong>“More weights mean a larger context.”</strong> These are separate constraints.</p><p><strong>“The model file is a database.”</strong> It stores learned numbers, not a queryable list of authoritative current tickets.</p><p><strong>“A weight file’s bytes divided by four proves parameter count.”</strong> It only estimates how many float32-sized values that many bytes could represent; headers, metadata and actual format matter.</p><p><strong>“Instruction tuning makes every answer reliable.”</strong> The cited research result is bounded to its study. Real-model instruction following and reasoning are not demonstrated here.</p><callout type="warn" title="What the stand-in does not show"><p>The saved tensor is a tiny numeric file, not a GPT model. FakeChat is scripted, and its context counter is a crude word-and-punctuation counter. The demo does not reproduce a real context window, model knowledge, response quality, or a provider error.</p></callout>
+</step>
+
+<step id="proscons" title="Weights give control but also ownership">
+<p><strong>Advantages:</strong> a weight artifact can be versioned and loaded under local control; you can inspect file metadata and reason about storage. <strong>Costs:</strong> disk, memory, runtime dependencies, hardware and operational responsibility. A file that fits on disk may not fit in runtime memory.</p><p>Hosted access avoids owning a local weight file but adds network, credential and provider dependencies. No real provider prices, context limits or performance are asserted here.</p>
+</step>
+
+<step id="alternatives" title="Keep current facts in a source of truth">
+<p>Use a model for flexible language, not as a replacement for the system of record. For current ticket status, retrieve the row from the backend. For stable deterministic transformations, use ordinary code. For language generation, combine context and model output with validation and clear fallback paths.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What is a model parameter?" ><p>A learned numeric value used by the model computation. The weights file stores many such values; model code loads and uses them. A parameter is not automatically a named business rule.</p></qa><qa level="fundamental" q="What is a context window?" ><p>It is the amount of tokenized input the model can consider in an operation. It is distinct from the model’s stored weights. A conversation that exceeds the allowed context needs trimming or another design.</p></qa><qa level="intermediate" q="Why does dividing a file size by four only estimate float32-sized values?" ><p>Four bytes per float32 value gives a payload arithmetic estimate. File headers, metadata and other formats occupy bytes too, and a stored file may have different contents. It does not establish an official parameter count.</p></qa><qa level="intermediate" q="What changes between pretraining and instruction tuning?" ><p>At a high level, pretraining learns next-token patterns from a text corpus; instruction tuning shapes responses using instruction/response examples. The cited InstructGPT study is one measured preference result, not a law that tuning always beats scale.</p></qa><qa level="advanced" q="Where should current ticket status come from?" ><p>From the ticket system or another authoritative source, then provide it to the assistant if needed. Learned weights are not a live database, and a generated statement should not be treated as a verified lookup.</p></qa><qa level="advanced" q="Why is weight file size not a complete GPU-fit calculation?" ><p>The process also needs runtime memory and context-related memory; actual formats may have metadata or packing overhead. A fit decision requires the model, runtime, context and target hardware together, not just dividing file bytes by a nominal capacity.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: inspect a small tensor and budget a model file">
+<p>Create a float32 array with a shape of your choice, save it with safetensors and read it back. Calculate payload size as element count times bytes per element; compare that with the file bytes. Then explain why that arithmetic cannot predict a full model’s memory use. The reference solution is <code>examples/m09/solutions/tokens_gpt_conceptual_solution.py</code>.</p><codeblock src="examples/m09/solutions/tokens_gpt_conceptual_solution.py" level="learning" title="Reference exercise solution"/><output id="m09/tokens_gpt_conceptual_solution"/>
+</step>
+
+<step id="senior" title="Version the weights, tokenizer and runtime together">
+<p>Record exact artifact hashes, tokenizer files, runtime configuration and model-card information. Test context overflow deliberately. Decide how the service obtains current facts, and never present a weight-only estimate as a capacity promise. Examine model documentation and licensing before deployment; the model-card concept is revisited in the open-weights lesson.</p><p>Next: <a href="lesson:m09/inference-sampling">how inference selects tokens</a> and <a href="lesson:m09/quantization">how numeric formats change storage</a>.</p>
+</step>

@@ -1,0 +1,4 @@
+CRASH after checkpoint 2
+RAW RESUME refunded step 2 approved True
+PAUSED {'action': 'issue_refund', 'ticket_id': 'T-00001', 'amount': 25} next ('gate',)
+LANGGRAPH RESUME True refunded refund ledger rows 1 checkpoints 3

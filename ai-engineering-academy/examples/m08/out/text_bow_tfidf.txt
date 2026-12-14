@@ -1,0 +1,24 @@
+unigram counts, dog bites man: {'bites': 1, 'dog': 1, 'man': 1}
+unigram counts, man bites dog: {'bites': 1, 'dog': 1, 'man': 1}
+bag-of-words vectors equal: True
+unigram counts not working / working not: {'not': 1, 'working': 1} {'working': 1, 'not': 1}
+bigrams for not working / working not: ['not working'] ['working not']
+three-document vocabulary: ['the', 'login', 'refund']
+count matrix by hand: [[1, 1, 1], [1, 1, 0], [1, 0, 2]]
+document frequency (docs containing each term): [3, 2, 2]
+plain idf ln(N/df): [0.0, 0.405465, 0.405465]
+smoothed idf 1 + ln((1+N)/(1+df)): [1.0, 1.287682, 1.287682]
+raw count TF times smoothed IDF: [[1.0, 1.287682, 1.287682], [1.0, 1.287682, 0.0], [1.0, 0.0, 2.575364]]
+L2 row lengths before normalization: [2.077559, 1.630376, 2.762698]
+hand-normalized TF-IDF: [[0.481334, 0.619805, 0.619805], [0.613356, 0.789807, 0.0], [0.361965, 0.0, 0.932192]]
+scikit-learn version: 1.10.0
+sklearn norm=None IDF in chosen term order: [1.0, 1.287682, 1.287682]
+sklearn norm=None TF-IDF: [[1.0, 1.287682, 1.287682], [1.0, 1.287682, 0.0], [1.0, 0.0, 2.575364]]
+sklearn default (smoothed, L2 normalized) matches hand: True
+sklearn default TF-IDF: [[0.481334, 0.619805, 0.619805], [0.613356, 0.789807, 0.0], [0.361965, 0.0, 0.932192]]
+cosine scores, default unit rows: [[1.0, 0.784756, 0.752004], [0.784756, 1.0, 0.222013], [0.752004, 0.222013, 1.0]]
+synthetic tickets: (max n, vocabulary features, tickets, nonzero counts): [(1, 112, 1000, 9598), (2, 445, 1000, 18440), (3, 964, 1000, 26282)]
+keyword paraphrase probe - document: refund issued
+query: get my money back
+shared known query terms: 0 document found: False
+this tiny invented probe demonstrates exact word overlap only; it is not a retrieval benchmark

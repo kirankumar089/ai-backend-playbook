@@ -1,0 +1,11 @@
+1) follow-up 'and for enterprise?' with history -> 'What is the refund window? enterprise?'
+   a real LLM rewriter would receive the question and the recent turns (not run here).
+2) three query variants; gold document is kb-1 (the 30-day refund rule).
+   'refund window': kb-1 rank=2
+   'how long do refunds take': kb-1 rank=1
+   'refund reimbursement money back': kb-1 rank=1
+   per-query recall@3=[1, 1, 1]; union recall@3=1; RRF fused rank of kb-1=1
+   cost arithmetic: 3 variants = 3 retrievals + 3 query embeddings (+ 3 rewrite model calls if an LLM writes them), versus 1 each for a single query.
+3) drift case: 'refund window for hardware repairs' -> 'refund reimbursement money back refund window for hardware repairs'; kb-1 rank=1 (variant-1 rank was 2)
+   no harm on this four-document toy corpus; the same expansion shape measured rank 8 -> 15 on the full corpus in the lesson's demo.
+   the drift check still has to run before the rule ships: a pass here is not a pass on real data.

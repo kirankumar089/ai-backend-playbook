@@ -1,0 +1,2 @@
+late-bound: [2, 2, 2]
+captured: [0, 1, 2]

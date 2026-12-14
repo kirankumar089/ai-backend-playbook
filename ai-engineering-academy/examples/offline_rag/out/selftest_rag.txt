@@ -1,0 +1,35 @@
+PASS 32 source documents
+PASS 64 evaluation questions
+PASS unique document ids
+PASS unique question ids
+PASS 31 standard docs are 80-350 words
+PASS one long document is 1800-2200 words
+PASS loader metadata fields
+PASS every gold document exists and evidence is an exact substring
+PASS exactly eight unanswerable questions
+PASS at least twelve strongly lexicalized paraphrases
+PASS every category has its promised count
+PASS six multi-document questions each require two gold documents
+PASS one injection-bearing document
+PASS one plan-limits Markdown table
+PASS new plan table date wins over archived values
+PASS pypdf extracts expected page counts and characters
+PASS regeneration is byte-identical for docs, questions, and PDFs
+PASS grounded stand-in cites the source for ten hand-picked questions
+PASS grounded stand-in refuses an unanswerable question exactly
+PASS injection switch demonstrates the scripted unsafe answer
+PASS parametric mode returns hard-coded stale refund memory
+PASS Anthropic client accepts local grounded answer and streaming
+Grounded answer samples:
+q01: Refund requests must be opened within 30 calendar days of the original charge. [MKB-001#0]
+q02: The billing profile accepts a legal entity name, billing address, Tax ID, and tax region. [MKB-002#0]
+q04: | Pro | 40 | Yes | [MKB-004#0]
+q06: It is available on Pro and Enterprise plans; Basic does not support SAML single sign-on. [MKB-007#0]
+q09: The Meridian API accepts up to 120 requests per minute per workspace, with a burst allowance of 20 requests. [MKB-010#0]
+q12: Check the status page and the service dashboard before restarting anything. [MKB-013#0]
+q14: Available regions in this fictional service are North America and Europe, and the selected region is shown under Workspace settings. [MKB-015#0]
+q31: Refund requests must be opened within 30 calendar days of the original charge. [MKB-001#0]
+q39: A single attachment can be up to 25 MB. [MKB-022#0]
+q64: A workspace transfer can be requested only by the current workspace owner; the transfer takes effect after both administrators confirm the destination. [MKB-030#0]
+Corpus words: 5468
+All Meridian RAG self-tests passed.

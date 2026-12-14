@@ -1,0 +1,6 @@
+history: 17 messages, 154 stand-in tokens; budget 40
+after summarize_and_fit: 3 messages, 39 stand-in tokens (dropped 15 old turns, kept one summary + newest turn)
+first message is now: 'Summary: the user reported slow logins eight times; each was noted as urgent.'
+newest turn preserved: True
+endpoint accepted the summarized history: stop_reason end_turn input_tokens 45
+a real system summarizes with the MODEL during idle turns; the stand-in summary is hand-written.

@@ -1,0 +1,9 @@
+first connection   : read 2 pieces, then the reader dropped:
+    data: {"i": 0, "text": "This "}
+    data: {"i": 1, "text": "ticket "}
+   last id seen: 1
+reconnected with Last-Event-ID: 1, received the REST of the answer:
+    data: {"i": 2, "text": "looks "}
+    data: {"i": 3, "text": "urgent. "}
+the browser sends that header automatically on EventSource reconnect;
+the SERVER decides what replaying means -- here, from the stand-in's cached pieces.

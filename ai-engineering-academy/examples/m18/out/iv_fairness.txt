@@ -1,0 +1,13 @@
+invented cases: 12
+base
+A selection 2/6 precision 1.00 recall 0.67
+B selection 1/6 precision 1.00 recall 0.33
+B/A selection-rate ratio: 0.50
+equalized selection
+A selection 2/6 precision 1.00 recall 0.67
+B selection 2/6 precision 1.00 recall 0.67
+B/A selection-rate ratio: 1.00
+A selection 6/6 precision 0.50 recall 1.00
+B selection 1/6 precision 1.00 recall 0.33
+B/A selection-rate ratio: 0.17
+fairness check: 0.50 -> 1.00 by decision; the new choice trades precision for recall

@@ -1,0 +1,11 @@
+"""Captures owned by author rag2 (Module 11 part 2: ingestion, retrieval, hybrid, generation, query transformation)."""
+add("m11/ingest_chunking_demo")
+add("m11/retr_reranking_demo")
+add("m11/hybrid_metadata_demo")
+add("m11/gen_citations_demo")
+add("m11/qt_transformation_demo")
+add("m11/ingest_exercise", cmd=["solutions/ingest_chunking_exercise.py"])
+add("m11/retr_exercise", cmd=["solutions/retrieval_reranking_exercise.py"])
+add("m11/hybrid_exercise", cmd=["solutions/hybrid_metadata_exercise.py"])
+add("m11/gen_exercise", cmd=["solutions/generation_citations_exercise.py"])
+add("m11/qt_exercise", cmd=["solutions/query_transformation_exercise.py"])

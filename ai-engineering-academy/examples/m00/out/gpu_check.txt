@@ -1,0 +1,11 @@
+torch 2.15.0
+cuda available: False
+using device: mps
+
+  size    cpu ms   cpu GFLOP/s    mps ms   mps GFLOP/s  speed-up
+   256      0.03        1053.8      0.16         205.5      0.2x
+  1024      1.24        1734.7      2.43         884.3      0.5x
+  2048      9.74        1764.2      4.73        3634.1      2.1x
+
+tensor lives on: cpu | moving it: mps:0
+mixing devices: Expected all tensors to be on the same device, but found at least two devices, mps:0 and cpu!

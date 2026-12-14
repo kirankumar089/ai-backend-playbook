@@ -1,0 +1,6 @@
+bayes=0.0090/(0.0090+0.0495)=0.1538
+natural_frequency=90_true_positive/(90+495_false_positive)=0.1538
+simulation_n=1000000 flagged=58392 true_flagged=9005 posterior=0.1542
+or_example=P(A or B), disjoint=.20+.30=0.50; and_independent=.20*.30=0.06
+not_example=1-P(A)=1-.20=0.80
+softmax=[0,1,2] -> [0.09, 0.245, 0.665]

@@ -1,0 +1,13 @@
+"""Captures for the tokens author's Module 9 lessons."""
+add("m09/tokens_language_models")
+add("m09/tokens_tokenization_bpe")
+add("m09/tokens_gpt_conceptual")
+add("m09/tokens_inference_sampling")
+add("m09/tokens_quantization")
+add("m09/tokens_open_vs_proprietary")
+add("m09/tokens_language_models_solution", cmd=["solutions/tokens_language_models_solution.py"])
+add("m09/tokens_tokenization_bpe_solution", cmd=["solutions/tokens_tokenization_bpe_solution.py"])
+add("m09/tokens_gpt_conceptual_solution", cmd=["solutions/tokens_gpt_conceptual_solution.py"])
+add("m09/tokens_inference_sampling_solution", cmd=["solutions/tokens_inference_sampling_solution.py"])
+add("m09/tokens_quantization_solution", cmd=["solutions/tokens_quantization_solution.py"])
+add("m09/tokens_open_vs_proprietary_solution", cmd=["solutions/tokens_open_vs_proprietary_solution.py"])

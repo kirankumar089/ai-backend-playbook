@@ -1,0 +1,9 @@
+ReAct-style trace (scripted stand-in):
+Thought / Action / Observation / repeat
+ 1 model  step 1: lookup_ticket({"ticket_id": "T-00001"})  | says: Thought: I need the record, not a guess.
+ 2 tool   lookup_ticket -> '{"plan": "pro", "priority": "high", "resolution_hours": 12.24, "status'
+ 3 model  step 2: no tool call  | says: Ticket status: open.
+ 4 final  'Ticket status: open.'
+hallucinate-mode answer: Ticket T-00001 is resolved and closed. It was fixed yesterday.
+status supported by lookup tool result: False
+deterministic check: PASS

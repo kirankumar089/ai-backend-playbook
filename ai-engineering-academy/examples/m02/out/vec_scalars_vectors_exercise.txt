@@ -1,0 +1,5 @@
+vocabulary: ['login', 'invoice', 'refund', 'outage']
+matrix shape: (3, 4)
+row 1: [2, 0, 1, 0]
+total counts per ticket: [3, 3, 4]
+column totals per word: [2, 4, 2, 2]

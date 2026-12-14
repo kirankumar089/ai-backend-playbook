@@ -1,0 +1,13 @@
+gpt2_weight_bytes=548105171; fp32_parameter_equivalents=137026292.75
+3B_at_2_bytes=6000000000 bytes = 6.00 decimal GB
+parameter_count_is_arithmetic_not_a_source_model_card_count
+tiny_model_parameters=1272
+logits_shape=(1, 3, 32)
+weights=random; output_is_nonsense=true
+safetensors_round_trip=[1.0, 2.0, 3.0]
+ollama_shape_done=True
+ollama_reply=This ticket looks urgent.
+ollama_eval_count=5
+ollama_stream_join=This ticket looks urgent.
+ollama_stream_done=True; eval_count=5
+tags_first_model=fake-ticket-assistant

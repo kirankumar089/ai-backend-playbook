@@ -1,0 +1,38 @@
+cost_router_api: token accounting, routing and a budget gate (offline stand-in)
+(prices are INVENTED MC per 1,000 tokens: small 0.2/1.0, large 1.0/3.0; input/output)
+(index: 32 Meridian Markdown documents; teaching day 2030-03-18, all offline)
+
+1. ONE QUESTION, TWO MODELS: the response's usage field is where cost comes from
+   small usage={'input_tokens': 203, 'output_tokens': 21}  -> 0.0616 MC   Refund requests must be opened within 30 calendar days of 
+   large usage={'input_tokens': 667, 'output_tokens': 21}  -> 0.7300 MC   Refund requests must be opened within 30 calendar days of 
+
+2. THE ROUTER: auto = small first, escalate to large when small refuses
+   'What is the absolute authenticated session duration?'
+   escalated=True model_used=large mc_cost=0.9552
+   An authenticated session expires after 12 hours, and a session with no
+   (escalation only triggers on a REFUSAL - a confident wrong answer from small does
+    not escalate; that blind spot is measured in the demo script and named in the lesson)
+   easy question: escalated=False model_used=small mc_cost=0.0616 (the cheap model answered, the expensive one stayed idle)
+
+3. ESTIMATE VS MEASURED: the GPT-2 estimate bounds the spend; usage settles it
+   {'estimated_tokens': 237, 'measured_tokens': 224, 'note': "estimate from the GPT-2 tokenizer, measured from the response's usage field; they differ - see the lesson"}
+   the ledger records the MEASURED numbers; the estimate only guards the budget gate
+
+4. THE LEDGER AND THE DAILY ROLLUP: what a bill is made of
+   tenant=acme     model=large calls=2 in=  1474 out=  47 mc=1.6150
+   tenant=acme     model=small calls=4 in=   908 out=  75 mc=0.2566
+   acme's day so far: 1.8716 MC of a 2.0 MC budget
+
+5. THE BUDGET GATE: 429 with Retry-After, BEFORE the money is spent
+   startup-co, always-large -> 429 over_budget
+   Retry-After: 72000 s (seconds until the daily window resets)
+   message: today's spend is 0.000 MC; this request would add ~0.874 MC to a 0.500 MC daily budget
+   the model was never called: the gate uses the ESTIMATE; a client that honours
+   Retry-After comes back when the window resets instead of hammering the API
+
+6. THE WHOLE PICTURE: /budgets after all of the above
+   acme       budget=2.0 MC   spent_today=1.8716 MC
+   startup-co budget=0.5 MC   spent_today=0.0 MC
+
+no real prices, no real models, no network: MC is invented, the models are
+scripted stand-ins, and the lesson's measured policy table comes from the demo script

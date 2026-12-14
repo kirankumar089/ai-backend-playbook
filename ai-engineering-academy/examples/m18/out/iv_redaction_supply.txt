@@ -1,0 +1,12 @@
+labelled lines: 20
+TP FP FN: 12 0 4
+precision recall: 1.00 0.75
+name missed: True
+redaction check: precision 1.00 recall 0.75; a plain name is missed
+before unpickle events: 0
+after unpickle events: ['unpickled marker']
+dangerous opcodes present: REDUCE,STACK_GLOBAL
+disassembly contains REDUCE: True
+allow-list scanner refuses payload: True
+sha256: 3c118cab64b3492c
+supply check: allow-list refuses the payload opcodes, accepts plain data opcodes

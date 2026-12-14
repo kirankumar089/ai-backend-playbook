@@ -1,0 +1,5 @@
+bytes on disk       b'caf\xc3\xa9 \xe2\x80\x93 na\xc3\xafve'
+read as utf-8       'caf\xe9 \u2013 na\xefve'   <- what was written
+read as cp1252      'caf\xc3\xa9 \xe2\u20ac\u201c na\xc3\xafve'   <- what an old Windows default would show
+read as ascii       UnicodeDecodeError: ordinal not in range(128) at byte 3
+round trip equal    True

@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structured outputs and JSON mode · AI Engineering Academy</title>
+<meta name="description" content="A model that replies in prose has told you nothing your code can use. This lesson is about the receiving end of an LLM application: turning free text into data you can validate, and what to do - mechanically, in code, every time - when it is not. You will build the pattern that always works offline and in production (a schema in the prompt, a parser, a validator, a bounded retry that feeds the error back), watch real json.loads and pydantic error messages come out of it, learn the traps that make &quot;it parsed&quot; not the same as &quot;it is right&quot;, and end with the one field every schema tempts you to add and no stand-in can earn: confidence.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 10 · GenAI Engineering</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m10/genai-landscape"><a href="genai-landscape.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Generative vs predictive AI, and the shape of an LLM application<span class="nav-meta">2 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/prompting"><a href="prompting.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>Prompt engineering: system prompts, few-shot and reasoning prompts<span class="nav-meta">3 h · phase 2</span></span></a></li><li class="nav-item current" data-lesson="m10/structured-outputs"><a href="structured-outputs.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Structured outputs and JSON mode<span class="nav-meta">2.5 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/function-tool-calling"><a href="function-tool-calling.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Function calling and tool calling<span class="nav-meta">3 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/provider-apis"><a href="provider-apis.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>The OpenAI, Anthropic and Gemini APIs side by side<span class="nav-meta">3 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/hugging-face-ollama"><a href="hugging-face-ollama.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Hugging Face and running local models with Ollama<span class="nav-meta">3 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/serving-litellm-vllm"><a href="serving-litellm-vllm.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>vLLM, LiteLLM and when to use an API or a local model<span class="nav-meta">2.5 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/multimodal-speech"><a href="multimodal-speech.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>Multimodal AI, speech-to-text and text-to-speech<span class="nav-meta">2.5 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/diffusion-images"><a href="diffusion-images.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Diffusion models and Stable Diffusion fundamentals<span class="nav-meta">3 h · backfill</span></span></a></li><li class="nav-item" data-lesson="m10/audio-video-generation"><a href="audio-video-generation.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Audio and video generation<span class="nav-meta">2 h · backfill</span></span></a></li><li class="nav-item" data-lesson="m10/project-llm-chatbot"><a href="project-llm-chatbot.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">11</span><span>Project: an LLM chatbot with a local and a hosted backend<span class="nav-meta">4 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 2</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item current"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 10</a></span><span>Lesson 3 of 11</span></p><h1>Structured outputs and JSON mode</h1><p class="lede">A model that replies in prose has told you nothing your code can use. This lesson is about the receiving end of an LLM application: turning free text into data you can validate, and what to do - mechanically, in code, every time - when it is not. You will build the pattern that always works offline and in production (a schema in the prompt, a parser, a validator, a bounded retry that feeds the error back), watch real json.loads and pydantic error messages come out of it, learn the traps that make "it parsed" not the same as "it is right", and end with the one field every schema tempts you to add and no stand-in can earn: confidence.</p><div class="meta-row"><span class="pill accent">2.5 h study + practice</span><span class="pill">Module 10 · GenAI Engineering</span><span class="pill green">Phase 2</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Say why free text is hard for ordinary code, and name the three ways to get structure from a model (ask and parse, JSON mode, schema-constrained output)</li>
+<li>Define the contract with a pydantic model and validate replies with <code>model_validate</code>, including enum and range constraints</li>
+<li>Read real json.loads and pydantic error messages, and trace a parse failure to the exact character</li>
+<li>Build the bounded retry that feeds the validation error back, and say when retrying is the wrong answer</li>
+<li>Explain why a "confidence" field is not a calibrated probability, and what to log when a reply is rejected</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> <a href="genai-landscape.html">The shape of an LLM application</a> and <a href="prompting.html">prompting</a> from this module, plus JSON handling from <a href="../03-python-for-ai/decorators-exceptions-files-json.html">Module 3's exceptions and JSON lesson</a>. The same virtual environment with <code>requirements/phase2.txt</code> installed (pydantic is new since phase 1). No API key, no network: every call goes to the local stand-in, whose scripted model is deliberately buggy for exactly this lesson. Run from <code>examples/m10</code>.</p></header>
+
+
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">Structure at the boundary: three ways to get it</h2>
+<p>From <a href="genai-landscape.html">the landscape lesson</a>, the boundary between your code and the model is crossed by strings. The string coming back is the problem this lesson solves: <code>"This ticket looks urgent."</code> is a sentence, but your routing logic needs <code>urgent</code>, <code>reason</code> and <code>team</code> fields it can check, log and act on. There are exactly three ways to get them, and the differences are worth naming precisely before any code:</p>
+<div class="callout key"><p class="callout-title">The three ways to structure a model's reply</p>
+<p><strong>1. Ask and parse (the portable way).</strong> The prompt requests a format - typically JSON - and <em>your</em> code parses and validates whatever arrives. No provider feature is required; it works against any model, including the offline stand-in. It is the only one this academy runs end to end, and the engineering pattern beneath the other two.</p>
+<p><strong>2. JSON mode.</strong> A provider-side setting that makes the reply parseable JSON - syntax level: keys quoted, brackets balanced. Whether any given provider offers it, what it guarantees, and what it is called, are provider facts that change: check the provider's current page.</p>
+<p><strong>3. Schema-constrained output.</strong> A provider-side setting that forces the reply to fit a schema you supply (field names, types, enums), typically by restricting what the model can emit. That such features exist is not speculation: the installed Anthropic client library's own type definitions (read 13 December 2026) define a <code>strict</code> tool-schema flag ("guarantees schema validation on tool names and inputs") and an <code>output_config.format</code> field ("a schema to specify Claude's output format in responses") - quotes from the library's docstrings. We did not test them against a provider, so this lesson claims only the mechanism and the names, not any provider's guarantee.</p>
+</div>
+<p>The key insight that keeps the three in proportion: <strong>2 and 3 move work from your code to the provider; neither removes the need for your validation.</strong> A reply forced to be valid JSON with valid types can still be semantically wrong - the fields can lie. Everything this lesson builds (schema, validator, bounded retry, logging, fallback) is what you need under all three, which is why it is taught as the pattern that always works.</p>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Because 'it parsed' and 'it is right' are different failures</h2>
+<p>An unvalidated model reply fails in production in one of three places, and the whole design of this lesson is making each failure impossible to miss:</p>
+<ul>
+<li><strong>Syntax.</strong> The reply is not valid JSON at all (a missing brace, trailing prose like "hope this helps", a code fence). This is the failure a JSON mode prevents; asking-and-parsing meets it at the parser.</li>
+<li><strong>Shape.</strong> The reply is valid JSON but breaks your contract: a string where you wanted a boolean, a missing field, a confidence of 1.5 where you wanted 0 to 1, a field you never asked for. This is what validation catches - and what a "JSON mode" alone does not.</li>
+<li><strong>Semantics.</strong> The reply is valid JSON, right shape, and wrong: <code>{"urgent": true}</code> for a password reset. No parser catches this; only evaluation (Module 18), human review of a sample, and conservative routing mitigate it.</li>
+</ul>
+<p>The first two are engineering problems with complete answers, and they are what the rest of the lesson builds. The third is the one no schema fixes, and pretending otherwise - "it validated, so it is correct" - is the single most common design error in LLM applications.</p>
+<div class="callout warn"><p class="callout-title">What the stand-in does not show</p>
+<p>The stand-in's scripted model is hand-written (<code>offline_llm/scenarios.py</code> and this lesson's <code>JsonPuppet</code> subclass). Its deliberately broken JSON and its scripted recovery after feedback are <em>our code</em>, placed there so every error path in the pattern can be exercised offline. <strong>Not shown:</strong> how often a real model produces broken or wrong-shaped JSON; whether a real model corrects its reply after seeing a validation error (that is model behaviour, and it varies); what any provider's JSON mode or schema-constrained output guarantees; and any real price or latency. The stand-in's <code>confidence</code> is the constant 0.9 because the script wrote it there - a real model's confidence number is not demonstrated as meaningful either (the python step prints the constant below; the enterprise step takes the number apart).</p>
+</div>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Your home ground: contracts, validators, retries</h2>
+<p>This is the lesson of the module where the AI part is smallest and your existing instincts are most directly correct. Everything is a backend pattern you have shipped before, only now the "client" is a model:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Ordinary backend pattern</th><th>Its shape here</th></tr></thead>
+<tbody>
+<tr><td>An API contract / request schema</td><td>The pydantic model: field names, types, ranges, enums - the same artifact you would hand a frontend team, now handed to a model and to your validator</td></tr>
+<tr><td>Deserialising + validating an inbound payload</td><td><code>json.loads</code> (syntax) then <code>model_validate</code> (shape), with the errors surfaced, not swallowed</td></tr>
+<tr><td>Rejecting a bad payload with a clear error</td><td>The validation error text fed back to the model in a retry - the payload's author and the fixer are the same party here, which is the novelty</td></tr>
+<tr><td>Bounded retries with backoff on a flaky dependency</td><td>Same pattern, different trigger: the "flakiness" is the reply's own validity, and each retry carries new information (the error)</td></tr>
+<tr><td>Logging what actually arrived</td><td>The raw reply string logged next to the parsed object - your audit trail and future evaluation data</td></tr>
+</tbody></table></div>
+<p>The one place the analogy needs re-learning: with an ordinary client, an error you return is read by a programmer who fixes the cause. With a model, the error text is read by <em>the model itself</em>, imperfectly, on the next attempt. How you phrase the feedback is part of the protocol - this lesson demonstrates a wording trap where the "corrective" message itself re-triggers the failure.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">The contract: a pydantic model, and what the parser really accepts</h2>
+<p>The contract is a plain Python class. pydantic (version 2, installed for this module) turns it into three things you will use: a validator, an error reporter, and a JSON Schema document. Here is the triage contract this lesson uses - read the field options, because each one is a decision:</p>
+<div class="code-block" data-lang="python" data-start="52"><div class="code-bar"><span class="code-title">The Triage contract: types, ranges, no surprises</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code># The contract: what a triage answer must contain. extra='forbid' so an unexpected key is an error, not a shrug.
+class Triage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    urgent: bool
+    reason: str
+    confidence: float = Field(ge=0.0, le=1.0, allow_inf_nan=False)   # NaN and Infinity are not probabilities
+</code></pre></div>
+<p>Four decisions worth pausing on. <code>urgent: bool</code> and <code>reason: str</code> - plain types; pydantic's default mode is forgiving in places (the string "yes" parses as <code>True</code>) and strict in others (an integer is not a string, as the demo shows). <code>confidence</code> is a float <em>bounded</em> 0 to 1 and required to be finite: <code>ge=0.0, le=1.0</code> make the range part of the contract, and <code>allow_inf_nan=False</code> rejects the infinities and NaN ("not a number") that, surprisingly, <code>json.loads</code> accepts (below). And <code>extra="forbid"</code> turns unexpected keys into validation errors instead of silently ignoring them - with model output, a field you did not ask for is information, not noise: it means the model invented structure, and you want to know.</p>
+<p>Now the parser half, because <code>json.loads</code> is more permissive than the JSON standard, and the gap is exactly where model replies fall. The script <code>prompts_json_traps.py</code> probes the parser with replies that look almost right:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>A) json.loads accepts several things that are NOT valid JSON. The Python docs say the module
+   'does not comply with the RFC in a strict fashion': the RFC's number grammar has no NaN or Infinity.
+  NaN literal                        json.loads OK   -&gt; {'urgent': True, 'confidence': nan}
+  Infinity literal                   json.loads OK   -&gt; {'urgent': True, 'confidence': inf}
+  The module has a hook for exactly this: parse_constant, called with 'NaN'/'Infinity'/'-Infinity'.
+  with parse_constant=refuse_constant it rejects them: not a JSON number: NaN
+
+B) Things that look like JSON to a person but are rejected:
+  trailing comma                     JSONDecodeError: Illegal trailing comma before end of object (line 1, column 34)
+  single quotes                      JSONDecodeError: Expecting property name enclosed in double quotes (line 1, column 2)
+  unquoted key                       JSONDecodeError: Expecting property name enclosed in double quotes (line 1, column 2)
+  trailing words after the object    JSONDecodeError: Extra data (line 1, column 18)
+
+C) Things that parse but are not what they look like:
+  duplicate keys                     json.loads OK   -&gt; {'urgent': True, 'reason': 'x', 'confidence': 0.5}
+     the value that survives is the LAST one: urgent=True
+     and python's repr prints True (a bool), not the string "true" a JSON document contains
+
+D) pydantic can catch what json.loads accepts. NaN is a number here, which is exactly the problem:
+  NaN (accepted by json.loads)               rejected: Input should be a finite number [finite_number]
+  Infinity (accepted by json.loads)          rejected: Input should be a finite number [finite_number]
+  1.5 (in range 0..1)                        rejected: Input should be less than or equal to 1 [less_than_equal]
+  -0.2 (below the range)                     rejected: Input should be greater than or equal to 0 [greater_than_equal]
+
+E) eval() runs code; json.loads never does. The same text, both ways:
+  text = "__import__('sys').platform"
+  eval(text)          -&gt; 'darwin'   &lt;- arbitrary Python ran
+  json.loads(text)    -&gt; JSONDecodeError: Expecting value (the parser refuses, nothing ran)</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, pydantic 2.14.4, macOS (Apple silicon).</div></div>
+<p>Read that output slowly; every line is a trap a real reply can set.</p>
+<ul>
+<li><strong>Section A: NaN and Infinity parse fine.</strong> The Python <code>json</code> module's own documentation says it "does not comply with the RFC in a strict fashion" (the JSON standard's number grammar has no way to write NaN or Infinity; the RFC is dated December 2017), so <code>{"confidence": NaN}</code> arrives as a Python <code>nan</code> - which then flows into your arithmetic, your database, your averages. The module ships a hook for exactly this: <code>parse_constant</code>, called with 'NaN', 'Infinity' or '-Infinity', where you can refuse them.</li>
+<li><strong>Section B: the near-misses.</strong> A trailing comma, single quotes, an unquoted key, or helpful words after the object - each produces a specific <code>JSONDecodeError</code> message with a line and column. Models produce all four shapes of mistake: they are writing text, not serialising data.</li>
+<li><strong>Section C: things that parse but are not what they look like.</strong> Duplicate keys: the last value silently wins. And Python's <code>True</code> in the repr is a Python bool, not the JSON <code>true</code> - the same string, two worlds.</li>
+<li><strong>Section D: where the contract catches what the parser accepts.</strong> <code>json.loads</code> happily returns <code>nan</code>; pydantic rejects it (<code>finite_number</code>), and also enforces the range (1.5 and &minus;0.2 both bounce). This is the two-layer defence working: the parser checks the syntax, the model checks the meaning.</li>
+<li><strong>Section E: never <code>eval</code>.</strong> The same text, run through <code>eval()</code>, executed arbitrary Python (it imported a module and read your platform); through <code>json.loads</code>, nothing ran and the parser refused. <code>eval</code> on model output - or user input - is remote code execution with extra steps. This rule has no exceptions, and the demonstration is deliberately the last thing in the output so you remember it.</li>
+</ul>
+<details class="deep"><summary>Why json.loads accepts NaN at all</summary><div class="deep-body">
+<p>Documented openly: the Python <code>json</code> module says it "does not comply with the RFC in a strict fashion", and one visible consequence is that it accepts <code>NaN</code> and <code>Infinity</code> - while providing <code>parse_constant</code> as the opt-out, which is how the traps script refuses them. The JSON standard's grammar (<code>number = [ minus ] int [ frac ] [ exp ]</code>, RFC dated December 2017) simply has no spelling for them. So "it parsed" is a weaker statement than "it is valid JSON", which is itself weaker than "it satisfies my contract". Your code needs all three tests, and they are three different tests.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">The lifecycle of a structured request, with every exit</h2>
+<p>The full pattern has one happy path and four exits, and the design work is in the exits. This diagram is the reference for the rest of the lesson:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  REQ[&quot;Build the request:&lt;br/&gt;schema stated in the system prompt&quot;] --&gt; CALL[&quot;The model call&lt;br/&gt;(real client, stand-in endpoint)&quot;]
+  CALL --&gt; RAW[&quot;The raw reply text&lt;br/&gt;(logged verbatim, every path)&quot;]
+  RAW --&gt; PARSE{&quot;json.loads:&lt;br/&gt;valid JSON?&quot;}
+  PARSE --&gt;|&quot;no: JSONDecodeError&quot;| FEEDP[&quot;Feedback: quote the parse error&lt;br/&gt;back as the next user message&quot;]
+  PARSE --&gt;|&quot;yes&quot;| VALIDATE{&quot;Triage.model_validate:&lt;br/&gt;types, ranges, extras?&quot;}
+  VALIDATE --&gt;|&quot;no: ValidationError&quot;| FEEDV[&quot;Feedback: name the field and error&quot;]
+  FEEDP --&gt; BUDGET{&quot;attempts left?&quot;}
+  FEEDV --&gt; BUDGET
+  BUDGET --&gt;|&quot;yes (max 3)&quot;| CALL
+  BUDGET --&gt;|&quot;no&quot;| FALLBACK[&quot;Fallback: route to the human queue&lt;br/&gt;with the raw reply attached&quot;]
+  VALIDATE --&gt;|&quot;yes&quot;| OBJ[&quot;A typed, checked Triage object&quot;]
+  OBJ --&gt; ACT[&quot;Act: route, escalate, store&quot;]
+  FALLBACK --&gt; METRIC[&quot;Metrics: validation-failure rate&lt;br/&gt;is a monitored signal, not noise&quot;]
+  RAW -.-&gt;|&quot;also&quot;| METRIC" role="img" aria-label="A structured request, end to end, with every failure exit"></div><noscript><pre>flowchart TB
+  REQ["Build the request:&lt;br/&gt;schema stated in the system prompt"] --&gt; CALL["The model call&lt;br/&gt;(real client, stand-in endpoint)"]
+  CALL --&gt; RAW["The raw reply text&lt;br/&gt;(logged verbatim, every path)"]
+  RAW --&gt; PARSE{"json.loads:&lt;br/&gt;valid JSON?"}
+  PARSE --&gt;|"no: JSONDecodeError"| FEEDP["Feedback: quote the parse error&lt;br/&gt;back as the next user message"]
+  PARSE --&gt;|"yes"| VALIDATE{"Triage.model_validate:&lt;br/&gt;types, ranges, extras?"}
+  VALIDATE --&gt;|"no: ValidationError"| FEEDV["Feedback: name the field and error"]
+  FEEDP --&gt; BUDGET{"attempts left?"}
+  FEEDV --&gt; BUDGET
+  BUDGET --&gt;|"yes (max 3)"| CALL
+  BUDGET --&gt;|"no"| FALLBACK["Fallback: route to the human queue&lt;br/&gt;with the raw reply attached"]
+  VALIDATE --&gt;|"yes"| OBJ["A typed, checked Triage object"]
+  OBJ --&gt; ACT["Act: route, escalate, store"]
+  FALLBACK --&gt; METRIC["Metrics: validation-failure rate&lt;br/&gt;is a monitored signal, not noise"]
+  RAW -.-&gt;|"also"| METRIC</pre></noscript></div><figcaption><strong>A structured request, end to end, with every failure exit.</strong> The happy path runs down the middle: build the request with the schema in the prompt, call, parse, validate, act. The exits are the engineering: a parse failure retries with the error quoted back (up to a small bound); a validation failure retries with the field named; both fall back to the human queue when the bound is spent; and the raw reply is logged on every path - accepted or rejected - because the rejects are your future prompt fixes and evaluation data.</figcaption></figure>
+<p>Three design rules the diagram encodes, which the code below follows exactly:</p>
+<ul>
+<li><strong>Both failure kinds retry with the error in the message.</strong> A parse error and a validation error are both recoverable in principle, because the model can rewrite its own reply. The retry is a <em>new request</em> whose history holds the bad reply plus the error - not a replay of the same bytes.</li>
+<li><strong>The bound is small and the fallback is real.</strong> Three attempts, then a human. Retrying forever turns a model fault into a latency outage; retrying twice and giving up honestly is a service.</li>
+<li><strong>The raw reply is logged on every path.</strong> Accepted, parse-rejected, validation-rejected: each raw string is the artifact you will debug tonight and evaluate against next month. A validation-failure rate that starts climbing is one of the few production signals that tells you a prompt, a model or a schema has quietly changed character.</li>
+</ul>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">Diagram: the validation boundary, where text becomes data</h2>
+<p>The boundary from the landscape lesson has a receiving gate, and this is it: two checks in series, each catching what the other cannot, with the rejects routed back and down.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 920 470" role="img" aria-label="The raw reply from the model enters the validation boundary. Gate 1, json.loads, checks JSON syntax and passes valid JSON onward, rejecting bad syntax with a JSONDecodeError that is quoted into a retry. Gate 2, the pydantic Triage contract, checks types, ranges, finiteness and extra fields, passing a typed object to the act step, and rejecting shape violations with a ValidationError naming the field, quoted into a retry. Retries are bounded and end in a fallback to the human queue. The raw reply is logged on every path. A note says no gate checks whether the content is true." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:920px">
+<defs><marker id="arrS1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<line x1="20" y1="120" x2="900" y2="120" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 5" stroke-opacity="0.6"/>
+<text x="30" y="114" font-size="11.5" font-style="italic">the boundary: the model's side above, your code below</text>
+<g style="color:var(--accent)"><rect x="340" y="64" width="240" height="46" rx="10" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/></g>
+<text x="460" y="84" text-anchor="middle" font-weight="700">The model's raw reply<tspan x="460" dy="16" font-size="11.5" font-weight="400" fill-opacity="0.8">free text: '{"urgent": true, ...'}</tspan></text>
+
+<line x1="460" y1="110" x2="460" y2="150" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS1)"/>
+<rect x="280" y="152" width="360" height="66" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="460" y="176" text-anchor="middle" font-weight="600">Gate 1: json.loads - syntax only<tspan x="460" dy="16" font-size="11.5" fill-opacity="0.7">accepts NaN, Infinity, duplicate keys - not the last word</tspan><tspan x="460" dy="14" font-size="11.5" fill-opacity="0.7">rejects: braces, quotes, trailing commas, extra words</tspan></text>
+<line x1="460" y1="218" x2="460" y2="248" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS1)"/>
+<text x="470" y="238" font-size="11.5">valid JSON (syntax)</text>
+
+<rect x="280" y="250" width="360" height="66" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="460" y="274" text-anchor="middle" font-weight="600">Gate 2: Triage.model_validate - the contract<tspan x="460" dy="16" font-size="11.5" fill-opacity="0.7">types, ranges (0 to 1), finite, extra='forbid'</tspan><tspan x="460" dy="14" font-size="11.5" fill-opacity="0.7">rejects: 'urgent': 'maybe', missing fields, 1.5, NaN</tspan></text>
+<line x1="460" y1="316" x2="460" y2="346" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS1)"/>
+
+<rect x="340" y="348" width="240" height="46" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="460" y="368" text-anchor="middle" font-weight="600">A typed, checked object<tspan x="460" dy="16" font-size="11.5" fill-opacity="0.7">urgent: bool, reason: str, confidence: float</tspan></text>
+<line x1="460" y1="394" x2="460" y2="420" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS1)"/>
+<rect x="370" y="422" width="180" height="38" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="460" y="445" text-anchor="middle">Act: route, escalate, store</text>
+
+<rect x="40" y="164" width="190" height="56" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="135" y="186" text-anchor="middle" font-weight="600">JSONDecodeError<tspan x="135" dy="15" font-size="11.5" fill-opacity="0.7">message + line, column</tspan></text>
+<line x1="280" y1="186" x2="232" y2="190" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS1)"/>
+<rect x="40" y="262" width="190" height="56" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="135" y="284" text-anchor="middle" font-weight="600">ValidationError<tspan x="135" dy="15" font-size="11.5" fill-opacity="0.7">field + reason + error type</tspan></text>
+<line x1="280" y1="286" x2="232" y2="288" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS1)"/>
+
+<rect x="40" y="348" width="190" height="46" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="135" y="368" text-anchor="middle" font-weight="600">Bounded retry (max 3)<tspan x="135" dy="16" font-size="11.5" fill-opacity="0.7">error quoted into the next message</tspan></text>
+<line x1="135" y1="318" x2="135" y2="346" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS1)"/>
+<path d="M40 192 H20 V371 H36" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS1)"/>
+<line x1="135" y1="394" x2="135" y2="418" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS1)"/>
+<rect x="40" y="420" width="190" height="38" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="135" y="443" text-anchor="middle">Fallback: the human queue</text>
+
+<rect x="700" y="152" width="190" height="66" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="795" y="176" text-anchor="middle" font-weight="600">Raw log: every reply<tspan x="795" dy="16" font-size="11.5" fill-opacity="0.7">accepted and rejected alike;</tspan><tspan x="795" dy="14" font-size="11.5" fill-opacity="0.7">failure rate is a monitored signal</tspan></text>
+<line x1="644" y1="185" x2="698" y2="185" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrS1)"/>
+
+<rect x="700" y="290" width="190" height="96" rx="8" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="5 4"/>
+<text x="795" y="314" text-anchor="middle" font-weight="600">No gate checks this:</text>
+<text x="795" y="336" text-anchor="middle" font-size="11.5" fill-opacity="0.8">is the content TRUE?</text>
+<text x="795" y="358" text-anchor="middle" font-size="11.5" fill-opacity="0.7">only evaluation and human</text>
+<text x="795" y="374" text-anchor="middle" font-size="11.5" fill-opacity="0.7">review go there (Module 18)</text>
+</svg></div><figcaption><strong>The validation boundary: two checks, two error channels, one fallback.</strong> The raw reply crosses from the model's side into your code and meets two gates. json.loads checks syntax only - it accepts NaN and duplicate keys, so it cannot be the last word. The pydantic contract checks shape: types, ranges, finiteness, no extra fields. Each gate's error text is quoted into a retry message (bounded), and both gates log the raw reply. Below the gates, the typed object that ordinary code can finally act on - and the reminder of what no gate can check: whether the content is true.</figcaption></figure>
+<p>One more look at the two gates' division of labour, because teams get it backwards: the <strong>parser</strong> is lenient (it accepts NaN and duplicate keys, and its errors are positional - "line 1, column 42"), the <strong>contract</strong> is strict (it rejects NaN and invents nothing, and its errors name fields). A design that trusts the parser alone ships <code>nan</code> into a database; a design that skips the parser and shovels the raw string at the model's own schema feature has outsourced its last line of defence to a provider's promise. Keep both gates; they are cheap and they catch different things.</p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">An integration test that the client reads</h2>
+<p>The shape is familiar: an external system POSTs JSON to your service, and you validate before acting - in the Java world, a bean-validation annotated DTO, with the constraint messages returned in the 400 response. Everything here has a twin: the pydantic model is your DTO with <code>@NotNull</code> and <code>@DecimalMin</code>/<code>@DecimalMax</code> annotations; <code>model_validate</code> is the deserialise-plus-validate step; the validation error text is your 400 body.</p>
+<p>The twist that changes the design: in the ordinary world, when you reject a payload, a human reads your error message and fixes the <em>cause</em>. Here you return the error to the sender, and the sender is the component that made the mistake - a model that reads your error, imperfectly, and rewrites its reply. So the error message doubles as a prompt. It should quote the exact complaint (the field, the reason), stay short, and never blame or waffle - and, as the demo below shows, its wording can matter in ways you would not predict. The other twist: retries. With a human client, "fix it and resend" is safe because the human will not resend the identical wrong payload 500 times a second. A retry loop will. Hence the bound, and hence the fallback: after three, route to a human, exactly as you would degrade any dependency that keeps failing.</p>
+<div class="callout warn"><p class="callout-title">Where the analogy breaks</p>
+<p>A bean-validation failure eventually reaches a programmer and the bad payload class disappears from the world. A model's validation failure reaches only the model, which re-tries <em>from its own weights</em>: the same prompt can produce the same mistake again on the next hundred requests. Validation failures in an LLM pipeline are never "fixed" the way client bugs are; they are <em>managed</em> - measured, fed back, budgeted - and the failure rate is a permanent operational number you watch, not a bug you close.</p>
+</div>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Reading a parse error to the character</h2>
+<p>You should be able to read a <code>JSONDecodeError</code> the way you read a stack trace: precisely, to the exact character. The stand-in's scripted bug (a reply missing its closing brace) gives us a real one. The reply was:</p>
+<p style="text-align:center"><code>{"urgent": true, "reason": "site is down"</code></p>
+<p>and the error was <code>Expecting ',' delimiter (line 1, column 42)</code>. Count the characters, in pieces, starting at column 1:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Columns</th><th>Text</th><th>Count</th></tr></thead>
+<tbody>
+<tr><td>1&ndash;11</td><td><code>{"urgent": </code></td><td>11</td></tr>
+<tr><td>12&ndash;15</td><td><code>true</code></td><td>4</td></tr>
+<tr><td>16&ndash;17</td><td><code>, </code></td><td>2</td></tr>
+<tr><td>18&ndash;27</td><td><code>"reason": </code></td><td>10</td></tr>
+<tr><td>28&ndash;41</td><td><code>"site is down"</code></td><td>14</td></tr>
+</tbody></table></div>
+<p>11 + 4 + 2 + 10 + 14 = <strong>41 characters</strong>, so the string ends at column 41 and the parser failed at column <strong>42</strong> - one column past the end, exactly what the error says. Why there? After a closing quote, the JSON grammar allows exactly two next characters: a comma (another field) or a closing brace (end of object). The string ends instead, so the parser "expected" a delimiter and reported the position where it should have been. That is the general skill: the column in a <code>JSONDecodeError</code> is where the parser <em>needed something</em>, not necessarily where the mistake was made - here the real mistake (the missing brace) was made by whoever truncated the string, and the parser can only report where it noticed.</p>
+<p>Two more measured numbers, for proportion. The complete, valid reply (<code>{"urgent": true, "reason": "site is down", "confidence": 0.9}</code>) is 61 characters, and the stand-in's <code>count_tokens</code> counts it as 25 crude tokens - 9 words plus 16 punctuation marks, each quote and brace counting as one, the rule the landscape lesson hand-counted. And in the captured run below, the loop rejects exactly two replies: one for syntax (the 41-character truncation above) and one for shape (the wrong-typed reply, which the script itself constructed, since the stand-in never produces one) - and both validate after one round of feedback. Your error budget, when you design this for real, should come from measurements like that, not from hope.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">The pattern that always works: parse, validate, feed back, bound, fall back</h2>
+<p>Here is the whole pattern in one function. Read it as four moves, because each maps to a design decision you have already met:</p>
+<div class="code-block" data-lang="python" data-start="62"><div class="code-bar"><span class="code-title">triage(): the retry loop that carries the error back to the model</span><span class="level production">Production-style</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>
+def feedback(error):
+    # Wording matters: the stand-in reacts to the word "broken", so the feedback never uses it.
+    return f"Your reply did not satisfy the contract: {error}. Try again and reply with only JSON."
+
+
+def triage(client, user_message, max_attempts=3):
+    """Ask for triage JSON; on any failure, feed the error back and retry. Returns (model, attempts, log)."""
+    messages = [{"role": "user", "content": user_message}]
+    log = []
+    for attempt in range(1, max_attempts + 1):
+        r = client.messages.create(model="&lt;model-id&gt;", max_tokens=128, system=SYSTEM, messages=messages)
+        text = r.content[0].text
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as e:
+            error = f"not valid JSON: {e.msg} (line {e.lineno}, column {e.colno})"
+        else:
+            try:
+                return Triage.model_validate(data), attempt, log + [f"attempt {attempt}: validated OK"]
+            except ValidationError as e:
+                error = "; ".join(f"{x['loc'][0]}: {x['msg']} [{x['type']}]" for x in e.errors())
+        log.append(f"attempt {attempt}: rejected ({error})")
+        messages += [{"role": "assistant", "content": text}, {"role": "user", "content": feedback(error)}]
+    raise RuntimeError(f"no valid reply after {max_attempts} attempts")</code></pre></div>
+<ol>
+<li><strong>Ask for the schema in the prompt</strong> (the <code>SYSTEM</code> string at line 60, in the script): the model cannot aim at a target it cannot see. In production you would also paste the JSON Schema into the prompt - one line of <code>model_json_schema()</code> output - so the stated target is literally the same document the validator enforces.</li>
+<li><strong>Parse, then validate, and report each failure by its own kind.</strong> The <code>JSONDecodeError</code> path quotes the parser's message; the <code>ValidationError</code> path formats pydantic's structured errors into one line per field. Both land in the same feedback function - but read the comment at line 64-65 before you assume wording is cosmetic.</li>
+<li><strong>Feed the error back as conversation.</strong> The retry appends the model's own bad reply and the error as the next messages - the model sees what it wrote, which is the only way a rewrite can be targeted rather than from scratch.</li>
+<li><strong>Bound it, and fail loudly.</strong> <code>max_attempts=3</code>, then a raised <code>RuntimeError</code> - in production, the raise is replaced by the fallback route and a metric, never by silence.</li>
+</ol>
+<p>Run the full script and read its six demonstrations in order; each one is a behaviour you will meet in production, produced here by a puppet that is honest about being one:</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run it</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m10
+python prompts_structured_retries.py        # offline; the buggy stand-in is the point</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>1) A valid JSON reply, parsed and validated:
+  attempt 1: validated OK
+  urgent=True reason='site is down' confidence=0.9   (attempts: 1)
+
+2) The stand-in's broken reply (no closing brace), and the retry that recovers:
+  attempt 1: rejected (not valid JSON: Expecting ',' delimiter (line 1, column 42))
+  attempt 2: validated OK
+  urgent=True reason='site is down' confidence=0.9   (attempts: 2)
+
+3) The wording trap: feedback that says 'broken' re-triggers the broken reply:
+  feedback sent: 'Your reply was broken JSON. Try again.'
+  reply to it:   '{"urgent": true, "reason": "site is down"'
+  (still broken: our own corrective message carried the trigger word)
+
+4) A reply with wrong-TYPED values (constructed here; it parses but breaks the schema):
+  raw reply: {"urgent": "maybe", "reason": 12, "confidence": "high"}
+  pydantic raises 3 validation error(s):
+    3 validation errors for Triage
+    urgent
+      Input should be a valid boolean, unable to interpret input [type=bool_parsing, input_value='maybe', input_type=str]
+        For further information visit https://errors.pydantic.dev/2.14/v/bool_parsing
+    reason
+      Input should be a valid string [type=string_type, input_value=12, input_type=int]
+        For further information visit https://errors.pydantic.dev/2.14/v/string_type
+    confidence
+      Input should be a valid number, unable to parse string as a number [type=float_parsing, input_value='high', input_type=str]
+        For further information visit https://errors.pydantic.dev/2.14/v/float_parsing
+  feeding the first error back: 'Your reply did not satisfy the contract: urgent: Input should be a valid boolean, unable to interpret input [bool_parsing]. Try again and reply with only JSON.'
+  reply after feedback: '{"urgent": true, "reason": "site is down", "confidence": 0.9}'
+  validated: urgent=True reason='site is down' confidence=0.9
+  (the stand-in simply returned its valid reply again; whether a REAL model corrects its
+   types after seeing the error is model behaviour, not demonstrated offline)
+
+5) The schema, as JSON Schema (the shape tool input_schema uses):
+  {"additionalProperties": false, "properties": {"urgent": {"title": "Urgent", "type": "boolean"}, "reason": {"title": "Reason", "type": "string"}, "confidence": {"maximum": 1.0, "minimum": 0.0, "title": "Confidence", "type": "number"}}, "required": ["urgent", "reason", "confidence"], "title": "Triage", "type": "object"}
+
+6) 'confidence' from the stand-in is always 0.9, whatever the ticket:
+  'the site is down'                       -&gt; confidence 0.9   (a scripted constant, not a calibrated probability)
+  'how do I reset my password'             -&gt; confidence 0.9   (a scripted constant, not a calibrated probability)</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, anthropic 2.20.0, pydantic 2.14.4, macOS (Apple silicon).</div></div>
+<p>Four things in that output are the lesson's pay-off:</p>
+<ul>
+<li><strong>Section 2 is the pattern working.</strong> Attempt 1 rejected with the exact parse error from the numeric step; attempt 2, carrying that error, validated. On this puppet the recovery is scripted - on a real model it is behaviour you would measure (what share of retries recover?), never assume.</li>
+<li><strong>Section 3 is the wording trap.</strong> The feedback "Your reply was broken JSON. Try again." contains the word <em>broken</em> - and this stand-in's rule for "broken" is to <em>produce</em> broken JSON, so the corrective message itself re-triggered the failure. A puppet's quirk, yes - but the transferable point is real: feedback text is prompt text, and it deserves the same review discipline as any prompt version.</li>
+<li><strong>Section 4 is the two-layer defence.</strong> The wrong-typed reply parses as JSON perfectly (all three fields present) and fails the contract three times over: a string where a boolean was required (<code>bool_parsing</code>), an integer where a string was required (<code>string_type</code>), and "high" where a number was required (<code>float_parsing</code>). The error messages are pydantic's real output, verbatim - and one of them, fed back, is enough for the reply to validate.</li>
+<li><strong>Sections 5 and 6 are the contracts you will actually ship.</strong> The schema printed by <code>model_json_schema()</code> is the same shape a tool's <code>input_schema</code> uses - the next lesson (<a href="function-tool-calling.html">tool calling</a>) builds on exactly this artifact. And the confidence field is 0.9 for every ticket whatever the question: a scripted constant.</li>
+</ul>
+<details class="deep"><summary>Why extra='forbid', and what duplicate keys got past everyone</summary><div class="deep-body">
+<p>With ordinary payloads, ignoring unknown fields is a kindness (clients version up before servers). With model output, an unexpected key means the model invented structure - a field you never asked for, possibly containing text you never validated. Refusing it makes that visible instead of silently dropping it. Duplicate keys are the mirror-image trap: <code>json.loads</code> keeps the last value, so <code>{"urgent": false, "urgent": true, ...}</code> arrives as plain <code>true</code> with no trace of the fight. Neither gate catches duplicates; if your threat model cares (financial routing, say), the fix is a small <code>object_pairs_hook</code> that rejects them - the same hook-based approach as <code>parse_constant</code> for NaN.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">Where structured output earns its keep</h2>
+<p>The pattern above, unchanged, is the backbone of most production LLM features. The ones you will meet or build first:</p>
+<ul>
+<li><strong>Classification and routing</strong> - Meridian's case: a verdict plus a reason plus a team, validated before it touches the queue. The fallback (human queue) is designed, not accidental.</li>
+<li><strong>Extraction</strong> - pulling typed fields (dates, amounts, ids, entities) out of documents into database rows or API payloads. The schema is the interface; the validation failure rate is the operational number.</li>
+<li><strong>Tool arguments</strong> - the next lesson's centre: when a model "calls a function", the arguments arrive as JSON against a schema you declared in <code>input_schema</code>. Structured output is tool calling's foundations, which is why they are adjacent in this module.</li>
+<li><strong>Multi-step pipelines</strong> - a chain of model calls passing typed objects between stages. Every stage's validation error is a checkpoint that stops a bad reply from being laundered into "data" by the next hop.</li>
+</ul>
+<p>On the provider-side options (JSON mode, schema-constrained output): their <em>mechanism</em> is worth understanding even though this course runs and tests none of them. Rather than parsing after the fact - this lesson's approach - the reply is constrained <em>as it is produced</em>: the set of tokens the model may emit next is restricted so the output fits the format, generation-time steering instead of post-hoc parsing, and a schema constraint narrows the same steering to the schema's grammar: field names, types, enums. That is the mechanism this lesson claims; what any particular provider's feature is called, and what it guarantees, are provider facts we did not test - check the provider's current page. What no version of the mechanism can do is make the content true: <code>{"urgent": true}</code> that parses, validates and lies is still a lie. The failure-mode separation from step 2 is the design rule: use provider features to reduce syntax and shape failures (your retry budget shrinks), keep your own validation as the last gate, and treat semantics as an evaluation problem forever.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian stage 11: the triage contract, and the field nobody can calibrate</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stage 11 groundwork: {urgent, reason, team} as a contract</header>
+<p>Meridian's ticket routing (stage 11 in the project plan) needs exactly the contract this lesson built, plus one field: <code>team</code>, an enum of "billing", "technical", "account" - where the ticket goes, decided by the model, validated by you. The deliverables: the <code>Triage</code> pydantic model with the enum (the exercise adds it), the retry wrapper with the fallback to the human queue, a logged <code>validation_failure</code> metric on the service, and a written answer to the hard question below: what does Meridian do with <code>confidence</code>? Record the decision in <code>PROJECT_TRACKER.md</code> - "logged but not acted on" is a legitimate answer, and better than an unwritten one.</p>
+</div>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 920 420" role="img" aria-label="A ticket enters the ticket service, which assembles the prompt with the schema, checks the budget, and calls the model with a timeout. The raw reply is logged, then passes json.loads and the pydantic Triage contract with the team enum. Valid objects route by team to billing, technical or account queues, with urgent tickets additionally paging on-call. Rejected replies are bounded-retried, then routed to the human queue with the raw reply attached. A validation-failure metric is emitted on every reject." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:920px">
+<defs><marker id="arrS2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="30" y="24" width="150" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="105" y="49" text-anchor="middle">New ticket</text>
+<line x1="180" y1="44" x2="248" y2="44" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS2)"/>
+<rect x="250" y="24" width="200" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="350" y="43" text-anchor="middle">Ticket service: assemble prompt<tspan x="350" dy="15" font-size="11.5" fill-opacity="0.7">schema stated + budget check</tspan></text>
+<line x1="450" y1="44" x2="508" y2="44" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS2)"/>
+<g style="color:var(--accent)"><rect x="510" y="22" width="160" height="44" rx="10" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/></g>
+<text x="590" y="40" text-anchor="middle" font-weight="700">Model call<tspan x="590" dy="16" font-size="11.5" font-weight="400" fill-opacity="0.8">timeout + retry (transport)</tspan></text>
+<rect x="730" y="24" width="160" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="810" y="43" text-anchor="middle">Raw reply log<tspan x="810" dy="15" font-size="11.5" fill-opacity="0.7">verbatim, both outcomes</tspan></text>
+<line x1="670" y1="44" x2="728" y2="44" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrS2)"/>
+
+<line x1="590" y1="66" x2="590" y2="92" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS2)"/>
+<rect x="440" y="94" width="300" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="590" y="119" text-anchor="middle">json.loads, then Triage.model_validate (the two gates)</text>
+<line x1="590" y1="134" x2="590" y2="158" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS2)"/>
+<rect x="440" y="160" width="300" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="590" y="180" text-anchor="middle">Typed object: urgent, reason, confidence, team<tspan x="590" dy="15" font-size="11.5" fill-opacity="0.7">confidence logged, not acted on</tspan></text>
+
+<line x1="438" y1="180" x2="192" y2="180" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS2)"/>
+<text x="352" y="196" font-size="11.5">route by team</text>
+<rect x="30" y="160" width="160" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="110" y="180" text-anchor="middle">Billing queue<tspan x="110" dy="15" font-size="11.5" fill-opacity="0.7">technical / account likewise</tspan></text>
+<rect x="30" y="212" width="160" height="40" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="110" y="232" text-anchor="middle">urgent: page on-call<tspan x="110" dy="15" font-size="11.5" fill-opacity="0.7">a validated bool now</tspan></text>
+<line x1="110" y1="200" x2="110" y2="210" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS2)"/>
+
+<path d="M742 134 H820 V262 H640" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrS2)"/>
+<text x="828" y="200" font-size="11.5">rejected:</text>
+<rect x="440" y="240" width="200" height="44" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="540" y="260" text-anchor="middle" font-weight="600">Bounded retry (max 3)<tspan x="540" dy="16" font-size="11.5" fill-opacity="0.7">error quoted back, attempt 2, 3</tspan></text>
+<line x1="438" y1="262" x2="230" y2="262" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS2)"/>
+<rect x="28" y="254" width="200" height="44" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="128" y="274" text-anchor="middle" font-weight="600">Fallback: human queue<tspan x="128" dy="16" font-size="11.5" fill-opacity="0.7">raw reply attached for the person</tspan></text>
+<line x1="540" y1="284" x2="540" y2="308" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrS2)"/>
+<rect x="420" y="310" width="240" height="44" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="540" y="330" text-anchor="middle">Metric: validation_failure count<tspan x="540" dy="16" font-size="11.5" fill-opacity="0.7">a rate you alert on; it can only be earned or lost</tspan></text>
+</svg></div><figcaption><strong>Structured triage inside Meridian's ticket service.</strong> The lesson's pattern as deployed code. The model call sits behind the same shell as before (budget, timeout); its reply passes the two gates; the typed object drives routing, with the enum sending each ticket to a team. The rejects are first-class citizens: logged raw, counted as a metric, and routed to the human queue with the raw reply attached, so the person sees what the model actually said. Note what the diagram cannot promise: the confidence field flows to the log, not to the routing decision.</figcaption></figure>
+<p>The field nobody can calibrate deserves its last word. The stand-in writes <code>confidence: 0.9</code> for every ticket because the script says so - and a real model's confidence number has no demonstrated meaning either: it was never trained to match a measured hit rate on your task, so "0.9" does not mean "nine times out of ten". A number that arrives attached to every reply and looks like a probability is one of the most seductive artifacts in this module. The disciplined moves are: log it, watch its distribution (a constant 0.9 is a signal that it means nothing), never let it gate routing until you have <em>measured</em> that it correlates with being right on an evaluation set (Module 18 builds exactly that measurement), and let the human queue catch what the number waved through in the meantime.</p>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Misconceptions and common mistakes</h2>
+<div class="callout misconception"><p class="callout-title">It parsed, so it is data</p>
+<p>Parsing checked syntax only. It accepted NaN and duplicate keys on the way through, and it says nothing about the content. The two-gate pattern exists because "parses", "validates" and "true" are three different claims, and only the first two are code's to check.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">We asked for JSON, so we will get JSON</p>
+<p>You asked. The component on the other end is a text predictor following instructions imperfectly; a code fence, a chatty sentence, or a missing brace arrives at the worst moment, in production, on the interesting ticket. The prompt states the target; the parser, validator and fallback handle reality - and if a provider's JSON mode is available it reduces, not removes, the need for both.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">Validation errors are exceptions to hide</p>
+<p>A bare <code>try/except ValidationError: pass</code> turns a model's lie into a silent default ("not urgent", probably). Every rejection is a decision: retry with the error, then route to a human, and count it. The failure rate is one of the few honest signals an LLM feature emits - hiding it is like catching database exceptions and returning stale rows.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">The confidence field tells us how sure it is</p>
+<p>Nothing demonstrated gives that number meaning. The stand-in's is a scripted 0.9; a real model's is an emergent token that looks like a probability. Log it, measure it against reality before trusting it, and never let it make a decision alone.</p>
+</div>
+<ul>
+<li><strong>Retrying unbounded.</strong> A model that cannot produce valid JSON for a given prompt will fail a thousand times as happily as three. The bound is a feature; the fallback is the service.</li>
+<li><strong>Feeding back the whole exception.</strong> A multi-line traceback is worse than one clear line: it is more tokens, less signal, and (as the wording trap showed) can even carry a trigger word. Format the error to the field and the reason.</li>
+<li><strong>Skipping the raw log.</strong> The parsed object without the raw reply is a translation without the original: when the bug report says "the model called a password reset urgent", the raw string is the only artifact that answers.</li>
+<li><strong><code>eval</code> on anything from outside.</strong> Demonstrated in the traps output: one <code>eval</code> imported a module. If you need Python values, parse JSON; if you need formulas, write a parser for the tiny grammar you accept.</li>
+<li><strong>Coercing kindly.</strong> pydantic's default mode converts "yes" to <code>True</code> and other mercies; with model output, silent coercion hides exactly the drift you want to see (a model switching from <code>true</code> to "yes" is a signal). Consider strict mode, and if you relax it, log the raw value.</li>
+</ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">The three ways, compared honestly</h2>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Ask and parse (this lesson)</th><th>JSON mode</th><th>Schema-constrained output</th></tr></thead>
+<tbody>
+<tr><td><strong>Where the guarantee lives</strong></td><td>Your code: two gates, both yours</td><td>The provider: syntax parses</td><td>The provider: syntax and shape follow a schema you supply</td></tr>
+<tr><td><strong>Works with</strong></td><td>Any model, including local ones and this course's stand-ins; portable across providers</td><td>Providers that offer it (provider facts: check current docs)</td><td>Same; the installed Anthropic library's types (read 13 Dec 2026) name <code>strict</code> tool schemas and <code>output_config.format</code> - untested here</td></tr>
+<tr><td><strong>Your retry budget</strong></td><td>Spends real attempts on syntax and shape failures; this lesson measured both kinds recovering after one round of feedback</td><td>Syntax failures mostly vanish; shape failures remain</td><td>Both mostly vanish; budget shrinks to edge cases</td></tr>
+<tr><td><strong>Your validation layer</strong></td><td>Always on - it is the whole pattern</td><td>Still needed: valid JSON is not valid data</td><td>Still needed: valid data is not true data, and provider guarantees are versioned, external promises</td></tr>
+<tr><td><strong>Cost and complexity</strong></td><td>Zero extra; a schema line in the prompt and one function</td><td>A provider flag; schema duplicated if you also validate (you do)</td><td>Schema in two places (prompt feature + your validator); keep them generated from one source of truth</td></tr>
+</tbody></table></div>
+<p>The recommended shape for most teams falls out of the table: build ask-and-parse first, because it is what you own and what works everywhere; add provider-side features when you have measured the failure rates they claim to remove; never delete your gates, because they are the only layer whose guarantees you control. And whichever row you sit in, the semantic failure - well-formed lies - is untouched by all of it.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Structured reply versus the other ways to be sure</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Need</th><th>Reach for</th><th>Why not the others</th></tr></thead>
+<tbody>
+<tr><td>The model's judgement, in fields your code can use</td><td>This lesson's pattern</td><td>The alternative is regex over prose, which fails the day the model rewords; the gates catch what regex cannot</td></tr>
+<tr><td>Exact values, always (order totals, tax, ids)</td><td>Deterministic code, never a model</td><td>A schema-constrained reply can still emit a wrong number that validates perfectly; hard rules stay in code</td></tr>
+<tr><td>The model to fetch facts it cannot know</td><td>Tool calling (next lesson)</td><td>A schema shapes the reply's form, not its knowledge; a tool gives the model a way to look things up</td></tr>
+<tr><td>Decisions a person must be able to contest</td><td>Structured reply + the raw log + a human queue</td><td>The log is the audit trail; a typed object without the raw string cannot answer "what did it actually say?"</td></tr>
+<tr><td>Reliability at volume, cheaply</td><td>Distil later: log model calls, label them, train the Module 1 classifier (Module 12's trade-off)</td><td>Per-token cost forever versus a training run once; the structured log is exactly the dataset that transition needs</td></tr>
+</tbody></table></div>
+<p>The consistent theme across this whole module so far: the model handles what needs language flexibility; code holds everything that needs a guarantee; and the boundary between them is drawn deliberately, measured, and staffed by a fallback that is a feature, not an apology.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why is free text from a model hard for ordinary code to use?</summary><div class="answer">
+<p>Because ordinary code acts on typed, checkable values, and a sentence is neither. To act at all, something must turn the text into data - and if that something is ad hoc (substring checks, regex), it breaks the day the model rewords its reply. Structured output replaces the guessing with a stated format plus parse-and-validate, so the model's flexibility stops at a contract your code enforces.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What is the difference between JSON mode and schema-constrained output?</summary><div class="answer">
+<p>JSON mode is a provider setting that makes the reply syntactically valid JSON: quotes, brackets, commas. Schema-constrained output is a stronger provider setting that steers generation to fit a schema you supply - field names, types, enums. In practice: JSON mode kills syntax failures, schema constraints kill most shape failures too, and neither says anything about the content being right, so your own validation layer stays in both cases. (Exact feature names and guarantees are provider facts: check the provider's current page; this course tested none against a real provider.)</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Walk me through what you do when the reply is not valid JSON.</summary><div class="answer">
+<p>Parse it and quote the exact error - json.loads gives message, line and column, so the failure is locatable, as in "Expecting ',' delimiter (line 1, column 42)", where the parser needed a comma or brace one character past the end. Then append the bad reply and the error as the next messages and re-ask: a targeted rewrite beats a from-scratch one because the model can see what it wrote. Bound the loop - three attempts is the usual figure - and on exhaustion route to a human queue with the raw reply attached, and increment a validation-failure metric. Never loop forever, and never swallow the error into a default.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Your validated confidence field is 0.9 on almost every reply. What does that tell you?</summary><div class="answer">
+<p>First, that the field is not discriminating: a confidence that never varies carries no information about which answers to trust, so any routing rule keyed on it is noise with a threshold. Second, that it is probably a fixed habit of the model rather than a calibration - confidence numbers are not trained to match real hit rates on your task, so 0.9 does not mean nine times in ten. Response: log it, watch the distribution, measure it against correctness on an evaluation set before it gates anything, and design the routing so it works if the field is meaningless.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>json.loads accepted NaN in a model's reply and a NaN ended up in a dashboard. How do you prevent that class of bug?</summary><div class="answer">
+<p>Two layers, both cheap. At the parser: json.loads is documented as not complying strictly with the JSON standard, and it provides parse_constant, which is called with 'NaN', 'Infinity', '-Infinity' - pass a hook that raises, and the syntax gate stops them. At the contract: the pydantic field has allow_inf_nan=False (plus ge/le bounds), so even if one slips through parsing, validation rejects it with a named error. And if the failure still reaches a user, the validation-failure metric is what surfaces it, because the reply that carried it was logged raw at the gate it should have died at.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Design the retry policy for a structured-output feature. What is retryable and what is not?</summary><div class="answer">
+<p>Three failure kinds, three policies. Transport errors (timeouts, connection refused): retry with backoff - the failure is environmental. Parse and validation failures: retry with the error quoted back, bounded small (three attempts), because the model can rewrite its reply - this is the one loop that carries new information each time. Semantic failures (valid, well-shaped, wrong): not retryable at all - resending the same prompt is re-asking the same question and hoping for a different mood; route to the human queue, log the case, and let the evaluation set accumulate the evidence that the prompt or model needs changing. On budget exhaustion, every path ends in the fallback, and the metric tells you which kind dominates.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Your team wants to skip local validation because the provider guarantees schema-constrained output. What is your position?</summary><div class="answer">
+<p>Keep the validation layer, for four reasons. The provider's guarantee is an external, versioned promise - their release notes can change your failure rates overnight, and your gates are the only layer whose behaviour you control and can test offline. Valid is not true: the schema constrains shape, and shape-conforming lies are the failure mode no provider feature addresses. Provider features are not portable - local models, other providers, and this academy's stand-ins need the portable pattern anyway. And the local gate is also your logging and metrics point, which the provider cannot host for you. Use the provider feature to reduce noise, keep the gates as the contract.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Hands-on exercise: extend the contract, and meet the honest failure</h2>
+<p>The routing team adds a requirement: every triage reply must carry <code>team</code>, one of "billing", "technical" or "account". Reference solution: <code>examples/m10/solutions/prompts_exercise_triage.py</code> - try before you look. Predict, then run.</p>
+<ol>
+<li><strong>Extend the contract.</strong> Add <code>team: Literal["billing", "technical", "account"]</code> to the pydantic model and the field to the prompt's schema sentence. Print <code>model_json_schema()</code> and confirm the Literal became an enum a server could check.</li>
+<li><strong>Run the retry loop against a stand-in that only knows the old reply.</strong> What happens when the model cannot produce the new field, no matter what the feedback says? Watch all three attempts, and say what the right production behaviour is when the budget is spent.</li>
+<li><strong>Run it against a stand-in whose script can add the field when the error names it</strong> (the reference solution defines both). Confirm the same loop recovers on attempt 2, then say - precisely - what this does and does not demonstrate about real models.</li>
+</ol>
+<details class="hint"><summary>What the reference solution printed (look after you have tried)</summary><div class="hint-body">
+<p>Extending the contract (item 1): the JSON Schema gained <code>"team": {"enum": ["billing", "technical", "account"], "type": "string"}</code> and "team" in required. Against the stand-in that only knows the old reply (item 2): all three attempts rejected with <code>team: Field required [missing]</code>, then <code>RuntimeError: no valid reply after 3 attempts</code> - the honest outcome: the feedback names the field, but a script cannot act on it, so the right production move is the fallback (human queue), not more retries. Against the stand-in whose script can add the field (item 3): attempt 1 rejected the same way, attempt 2 validated: <code>urgent=True reason='site is down' confidence=0.9 team='technical'</code>. Demonstrated: the loop mechanics and the enum schema. Not demonstrated: that any real model adds a missing field when asked - that is model behaviour, measured or assumed, and this course only assumes it in a puppet.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">What a senior engineer worries about</h2>
+<div class="callout senior"><p class="callout-title">The validation-failure rate is the health metric of an LLM feature</p>
+<p>Uptime tells you the endpoint answered. The validation-failure rate - split by parse versus shape, tracked per prompt version - tells you the feature is still working as designed. It is cheap to collect, since every reject already passes your gates, and it moves before anything else does: a new model version, a prompt edit, a schema change, even a seasonal shift in input text all show up there first. A team that graphs this number finds regressions in hours; a team that logs rejects to a file nobody reads finds them in escalation calls.</p>
+</div>
+<ul>
+<li><strong>Write the fallback before the happy path.</strong> The human queue, its capacity, and who staffs it are design decisions; a structured feature without one is a system whose worst day was not designed. "How does this fail for the user?" is the first question in the review, not the last.</li>
+<li><strong>One source of truth for the schema.</strong> The prompt states it, the validator enforces it, and (next lesson) the tool declares it: generate all three from one pydantic model. Hand-maintained copies drift, and drift here is the model aiming at last month's target.</li>
+<li><strong>Feedback text is prompt text.</strong> The wording trap in this lesson is a puppet's quirk, but the review discipline it argues for is real: the error messages your retry loop sends are a prompt version like any other, and they change model behaviour. Put them in the registry, not in an f-string three frames deep.</li>
+<li><strong>Log the raw before the parsed.</strong> The parsed object is your system's opinion of what the model said; the raw string is what it said. Disputes, evaluations, prompt fixes and the distillation dataset all need the latter. Storage is the cheapest line item in the whole design.</li>
+<li><strong>Never let a good shape be the argument.</strong> "It validates" is the beginning of the conversation, not the end: the demo that parses is one evaluation set away from being evidence. Module 18 is where this module's promises go to be checked.</li>
+</ul>
+<p>Next on the path: <a href="function-tool-calling.html">function and tool calling</a>, where the schema you just learned to enforce becomes the model's way of <em>asking your code to do something</em> - the same JSON Schema artifact, flowing in the other direction.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m10/structured-outputs" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="prompting.html"><span class="dir">Previous</span><span class="ttl">Prompt engineering: system prompts, few-shot and reasoning prompts</span></a><a class="next" href="function-tool-calling.html"><span class="dir">Next</span><span class="ttl">Function calling and tool calling</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

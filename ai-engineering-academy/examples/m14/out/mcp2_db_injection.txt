@@ -1,0 +1,5 @@
+attack string : T-00001' OR '1'='1
+built SQL      : SELECT id, subject FROM tickets WHERE id = 'T-00001' OR '1'='1'
+vulnerable     : 3 rows -> [('T-00001', 'cannot log in'), ('T-00002', 'export button broken'), ('T-00003', 'billing question')]
+safe           : 0 rows -> []
+safe, honest id: [('T-00002', 'export button broken')]

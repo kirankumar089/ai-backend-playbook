@@ -1,0 +1,2 @@
+retrieved: ('refund_window', '14 days')
+eviction: keep current question; move prior decision to slow store

@@ -1,0 +1,6 @@
+Exercise: predict the likeliest next token after 'the' by hand.
+  answer: export; compare the printed counts in tokens_language_models.py
+Exercise: run three independent samples with a fixed seed family.
+  seed 2: update thanks
+  seed 7: invoice format since yesterday
+  seed 11: logo on the logo on our records since

@@ -1,0 +1,15 @@
+learned 387 (word -> next word) pairs from 1000 tickets
+
+After 'the', the next word was: {'export': 107, 'pro': 103, 'logo': 88, 'login': 88} ...
+After 'is', the next word was:  {'a': 87, 'missing': 28, 'down': 24}
+
+Three invented tickets (seed 3), and whether the exact text exists in the data:
+  good morning, the export feature request: sort the login page is a little slow
+      exact text in the training data: no, newly invented
+  hello, can you have time, can you explain how do i invite a dark
+      exact text in the training data: no, newly invented
+  hello, question about the quick fix last week thanks for the logo on chrome
+      exact text in the training data: no, newly invented
+
+Of 200 more generated tickets, 193 were never in the training data.
+Generated text can be new and still be nonsense: the table knows which word follows which, and nothing about meaning.

@@ -1,0 +1,2 @@
+EXERCISE plain result: {'count': 3, 'answer': 'done after 3'}
+A second condition adds a branch and a test in either representation.

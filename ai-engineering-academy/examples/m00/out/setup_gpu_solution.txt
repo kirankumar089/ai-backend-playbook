@@ -1,0 +1,3 @@
+torch 2.15.0
+cuda available: False
+No CUDA result to record on this machine.

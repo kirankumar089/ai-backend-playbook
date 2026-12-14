@@ -1,0 +1,31 @@
+cost_budget_solution: pick the cheapest policy that meets the bar, prove it
+under the budget gate, then break it on purpose (day 2030-03-18, fixed clock)
+
+1. MEASURE the four policies (citation-level correctness, invented MC prices)
+   always-small     correct 34/64   MC   5.61
+   always-large     correct 39/64   MC  62.15
+   auto             correct 37/64   MC  11.42
+   naive(words>12)  correct 36/64   MC  17.01
+   the bar is 36/64; feasible: ['always-large', 'auto', 'naive(words>12)'] -> cheapest is 'auto' at 11.42 MC
+   always-small is cheapest per call but scores 34 - below the bar, so cheapness is irrelevant
+
+2. PROVE auto under the 15.0 MC budget gate: full eval, zero 429s
+   answered 64/64, escalations 7, correct 37, 429s 0, blocked escalations 0
+   rollup: model=large calls=  7  in=  5314 out= 165  mc=5.809
+   rollup: model=small calls= 64  in= 20695 out=1470  mc=5.609
+   spend_today: 11.418 MC of 15.0 MC - the gate never had to fire
+
+3. BREAK it on purpose: same policy, budget cut to 5.0 MC
+   first-call 429s: 37, blocked escalations: 2
+   first refusal: spend 4.674 + est 0.743 would exceed 5.000
+   Retry-After: 72000 s (seconds until the daily window resets)
+   spend stopped at 4.907 MC of 5.00 MC: a refused question leaves
+   NO ledger row for its first call - the money was never spent, that is the
+   gate's job; a BLOCKED escalation still bills the small call that did run
+
+4. RECONCILE: the two invariants that make the bill auditable
+   ledger rows 30 == answered 27 + escalations 3
+   ledger total 4.907 MC == rollup total 4.907 MC
+
+all assertions passed: the policy choice is a measured decision, the budget
+gate is proven both ways (fits, then fires), and the ledger reconciles

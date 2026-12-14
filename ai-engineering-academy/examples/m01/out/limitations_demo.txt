@@ -1,0 +1,24 @@
+1. A SHORTCUT it learned: 'an' and 'and' only ever appeared in one urgent sentence, so they became evidence.
+    -7.81  not urgent  'how do i reset my password'
+    -3.52  not urgent  'how do i reset my password and'   <- one innocent word added
+    +2.05  URGENT      'how do i reset an password and'   <- two innocent words added
+
+2. VOCABULARY it never saw adds nothing: the same emergency, said another way.
+    +9.19  URGENT      'the whole site is down'
+    +3.82  URGENT      'nothing works for any of our customers'   <- an emergency in unseen words
+
+3. WORD ORDER is ignored: this model only counts which words appear, not how they combine.
+    +5.85  URGENT      'the site is down'
+    +5.22  URGENT      'the site is not down'   <- the opposite meaning, nearly the same score
+    +5.85  URGENT      'down is the site'
+
+4. The BASE RATE changes what a warning means: the same detector is trustworthy in one world and not in another.
+  measured here: recall 80.4%, and 0 false alarms among 144 ordinary test tickets.
+  Zero false alarms in 144 tickets does not mean a false-alarm RATE of zero. The honest statement is 'too few to tell'.
+  So suppose, as an ASSUMPTION (not a measurement), that on real tickets it raises a false alarm on 2% of ordinary ones:
+  if  28% of tickets are urgent: of everything it flags, 94.0% is truly urgent
+  if   5% of tickets are urgent: of everything it flags, 67.9% is truly urgent
+  if   1% of tickets are urgent: of everything it flags, 28.9% is truly urgent
+
+5. It is only as right as its LABELS. Those 11 'misses' are mislabelled, so no better model could 'fix' them:
+learned   accuracy 94.5%   urgent caught (recall) 80.4%   flagged that were urgent (precision) 100.0%   missed  11   false alarms   0

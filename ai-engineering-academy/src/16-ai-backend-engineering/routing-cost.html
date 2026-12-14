@@ -1,0 +1,352 @@
+<lede>The same question, asked of two models: the cheap one's answer costs 0.0616 MC, the expensive one's costs 0.7300 MC — about 11.9x — for the same grounded answer. Multiply a gap like that by every request your service serves and cost stops being a line item and becomes an engineering surface: which model answers each question (routing), who pays for it (per-tenant accounting), and what happens when a tenant's spend hits its ceiling (the budget gate). This lesson builds all three on top of the ingestion service and the authenticated API from the last two lessons, measures four routing policies on the full 64-question Meridian eval set, and proves the money story end to end: a ledger you can reconcile, a rollup that is the bill's shape, and a gate that refuses a request before the model is ever called.</lede>
+
+<objectives>
+<li>Read cost out of the response's <code>usage</code> field — the Anthropic shape (<code>input_tokens</code>, <code>output_tokens</code>) and the OpenAI shape (<code>prompt_tokens</code>, <code>completion_tokens</code>, <code>total_tokens</code>) — and compute cost from it with one line of arithmetic</li>
+<li>Estimate tokens BEFORE the call with a real GPT-2 BPE tokenizer, measure the estimate-vs-actual gap, and explain which number guards the budget and which settles the ledger</li>
+<li>Write the ledger row (tenant, model, tokens, cost, day) and the daily GROUP BY rollup, and reconcile one against the other with assertions</li>
+<li>Compare four routing policies on measured data — accuracy, tokens, cost and cost per correct answer — and say what each extra correct answer costs</li>
+<li>Implement escalate-on-refusal, including its hook so the budget gate can refuse the expensive retry before it happens</li>
+<li>Enforce a per-tenant daily budget with 429 + <code>Retry-After</code>, proven both ways: a policy that fits, and the same policy cut off mid-run</li>
+</objectives>
+
+<prereq><a href="lesson:m16/background-ingestion">Background jobs and document ingestion pipelines</a> built the retrieval index this lesson bills (its chunking and search are copied, self-contained, into this lesson's app), and <a href="lesson:m16/auth-multitenancy">authentication, authorisation and multi-tenancy</a> established the rule this lesson's ledger depends on: the tenant id comes from the verified token, never from client input — which is exactly why a per-tenant bill can be trusted. The tokenizer that does the estimating is the GPT-2 BPE tokenizer from <a href="lesson:m09/tokenization-bpe">tokens, vocabulary and token IDs</a> (loaded with the tokenizers library, version 0.23.3, already installed; the tokenizer file ships in the repo at <code>examples/m09/data/gpt2_tokenizer.json</code>); the grounded assistant that answers is the one from <a href="lesson:m11/generation-citations">grounded generation and citations</a>. Prices here are INVENTED "MC" (meridian credits) per 1,000 tokens — the values are teaching fabrications, labelled as such every time they appear, shaped like the real pattern (output costs more than input; big models cost multiples of small ones) but saying nothing about any real provider. Everything runs offline; scripts run from <code>examples/m16</code>.</prereq>
+
+<step id="what" title="The pattern: usage is a response field, so cost is computable — then route, record, gate">
+<p>Four facts the whole lesson hangs on:</p>
+<ul>
+<li><strong>Usage is a response field, not your guess.</strong> Every model response carries the token counts the provider will bill: the Anthropic shape is <code>usage{input_tokens, output_tokens}</code>, the OpenAI shape is <code>usage{prompt_tokens, completion_tokens, total_tokens}</code>. Cost is a one-line computation from those numbers and the price sheet. You never bill from a local token count; you bill from the response.</li>
+<li><strong>A ledger turns traffic into evidence.</strong> Every model call writes one row — tenant, model, input tokens, output tokens, cost, day — to SQLite. "You cannot manage what you do not measure" is the whole lesson; the ledger is the measuring.</li>
+<li><strong>A router is a policy, not a model.</strong> Small and large are two models with different retrieval depth and different prices; a policy decides who answers: <code>always-small</code>, <code>always-large</code>, or <code>auto</code> (small first, escalate to large only when small refuses). Which policy is right is a measured, product-level decision.</li>
+<li><strong>A budget gate acts before the money moves.</strong> If a request's estimated cost would push the tenant over its daily budget, the answer is 429 + <code>Retry-After</code> — and the model is never called.</li>
+</ul>
+<callout type="key" title="The idea in one sentence">
+<p>Cost comes from the response's <code>usage</code> field, not from guessing: estimate before the call to guard the budget, read <code>usage</code> after the call to settle the ledger, roll the ledger up per tenant per day — and let a per-tenant budget refuse work that would not fit, with a 429 that says when to come back.</p>
+</callout>
+<p>Where each piece sits in the request path:</p>
+<diagram title="The money pipeline: estimate, gate, call, ledger, rollup" caption="Every model call passes the same five stations. The estimate (GPT-2 tokenizer + a 40-token output allowance) exists only to guard the budget BEFORE spending; the response's usage field is what the ledger records AFTER spending. Escalation is a second, more expensive call - so it gets its own gate check via the on_escalate hook. The daily GROUP BY over the ledger is literally what a bill (or a chargeback) is made of.">
+flowchart TD
+  Q["request: question + tenant<br/>tenant from the verified token"] --> P["build prompt for the policy's FIRST model<br/>retrieval depth: top-3 (small) / top-8 (large)"]
+  P --> E["estimate tokens: GPT-2 tokenizer<br/>+ 40-token output allowance"]
+  E --> G{"budget gate:<br/>spend today + est cost fits?"}
+  G -->|no| X["429 + Retry-After<br/>no model call, no ledger row"]
+  G -->|yes| C["call the first model"]
+  C --> F{"grounded answer,<br/>or refusal?"}
+  F -->|answer| L["one ledger row:<br/>model, in, out, mc_cost, day"]
+  F -->|"refusal, policy = auto"| G2{"escalation gate:<br/>large estimate fits?"}
+  G2 -->|no| L2["one ledger row: the small call only<br/>(the refusal stands as the answer)"]
+  G2 -->|yes| C2["call large"] --> L3["two ledger rows: small + large"]
+  L --> R["daily rollup:<br/>GROUP BY tenant_id, model"]
+  L2 --> R
+  L3 --> R
+</diagram>
+</step>
+
+<step id="why" title="Why — the same answer, about 11.9x apart, measured">
+<p>From section 1 of the app run (quoted in full in the python step): the question "What is the refund request deadline?", answered correctly by both models — and the usage fields say</p>
+<callout type="warn" title="The failure you must feel before routing makes sense">
+<p><code>small usage={'input_tokens': 203, 'output_tokens': 21} -&gt; 0.0616 MC</code> and <code>large usage={'input_tokens': 667, 'output_tokens': 21} -&gt; 0.7300 MC</code>. The large model's context is deeper (top-8 instead of top-3), so its input is 3.3x the tokens, its input rate is 5x and its output rate 3x, so the same correct answer costs <strong>about 11.9x</strong> more. Now scale that: routing all 64 eval questions to large costs 62.15 MC against 5.61 MC for always-small — for 5 extra correct answers (39 vs 34, measured on citation-level correctness). Unmanaged, that gap is invisible: no ledger, no rollup, and the first knowledge of the bill is the invoice. Managed, the gap is a decision with a number attached: <strong>each extra correct answer from "always large" costs about 11.3 MC; from "escalate on refusal", about 1.9 MC</strong> — and escalation only pays the large price where the cheap model admitted it had nothing.</p>
+</callout>
+<p>The second failure the gate prevents is quieter: without per-tenant budgets, one tenant's batch job can consume the whole deployment's spend — and there is no principled way to tell them "no". The budget gate makes "no" a first-class, machine-readable answer: 429 with <code>Retry-After: 72000</code> (seconds until the daily window resets), sent before the model is called.</p>
+</step>
+
+<step id="relevance" title="Why an AI backend specifically">
+<ul>
+<li><strong>Every request spends money — synchronously.</strong> A traditional backend's marginal cost per request is electricity; an LLM backend pays per token, per call, and the bill scales with traffic and with prompt size. Retrieval depth is a cost knob: the same <a href="lesson:m11/retrieval-reranking">context construction</a> that raises quality raises the input token count too.</li>
+<li><strong>Multi-tenancy makes cost an accountability problem.</strong> The auth lesson's verified token carries the tenant; the ledger carries it into every cost row; the rollup is the chargeback. Without that join, cost is a shared pool nobody optimises.</li>
+<li><strong>The provider's usage field is billing ground truth.</strong> Your own tokenizer count is an estimate and it differs (measured: 6-8% on this lesson's prompts). Estimating for a budget gate is fine — the gate refuses BEFORE money moves. Billing from an estimate is not.</li>
+<li><strong>Routing is a quality/cost trade-off with a measured shape.</strong> The naive answer "always use the best model" costs 11.1x for 5 extra correct answers on this eval; the naive opposite silently ships wrong answers. The lesson's numbers are the argument for measuring your own eval instead of arguing in the abstract.</li>
+<li><strong>Budgets convert a cost curve into a capacity decision.</strong> Section E of the demo shows a budget stopping the always-large run mid-eval (53 429s). That is what the gate is FOR — but a team that discovers this in production discovers it as an outage, which is why the gate and its Retry-After contract are designed, not bolted on.</li>
+</ul>
+</step>
+
+<step id="internals" title="Under the hood: usage shapes, the estimate, the cost line, and the gate">
+<p><strong>1. The two usage shapes the stand-in implements.</strong> The Anthropic shape is a flat pair:</p>
+<codeblock lang="python" level="conceptual" title="The two shapes (from the offline stand-in's fakechat, mirroring the real providers)">
+anthropic_usage = {"input_tokens": 667, "output_tokens": 21}
+openai_usage    = {"prompt_tokens": 667, "completion_tokens": 21, "total_tokens": 688}
+</codeblock>
+<p>Same information, different key names and one derived convenience (<code>total_tokens</code>). Code that prices from usage should read the provider's own keys — a wrapper that normalises both shapes into <code>(input, output)</code> is the app's first move.</p>
+<p><strong>2. The estimate: a real tokenizer, before the call.</strong> <code>estimate_tokens</code> loads the GPT-2 BPE tokenizer (the one <a href="lesson:m09/tokenization-bpe">the tokenization lesson</a> built the vocabulary for) and counts the prompt's tokens. The stand-in model's own <code>usage</code>, by contrast, comes from its crude word-and-punctuation counter — which is why the demo's three columns (GPT-2 estimate / crude counter / usage field) show the crude counter and the usage field agreeing exactly, and the GPT-2 estimate 6-8% above. In production the same structure holds with the roles flipped: the provider's usage IS the billing truth, and your pre-call estimate differs from it by however much your tokenizer differs from theirs. Either way the rule is the same: <em>the estimate guards the gate; the usage settles the ledger.</em></p>
+<p><strong>3. The cost line.</strong> One line, stated in the invented MC:</p>
+<codeblock src="examples/m16/apps/cost_router_api.py" fn="mc_cost" level="production" title="cost = in/1000 x rate_in + out/1000 x rate_out — the one line the ledger hangs on"/>
+<p><strong>4. The ledger row and the rollup.</strong> The <code>usage</code> table stores what the response said (never a local count), the cost computed once at write time, and the day key the rollup groups by. The rollup is not a second copy of the data — it is a <code>GROUP BY</code> over the same rows, which is what makes reconciliation a checkable invariant rather than a hope.</p>
+<codeblock src="examples/m16/apps/cost_router_api.py" fn="record_usage,rollup" level="production" title="Write one row per call; the bill is a GROUP BY over the same rows"/>
+<p><strong>5. The gate's arithmetic, and the +40.</strong> <code>check_budget</code> refuses when <code>spend_today + est_cost &gt; daily_mc</code>. The output side of the estimate is an allowance (+40 tokens) because the prompt is known but the answer's length is not — an allowance, not a measurement, which is one reason the gate is a guard and not an invoice. The <code>Retry-After</code> value is computed, not guessed: <code>86400 - int(now % 86400)</code> is the number of seconds until the daily window resets (86400 = one day of seconds; the clock is injected, so the value is deterministic — 72000 s at the lesson's fixed 04:00 teaching moment).</p>
+<codeblock src="examples/m16/apps/cost_router_api.py" fn="check_budget" level="production" title="Refuse BEFORE the call; Retry-After is seconds until the daily window resets"/>
+<p>And the anatomy of one request's money, end to end:</p>
+<svgdiagram title="One request's money: from question to ledger row to rollup" caption="The large call for the refund question, with the real measured numbers: the prompt is 667 input tokens (top-8 context), the answer 21 output tokens. At the invented rates (large: 1.0 MC per 1,000 input, 3.0 per 1,000 output) the call costs 0.667 + 0.063 = 0.730 MC. The ledger row records the usage verbatim plus the computed cost and the day; the daily GROUP BY turns rows into the bill. The estimate that gated this request was 237 tokens (GPT-2) against 224 measured - the gap is normal and is why the estimate is a guard, not a bill.">
+<svg viewBox="0 0 960 300" role="img" aria-label="A pipeline from question to bill: prompt built with top-8 context, GPT-2 estimate 237 tokens, budget gate, model call, response usage 667 input and 21 output tokens, cost arithmetic 0.667 plus 0.063 equals 0.730 MC, one ledger row with tenant model tokens cost and day, and the daily rollup grouping rows by tenant and model." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:960px">
+<text x="30" y="34" font-weight="700">one request's money — the measured large call</text>
+<rect x="30"  y="60" width="130" height="52" rx="5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="95"  y="82" text-anchor="middle" font-size="12" font-weight="700">prompt built</text>
+<text x="95"  y="98" text-anchor="middle" font-size="10.5" fill-opacity="0.75">top-8 context</text>
+<rect x="190" y="60" width="130" height="52" rx="5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="255" y="82" text-anchor="middle" font-size="12" font-weight="700">estimate</text>
+<text x="255" y="98" text-anchor="middle" font-size="10.5" fill-opacity="0.75">GPT-2: 237 tok</text>
+<rect x="350" y="60" width="130" height="52" rx="5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-opacity="0.6"/>
+<text x="415" y="82" text-anchor="middle" font-size="12" font-weight="700">budget gate</text>
+<text x="415" y="98" text-anchor="middle" font-size="10.5" fill-opacity="0.75">fits? else 429</text>
+<rect x="510" y="60" width="130" height="52" rx="5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="575" y="82" text-anchor="middle" font-size="12" font-weight="700">model call</text>
+<text x="575" y="98" text-anchor="middle" font-size="10.5" fill-opacity="0.75">large stand-in</text>
+<rect x="670" y="60" width="130" height="52" rx="5" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="735" y="82" text-anchor="middle" font-size="12" font-weight="700">response.usage</text>
+<text x="735" y="98" text-anchor="middle" font-size="10.5" fill-opacity="0.75">in 667, out 21</text>
+<text x="30" y="142" font-size="12">the cost line, by hand:</text>
+<text x="30" y="162" font-size="12.5" font-weight="700">667/1000 &#215; 1.0 + 21/1000 &#215; 3.0 = 0.667 + 0.063 = 0.730 MC</text>
+<text x="480" y="162" font-size="11" fill-opacity="0.8">(rates INVENTED; the pattern is real: output rate &gt; input rate, large = multiple of small)</text>
+<rect x="30" y="186" width="770" height="64" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="46" y="208" font-size="12" font-weight="700">one ledger row (table "usage")</text>
+<text x="46" y="228" font-size="11" fill-opacity="0.85">tenant_id="acme"  model="large"  input_tokens=667  output_tokens=21</text>
+<text x="46" y="244" font-size="11" fill-opacity="0.85">mc_cost=0.7300  created_date="2030-03-18"   &#8592; the day is the rollup key</text>
+<rect x="30" y="266" width="770" height="26" rx="5" fill="currentColor" fill-opacity="0.14"/>
+<text x="46" y="284" font-size="11.5" font-weight="700">daily rollup: GROUP BY tenant_id, model  &#8594;  "acme, large: N calls, sum(in), sum(out), sum(mc)" = the bill's shape</text>
+</svg>
+</svgdiagram>
+</step>
+
+<step id="lifecycle" title="One request under a budget, from both sides">
+<p>The gate's contract has two sides: the server refuses before spending, and the client learns WHEN to come back instead of retrying blind. The run below is the exact exchange, with the numbers from the app run (tenant <code>startup-co</code>, budget 0.5 MC, asking under <code>always-large</code>):</p>
+<diagram title="429 with Retry-After: the budget gate handshake" caption="The estimate is built for the policy's FIRST model (always-large - gating it at small rates would let the expensive call straight through), the gate compares spend + estimated cost with the daily budget, and the refusal carries Retry-After: 72000 - the seconds until the daily window resets at the fixed teaching moment. The model stand-in is never called: no tokens, no ledger row. A client that honours Retry-After returns when the window resets; one that hammers is a rate-limit problem for the caching lesson's neighbour.">
+sequenceDiagram
+  participant C as client (startup-co)
+  participant A as POST /ask
+  participant B as budget gate
+  participant M as model stand-in
+  C->>A: question, policy="always-large"
+  A->>A: build prompt for LARGE (top-8)
+  A->>B: est = gpt2(prompt) + 40, priced at LARGE rates
+  B->>B: spend_today(0.000) + est(~0.874) > budget(0.500)?
+  B-->>A: over budget
+  A-->>C: 429 + Retry-After: 72000<br/>detail.code="over_budget"
+  note over M: never called - no tokens, no ledger row
+  note over C: waits 72,000 s (or the window resets)
+  C->>A: same request, next daily window
+  B->>B: spend_today = 0.0: fits
+  A->>M: model call
+  M-->>A: answer + usage{input_tokens, output_tokens}
+  A->>A: ledger row (measured usage) + rollup
+  A-->>C: 200 {answer, usage, mc_cost, estimate_check}
+</diagram>
+<p>Read the two halves as one contract: the 429 body says <em>why</em> (<code>code: "over_budget"</code>, spend, estimate, budget) and the header says <em>when</em> (<code>Retry-After</code>). An error the client can act on is an error the client stops making — <a href="lesson:m16/production-errors">the error-handling lesson</a> generalises this into stable error bodies for every failure mode.</p>
+</step>
+
+<step id="visual" title="The four policies, on one measured chart">
+<p>Everything the routing debate argues about, drawn from the demo's measured table (64 Meridian eval questions, citation-level correctness, invented prices):</p>
+<svgdiagram title="Four routing policies, measured on the 64-question eval" caption="Each point is one policy from the demo's run: always-small (34/64 correct, 5.61 MC), auto = escalate-on-refusal (37/64, 11.42 MC), a naive question-length router routing questions of over 12 words to large (36/64, 17.01 MC) and always-large (39/64, 62.15 MC). The vertical line is a 15 MC budget; the horizontal line is the 36/64 correctness bar from the exercise. Only auto sits in the feasible corner: above the bar AND under the budget - which is exactly how the reference solution picks it, by measurement rather than taste. The x-axis is square-root scaled so the 11x spread stays readable.">
+<svg viewBox="0 0 960 340" role="img" aria-label="Scatter chart of four routing policies: cost on the horizontal axis from 0 to 65 MC square-root scaled, correct answers on the vertical axis from 33 to 40 of 64. always-small at 5.61 MC 34 correct; auto at 11.42 MC 37 correct; naive length router at 17.01 MC 36 correct; always-large at 62.15 MC 39 correct. A vertical budget line at 15 MC and a horizontal bar at 36 correct leave only auto in the feasible corner." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:960px">
+<!-- axes: x = MC cost (sqrt scale: x = 90 + sqrt(mc)*54), y = correct (y = 292 - (correct-33)*34) -->
+<line x1="90" y1="292" x2="900" y2="292" stroke="currentColor" stroke-opacity="0.6"/>
+<line x1="90" y1="292" x2="90" y2="30" stroke="currentColor" stroke-opacity="0.6"/>
+<text x="470" y="326" text-anchor="middle" font-size="12" font-weight="700">eval bill, MC (invented prices) — square-root scale</text>
+<text x="34" y="160" font-size="12" font-weight="700" transform="rotate(-90 34 160)">correct / 64</text>
+<!-- x ticks: 0,5,10,20,40,62.15 -->
+<text x="90"  y="310" text-anchor="middle" font-size="11" fill-opacity="0.75">0</text>
+<text x="211" y="310" text-anchor="middle" font-size="11" fill-opacity="0.75">5</text>
+<text x="261" y="310" text-anchor="middle" font-size="11" fill-opacity="0.75">10</text>
+<text x="332" y="310" text-anchor="middle" font-size="11" fill-opacity="0.75">20</text>
+<text x="432" y="310" text-anchor="middle" font-size="11" fill-opacity="0.75">40</text>
+<text x="528" y="310" text-anchor="middle" font-size="11" fill-opacity="0.75">62.15</text>
+<!-- y ticks -->
+<text x="80" y="296" text-anchor="end" font-size="11" fill-opacity="0.75">33</text>
+<text x="80" y="160" text-anchor="end" font-size="11" fill-opacity="0.75">36.5</text>
+<text x="80" y="58"  text-anchor="end" font-size="11" fill-opacity="0.75">39.5</text>
+<!-- budget line x = 90 + sqrt(15)*54 = 299 -->
+<line x1="299" y1="292" x2="299" y2="30" stroke="currentColor" stroke-opacity="0.45" stroke-dasharray="6 5"/>
+<text x="306" y="44" font-size="11" fill-opacity="0.8">15 MC budget (the exercise's line)</text>
+<!-- correctness bar y = 292 - 3*34 = 190 -->
+<line x1="90" y1="190" x2="900" y2="190" stroke="currentColor" stroke-opacity="0.45" stroke-dasharray="6 5"/>
+<text x="896" y="184" text-anchor="end" font-size="11" fill-opacity="0.8">36/64 bar (the exercise's floor)</text>
+<!-- feasible corner label -->
+<rect x="306" y="196" width="120" height="88" rx="5" fill="currentColor" fill-opacity="0.10"/>
+<text x="366" y="222" text-anchor="middle" font-size="11" font-weight="700">feasible corner:</text>
+<text x="366" y="240" text-anchor="middle" font-size="11">above the bar,</text>
+<text x="366" y="256" text-anchor="middle" font-size="11">under the budget</text>
+<text x="366" y="276" text-anchor="middle" font-size="11" fill-opacity="0.8">auto is the only point in it</text>
+<!-- points -->
+<circle cx="219" cy="224" r="7" fill="currentColor" fill-opacity="0.85"/>
+<text x="219" y="248" text-anchor="middle" font-size="11.5" font-weight="700">always-small</text>
+<text x="219" y="264" text-anchor="middle" font-size="10.5" fill-opacity="0.8">34/64, 5.61 MC</text>
+<circle cx="250" cy="122" r="7" fill="currentColor" fill-opacity="0.85"/>
+<text x="250" y="104" text-anchor="middle" font-size="11.5" font-weight="700">auto (escalate on refusal)</text>
+<text x="250" y="146" text-anchor="middle" font-size="10.5" fill-opacity="0.8">37/64, 11.42 MC</text>
+<circle cx="313" cy="158" r="7" fill="currentColor" fill-opacity="0.6"/>
+<text x="320" y="140" text-anchor="start" font-size="11.5" font-weight="700">naive words&gt;12</text>
+<text x="320" y="174" text-anchor="start" font-size="10.5" fill-opacity="0.8">36/64, 17.01 MC</text>
+<circle cx="528" cy="54" r="7" fill="currentColor" fill-opacity="0.85"/>
+<text x="540" y="46" text-anchor="start" font-size="11.5" font-weight="700">always-large</text>
+<text x="540" y="68" text-anchor="start" font-size="10.5" fill-opacity="0.8">39/64, 62.15 MC</text>
+<text x="620" y="240" font-size="11" fill-opacity="0.8">always-large buys 5 extra correct answers over always-small</text>
+<text x="620" y="258" font-size="11" fill-opacity="0.8">for 11.1x the bill; escalation buys 3 extra for 2.0x.</text>
+<text x="620" y="276" font-size="11" fill-opacity="0.8">Which is 'best' depends on what a correct answer is worth.</text>
+</svg>
+</svgdiagram>
+<p>Two honest disclosures about the measurement itself. First, <strong>correctness is citation-level</strong>: an answer counts as correct if it does not refuse and cites a document in the eval's gold set (for the 8 unanswerable questions, only the refusal is correct) — a wrong sentence citing the right document still counts, so these accuracies are an upper bound; proper grading is <a href="lesson:m11/rag-evaluation-failures">the RAG evaluation lesson's</a> job. Second, <strong>the stand-in's small and large differ only in retrieval depth</strong> (top-3 vs top-8 context, both refusing below similarity 1) — real model tiers differ in more ways than that, so treat the shape of the trade-off as the lesson, not the specific counts.</p>
+</step>
+
+<step id="analogy" title="The electricity bill">
+<p>A house with one meter: the <strong>meter</strong> is the usage field (the provider reads it, you do not argue with it), the <strong>tariff</strong> is the price sheet (input and output priced differently, like day and night rates), the <strong>meter readings log</strong> is the ledger, the <strong>monthly statement</strong> is the daily rollup, and the <strong>breaker</strong> is the budget gate — it trips before the wiring melts, and after it trips the house is dark until you go to the panel. Routing adds something a house does not have: you can choose, per appliance per use, whether to run the efficient setting or the power-hungry one — that choice per request is the routing policy.</p>
+<callout type="warn" title="Where the analogy breaks">
+<p>Electricity is metered perfectly at the source: there is no estimate-vs-measured gap, and the breaker's trip is never a surprise in your bill. Token cost is different in exactly the two places this lesson builds machinery for: you must <em>estimate</em> before spending (the GPT-2 count, 6-8% off, exists only because the gate needs a number before the call), and the "breaker" is not a physical switch but a contract — 429 with Retry-After — that a misbehaving client can ignore. The analogy carries the shape; the two gaps are where the engineering lives.</p>
+</callout>
+</step>
+
+<step id="numeric" title="By hand: the whole money story in four computations">
+<p>Every number below is from the captured runs; the arithmetic is the lesson.</p>
+<p><strong>1. One question, two models.</strong> Same question, same correct answer:</p>
+<ul>
+<li>small: <code>203/1000 &#215; 0.2 + 21/1000 &#215; 1.0 = 0.0406 + 0.0210 = 0.0616 MC</code></li>
+<li>large: <code>667/1000 &#215; 1.0 + 21/1000 &#215; 3.0 = 0.667 + 0.063 = 0.730 MC</code></li>
+<li>ratio: <code>0.730 / 0.0616 = 11.85, about 11.9x</code> — the large model's input is 3.3x the tokens (667 vs 203: deeper context), with a 5x input rate (1.0 vs 0.2) and a 3x output rate (3.0 vs 1.0).</li>
+</ul>
+<p><strong>2. A whole eval, three ways.</strong> The demo routes all 64 questions under each policy; check the always-large bill by hand from its token totals: input <code>57,297/1000 &#215; 1.0 = 57.297</code>, output <code>1,619/1000 &#215; 3.0 = 4.857</code>, total <code>62.15 MC</code> — matching the run. Always-small: <code>20,695 &#215; 0.0002 + 1,470 &#215; 0.001 = 4.139 + 1.470 = 5.61 MC</code>. The <code>auto</code> policy pays for a small attempt on every question (64 calls, 5.61 MC) plus large retries only where small refused (7 calls, 5,314 in / 165 out: <code>5.314 + 0.495 = 5.81 MC</code>) — 71 ledger rows, 11.42 MC total. Cost per <em>correct</em> answer: <code>5.61/34 = 0.165</code>, <code>11.42/37 = 0.309</code>, <code>62.15/39 = 1.594</code> — the metric that actually decides the policy.</p>
+<p><strong>3. The gate's refusal arithmetic.</strong> Startup-co, budget 0.5 MC, always-large: the gate estimates <code>0.874 MC</code> for the request (GPT-2 on the top-8 prompt, priced at large rates), and <code>0.000 + 0.874 &gt; 0.500</code>, so the request is refused before any call: 429, and <code>Retry-After = 86400 - int(now % 86400) = 86400 - 14400 = 72000</code> s (the fixed teaching moment is 04:00 UTC, so 20 hours to the window reset). The same arithmetic in the exercise's 5.0 MC run fires mid-eval: <code>spend 4.674 + est 0.743 &gt; 5.000</code>.</p>
+<p><strong>4. Escalation's premium, and its cost per correct answer.</strong> The app's escalated question (small refused, large answered) bills two rows: small <code>203/21</code> plus large <code>667/21</code>... measured: <code>mc_cost=0.9552</code> — about 15x the easy question's 0.0616. That premium is the price of honesty: the cheap model said "I cannot ground this" and the router bought a better attempt. The blind spot has no premium to show for itself: small answers 24 questions confidently and wrongly (measured in section C), and none of those escalate — escalation fires on refusal, not on wrongness.</p>
+<output id="m16/cost_demo"/>
+<p>Work through section B's table against your own arithmetic before reading on: each MC figure should be reproducible from its in/out totals, and the MC/correct column should feel like the only row that matters.</p>
+</step>
+
+<step id="python" title="The code: router, ledger, gate — and the runs">
+<p>The app (<code>examples/m16/apps/cost_router_api.py</code>, self-contained: stdlib sqlite3, offline_rag, FastAPI) exposes <code>POST /ask</code> with a policy, <code>GET /usage/{day}</code> (the rollup), <code>GET /budgets</code> and <code>GET /models</code>. The policy dispatcher is small enough to read whole, and it carries the one hook that makes the gate complete:</p>
+<codeblock src="examples/m16/apps/cost_router_api.py" fn="run_policy" level="production" title="Three policies in twelve lines — and the on_escalate hook that lets the budget gate refuse the expensive retry"/>
+<p>The <code>on_escalate</code> hook runs just before the large call; the endpoint passes a closure that re-checks the budget with the LARGE estimate. Without it, the escalation is an ungated expense (the demo's section E measures exactly this hole: the auto policy ends a 10 MC budget run at 10.73 MC — the overshoot is the ungated escalations). With it, the expensive retry is refused like any other request.</p>
+<p>The full app run — one question two models, the escalation, estimate vs measured, the ledger and rollup, the 429, and the budgets view:</p>
+<codeblock lang="bash" title="Run it">
+cd examples/m16
+python apps/cost_router_api.py
+</codeblock>
+<output id="m16/cost_api"/>
+<p>And the demo script that measures the policies and the gate across the whole eval set (<code>cost_router_demo.py</code>, quoted in the numeric step). Three details worth noticing in the app run: the escalation's two ledger rows both exist (the small attempt is billed even though its answer was discarded); <code>estimate_check</code> shows the estimate (237) beside the measured total (224) so the gap is visible on every response; and the 429's message contains the numbers (<code>spend 0.000 + ~0.874 &gt; 0.500</code>) so the client's logs can explain the refusal without calling you.</p>
+<callout type="warn" title="What the stand-in does not show">
+<p>No real models and no real prices: "small" and "large" are the same scripted grounded assistant with different retrieval depths (top-3 vs top-8), and MC is invented — so the exact accuracies and ratios say nothing about any provider; the shape of the trade-off is the content. The stand-in's <code>usage</code> comes from its own crude word counter (the demo shows it agreeing with that counter exactly), so the estimate-vs-measured gap here is tokenizer-vs-crude-counter, not tokenizer-vs-provider-tokenizer as in production. Correctness is citation-level only (an upper bound — <a href="lesson:m11/rag-evaluation-failures">the RAG evaluation lesson</a> grades properly). The escalation's refusal signal exists because the stand-in refuses honestly; real models' confidence is a different, harder signal. No request ids on ledger rows, no batching or caching discounts, no concurrency protection on the budget check, and no provider-side rate limits — each named in the not-production-ready inventory below.</p>
+</callout>
+</step>
+
+<step id="realworld" title="What production adds (Not run here)">
+<callout type="warn" title="What is NOT production-ready in this lesson's code">
+<p>Honest inventory of <code>apps/cost_router_api.py</code> and the demo: prices are invented constants and the "models" are one scripted assistant at two retrieval depths; <code>usage</code> is the stand-in's crude counter, not a provider tokenizer's count; the budget check is read-then-act with no transaction or lock, so two concurrent requests can both pass a gate that a serialised version would refuse (production serialises the spend check — or accepts a small, monitored overshoot and says so); ledger rows carry no request id, so cost joins to traffic only through time and tenant; no alerting on the rollup, no effective-dated price sheet, no per-request timeout or retry accounting, and no provider-side rate-limit handling (that is <a href="lesson:m16/caching-rate-limits">the caching and rate-limits lesson's</a> contract). Each gap is deliberate and named; none is silently "fine".</p>
+</callout>
+<p>None of the following is run in this lesson; each is the category production would use:</p>
+<ul>
+<li><strong>The price sheet is a real object with version history.</strong> Providers publish per-model input/output rates (per million tokens, typically with output the higher rate) and change them; the lesson's <code>MODELS</code> dict is the same object with invented values. Production: rates in configuration with an effective-date, so a bill can be recomputed under the rates that were true when the tokens were spent.</li>
+<li><strong>Discount shapes exist and change the arithmetic.</strong> Batch endpoints price the same tokens lower for delayed answers; prompt caching prices reused context lower; both are levers the <a href="lesson:m16/caching-rate-limits">caching lesson</a> treats properly. The routing decision interacts with them: a cached hit can make "large" the cheaper path for a repeated question.</li>
+<li><strong>Rate limits are the provider's budget gate, not yours.</strong> Providers answer over-limit traffic with 429 + <code>Retry-After</code> too — the same contract this lesson implements for your own tenants, and <a href="lesson:m16/fastapi-llm">the FastAPI lesson's</a> retry treatment consumes it on the client side.</li>
+<li><strong>Invoices get reconciled, not trusted.</strong> Production keeps the ledger, regenerates the rollup, and diffs it against the provider's invoice line items; a mismatch is a bug (double-counted retries, dropped rows, a clock or timezone error on the day key) you want to find before the finance team does.</li>
+<li><strong>Cost per unit of value is the executive metric.</strong> "Cost per correct answer" here becomes cost per resolved ticket, per fulfilled intent — which requires the eval-shaped measurement this lesson does on every policy change, not a one-off.</li>
+</ul>
+</step>
+
+<step id="enterprise" title="Meridian: stage 9-10, the service gets a meter">
+<meridian title="Stages 9-10: per-tenant token accounting on the service">
+<p>Stage 9 made Meridian a real service (<a href="lesson:m16/background-ingestion">the ingestion lesson</a> built the pipeline, <a href="lesson:m16/auth-multitenancy">the auth lesson</a> built the front door), and stage 10 gives it conversation memory (<a href="lesson:m16/conversations-context">the conversations lesson</a>). This lesson adds the thing every one of those endpoints now shares: a meter. Every model call — search answers, ingestion summaries, conversation turns — writes its usage to the same ledger with the tenant from the verified token, so Meridian's operators can answer, per customer and per day, what was spent and on which tier; the budget gate makes "this customer's answer is refused until the window resets" a designed contract instead of a support escalation. Stage 10's conversation history multiplies the stakes: a multi-turn context is a growing input token count, and the meter is what makes that growth visible before it becomes the bill.</p>
+</meridian>
+<p>Once the tenant id is on every ledger row (from the verified token — <a href="lesson:m16/auth-multitenancy">the auth lesson's</a> rule), cost becomes governable:</p>
+<ul>
+<li><strong>Showback, then chargeback.</strong> Publish the rollup per tenant first (showback: "this is what you cost"), then attach the budget and the invoice (chargeback: "this is what you owe"). The tables are identical; the governance changes around them.</li>
+<li><strong>Budgets are policy, with owners.</strong> A daily budget row is a decision someone signed; the 429 it produces needs a runbook answer (upgrade the budget? route cheaper? queue until the window resets?). <a href="lesson:m16/production-errors">The error-handling lesson</a> writes that runbook.</li>
+<li><strong>The audit trail joins cost to identity.</strong> Ledger row &#8594; tenant &#8594; verified token &#8594; request: every MC is traceable to a caller and a question. That is the same join the security audit wants (who saw this document) and the finance audit wants (who spent this money) — one schema serves both.</li>
+<li><strong>Anomalies surface in the rollup.</strong> A tenant's daily total jumping 10x (a runaway batch job, a retry storm) is visible in a GROUP BY you already compute; alerting on it costs one query. Without the ledger it surfaces as a surprise invoice.</li>
+</ul>
+</step>
+
+<step id="mistakes" title="The mistakes this lesson's runs actually made or prevent">
+<callout type="misconception" title="I can count tokens myself and bill from that">
+<p>You can count, but you must not bill from it: your tokenizer is not the provider's, and the demo measures the gap (GPT-2 estimate 220-445 vs usage 203-420 on the same prompts — 6-8% apart). Estimate for the gate; settle from <code>usage</code>. The <code>estimate_check</code> field on every response exists so the gap stays visible instead of silently compounding.</p>
+</callout>
+<callout type="misconception" title="The gate priced my request wrong — but it passed, so fine">
+<p>The estimate must be priced for the policy's FIRST model. Gating an <code>always-large</code> request with small rates lets the expensive call straight through at a quarter of its price — the app's comment calls this out and the endpoint builds the first prompt with <code>first_model</code> before estimating. A gate that passes on a wrong estimate is worse than no gate: it launders the overspend.</p>
+</callout>
+<callout type="misconception" title="Escalation is free quality — small first costs nothing">
+<p>It costs a small call every time (billed even when the answer is a refusal — both ledger rows exist), and it only fires on refusals: small answered 24 questions confidently and wrongly on this eval and none of them escalated. Escalation buys back the questions small <em>admits</em> it cannot answer; it does nothing for the confident wrong ones. That blind spot needs a different signal (a verifier, a confidence score) and is a design decision, not an accident.</p>
+</callout>
+<ul>
+<li><strong>Ungated escalation overshoots the budget — measured.</strong> The demo's first budget run gated only the first call: the auto policy ended at 10.73 MC against a 10.00 MC budget. The overshoot was exactly the ungated escalations (7 large retries the gate never saw). The fix is the <code>on_escalate</code> hook, and the exercise's solution proves the gated version never exceeds the budget.</li>
+<li><strong>A real debugging story: the reconciliation assertion caught a missing ledger row.</strong> The exercise's reference solution asserts <code>ledger rows == answered + escalations</code>. Its first run failed: <code>rows 30 != answered 30 + escalations 3</code> — the inline policy recorded the escalation's large call but not the small call that preceded it, under-reporting the bill by the small calls preceding every escalation. The invariant did its job: an accounting bug failed the script instead of quietly under-billing. Write the invariant; let it catch you.</li>
+<li><strong>The day key is computed, never typed.</strong> An earlier draft hardcoded the rollup day and the query returned empty — the teaching day is 2030-03-18, the draft said 2030-03-17. The day key comes from <code>time.strftime("%Y-%m-%d", time.gmtime(now))</code> on the same injected clock the ledger writes with; two sources of truth for "today" is how reconciliation bugs are born.</li>
+</ul>
+</step>
+
+<step id="proscons" title="What each choice costs">
+<div class="cols-2">
+<div class="card"><h4>Escalate-on-refusal (this lesson's auto)</h4>
+<ul>
+<li><strong>Advantages.</strong> Pays the large price only where the cheap model admits defeat (2.0x the always-small bill for 3 extra correct answers, vs 11.1x for always-large); the refusal is a cheap, machine-readable signal; the escalation point is one hook, so the budget gate stays in charge of the expensive path.</li>
+<li><strong>Costs.</strong> Every question pays the small attempt first (64 small rows for 71 total on this eval); blind to confident wrong answers; needs an honest refusal signal — a model that guesses instead of refusing gives the router nothing to escalate on; adds latency variance (some questions pay two model calls).</li>
+<li><strong>Wrong when</strong> the cheap model rarely refuses (the signal never fires and you have paid for nothing), or latency SLOs are tight (the second call doubles the worst case).</li>
+</ul></div>
+<div class="card"><h4>Single model, always (small or large)</h4>
+<ul>
+<li><strong>Advantages.</strong> One price per request, one latency profile, one failure mode — the simplest thing to reason about, monitor and budget; no router code at all.</li>
+<li><strong>Costs.</strong> Always-small ships the wrong answers (34/64 on this eval); always-large pays 11.1x for its 5 extra correct answers and blows mid-range budgets (the gate cut it off after 11 of 64 questions at 10 MC); neither can express "spend where it matters".</li>
+<li><strong>Wrong when</strong> your eval shows the cheap model within reach of the expensive one — or when the bill, not the quality, is the binding constraint. Measure before deciding; the shape of this trade-off is eval-specific.</li>
+</ul></div>
+</div>
+<p>And the third lever, deliberately out of scope here: <strong>not calling the model at all</strong>. A cache hit costs zero tokens — for repeated questions it beats every routing policy in this chart, which is why the <a href="lesson:m16/caching-rate-limits">caching and rate-limits lesson</a> exists and why "cache before you route" is the standing order of this module.</p>
+</step>
+
+<step id="alternatives" title="Choosing between the options, honestly">
+<div class="table-wrap"><table>
+<thead><tr><th>Decision</th><th>Options, and when each wins</th></tr></thead>
+<tbody>
+<tr><td>Route per question</td><td>Always-small (cheapest, lowest accuracy); always-large (highest accuracy here, 11.1x bill, budget-hostile); escalate-on-refusal (this lesson — middle cost, needs an honest refusal); length/keyword routers (measured here as weaker: 36/64 at 17.01 MC — question length is a poor proxy for difficulty); classifier or embedding-similarity routers (better signals, more code and their own eval burden — worth it when volume justifies it).</td></tr>
+<tr><td>Estimate tokens pre-call</td><td>Local BPE tokenizer close to the provider's (this lesson's GPT-2 — good enough for a gate); provider count endpoints where offered (exact, one extra round trip); crude word counters (fine for dashboards, too loose for a gate); skip estimation and gate on measured usage only (simpler, but the first over-budget call is already spent).</td></tr>
+<tr><td>Enforce a budget</td><td>Pre-call gate with 429 + Retry-After (this lesson — refuses before spend, machine-readable backoff); post-hoc alerts on the rollup (no client contract, overspend already happened); hard kill-switch per tenant (blunt, for incidents); provider-side spend caps (real, coarse, not per-tenant of YOUR service).</td></tr>
+<tr><td>Bill tenants</td><td>Per-token chargeback from the ledger (this lesson — exact, auditable); per-request or tiered pricing (predictable for customers, needs margin analysis); subscription with fair-use caps (simple, needs the same gate to enforce the cap).</td></tr>
+<tr><td>Record usage</td><td>Write-behind from the response synchronously (this lesson — one row per call, reconcilable); sampled logging (cheap, estimates the bill); provider cost export only (no per-tenant join without your own ids in metadata).</td></tr>
+</tbody></table></div>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="Where does the cost of a model call come from, and how do you compute it?">
+<p>From the response's <code>usage</code> field — the provider's own token counts, not your tokenizer: Anthropic's shape is <code>{input_tokens, output_tokens}</code>, OpenAI's is <code>{prompt_tokens, completion_tokens, total_tokens}</code>. Cost = input/1000 &#215; input rate + output/1000 &#215; output rate. The rates differ per model and output is typically the higher rate, which is why token counting alone is not cost management: a model swap changes both the counts and the rates. You never bill from a local count — the demo measures the 6-8% gap between a GPT-2 estimate and the stand-in's usage on identical prompts.</p>
+</qa>
+<qa level="fundamental" q="Why keep a ledger if the provider sends you an invoice?">
+<p>Because the invoice arrives after the fact, at the wrong granularity and without your keys. The ledger is written per call with the tenant, model, tokens, cost and day — it reconciles against the invoice (a diff you want clean), it answers per-tenant questions the invoice cannot ("which tenant, which day, which model"), and it makes anomalies visible when they start, not when the bill lands. The rollup is a GROUP BY over the ledger, so the two reconcile by construction — an invariant the exercise asserts, and which caught a real missing-row bug while building this lesson.</p>
+</qa>
+<qa level="intermediate" q="Design a routing policy for a RAG service with a cheap and an expensive model. What do you measure before shipping?">
+<p>First the signal: what tells you the cheap model is out of its depth? A refusal is the cheap, honest one — measure how often it fires. Then the eval: run every policy (always-small, always-large, escalate, any router candidate) over the real question set, recording accuracy, tokens, cost and cost per correct answer — this lesson's numbers: always-small 34/64 at 5.61 MC, escalate 37/64 at 11.42, always-large 39/64 at 62.15. Then the constraints: budget per tenant (a gate refuses mid-run when a policy is too expensive — the demo's always-large got 53 429s at 10 MC) and latency (escalation doubles the worst case). Ship the cheapest policy meeting the accuracy bar, keep the estimate-vs-measured gap visible, and name the blind spot: escalation fires on refusal, not on confident wrongness.</p>
+</qa>
+<qa level="intermediate" q="Your tenant's API starts returning 429s at 3 pm daily. Walk the diagnosis.">
+<p>First, whose 429: the provider's rate limit or your own budget gate? The error body distinguishes them (here: <code>code: "over_budget"</code> with spend, estimate and budget in the detail). If it is the budget gate: query the rollup for that tenant's day, find what grew (input tokens? call volume? a batch job?), and decide the fix with the tenant: raise the budget (a signed policy change), route cheaper (the policy table says what accuracy costs), cache repeated questions, or shift the batch off-peak — the Retry-After tells the client when the window resets, so a schedulable workload should schedule. What you must not do is silently raise the budget to make the symptom stop: that deletes the control without a decision.</p>
+</qa>
+<qa level="intermediate" q="Why gate on an estimate at all, when the response's usage is the real number?">
+<p>Because the gate runs BEFORE the call and the usage exists only after: a budget that checks measured usage alone has already spent the money it is refusing to spend. The estimate (a local tokenizer count plus an output allowance) is deliberately conservative and deliberately not the billing number — the gate is a guard with a false-positive rate, the ledger is the truth. Keep both visible per response (this app returns <code>estimate_check</code>) so drift in the estimator is measured, not discovered by a tenant whose requests started failing.</p>
+</qa>
+<qa level="advanced" q="Escalation fires on refusal. What is wrong with that, and what would you build next?">
+<p>It optimises exactly the cases the cheap model already flags, and does nothing for its confident errors — on this eval, small refused 7 questions (all recoverable by escalation) but answered 24 confidently and wrongly, none escalated. Next signals, in ascending cost: self-consistency (ask small twice, escalate on disagreement — doubles cheap calls, no large spend), a small verifier model that grades the answer against the retrieved context, citation checks (an answer citing weakly-retrieved context escalates), and calibrated confidence from token logprobs where the provider exposes them. Each signal needs its own eval measurement — the refusal's 7/64 catch rate is the baseline every candidate must beat per MC spent.</p>
+</qa>
+<qa level="advanced" q="How do you make a token bill auditable for finance and security at the same time?">
+<p>One schema, two consumers. Every model call writes (tenant, model, input, output, cost, day, and in production a request id) with the tenant taken from the verified token — the auth lesson's rule is what makes the join trustworthy. Finance regenerates the rollup (GROUP BY tenant, model, day) and diffs it against the provider's invoice line items; security walks row &#8594; tenant &#8594; token &#8594; request for any document that leaked. The invariants that make it audit-grade are asserted in code: ledger rows == calls made (including both rows of an escalation), rollup total == ledger total, day keys computed from one clock. This lesson's exercise asserts exactly those and caught a real bug on the first run.</p>
+</qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: pick the policy, prove it fits, then break it on purpose">
+<p>The CFO gives tenant <code>acme</code> a <strong>15.0 MC daily budget</strong> and will not sign off below <strong>36/64 correct</strong> on the 64-question eval. Using only the app's own functions (no hardcoded counts — everything measured in your run):</p>
+<ol>
+<li><strong>Measure.</strong> Score the four policies (always-small, always-large, auto, naive words&gt;12) for correctness and MC. Which is the cheapest that meets the bar — and what does always-small's cheapness buy it if it misses the bar?</li>
+<li><strong>Prove it under the gate.</strong> Run the full eval for acme with the 15.0 MC budget, gating BOTH the first call and the escalation. Assert zero 429s, and print the rollup. Predict the spend before you run.</li>
+<li><strong>Break it on purpose.</strong> Same policy, budget cut to 5.0 MC. Catch <code>BudgetExceeded</code>, print the first refusal's message and its <code>Retry-After</code>, count first-call 429s and blocked escalations, and prove the refused requests left no ledger row for their first call.</li>
+<li><strong>Reconcile.</strong> Assert ledger rows == answered questions + escalations, and ledger total == rollup total — the two invariants that make the bill auditable.</li>
+</ol>
+<p>A reference solution is in <code>examples/m16/solutions/cost_budget_solution.py</code> — every claim there is an <code>assert</code>, and its reconciliation assertion is the one that caught the missing-ledger-row bug during writing. Try it yourself first, then run:</p>
+<codeblock lang="bash" title="Run the reference solution">
+cd examples/m16
+python solutions/cost_budget_solution.py
+</codeblock>
+<output id="m16/cost_exercise"/>
+<p>Check the run against your predictions: auto is the cheapest feasible policy (11.42 MC of 15.0, zero 429s); the 5.0 MC budget gates 37 first-calls and blocks 2 escalations while spend stops at 4.907 of 5.00; and the reconciliation holds to the token. If your own version let spend exceed the budget, look for the ungated escalation — the demo's section E measured that exact hole at 10.73 of 10.00 MC.</p>
+</step>
+
+<step id="senior" title="What a senior engineer worries about">
+<callout type="senior" title="Cost per correct answer is the metric; the routing decision is a capacity decision">
+<p>"What did the model cost?" is a finance question; "what did a correct answer cost?" is an engineering one, and it is the only number that decides a policy. But the gate's section-E behaviour is the senior-level point: a budget does not just price work, it STOPS work — always-large answered 11 of 64 questions before the wall. Choosing a policy therefore chooses which users get answers under load. That decision, its numbers, and the 429 runbook belong in a design doc someone senior signs — not in a defaults file someone juniors copy.</p>
+</callout>
+<ul>
+<li><strong>Cache before you route.</strong> The cheapest token is the one never sent: a cache hit bypasses every policy in the chart. Route what the cache misses, and re-measure after the cache lands (it changes the eval's token mix) — <a href="lesson:m16/caching-rate-limits">the caching lesson</a> owns the mechanics.</li>
+<li><strong>Every escalation signal has a blind spot; buy signals on evidence.</strong> The refusal caught 7 of 31 small-model failures (23%); the other 24 shipped. A verifier or a consistency check is a new component with its own cost and its own eval — measure catch rate per MC before replacing the refusal, not after a bad week.</li>
+<li><strong>The estimate drifts; the gap is a monitored number.</strong> Tokenizer changes, prompt-template changes and retrieval-depth changes all move the estimate-vs-usage gap. The <code>estimate_check</code> on every response is not debug decoration — it is the drift alarm for the gate's accuracy.</li>
+<li><strong>Budgets need owners and runbooks.</strong> A 429 at 3 pm is a product event: who gets called, what the tenant is told, whether the budget moves. The refusal is only as good as the runbook behind it — <a href="lesson:m16/production-errors">the error-handling lesson</a> writes that runbook and the stable error bodies.</li>
+<li><strong>Reconcile in code, not in spreadsheets.</strong> The two invariants (rows == calls, rollup == ledger) run in the exercise script; in production they run on a schedule, because the day they silently break is the day the bill becomes unexplainable.</li>
+</ul>
+<p>Next: identity proven, cost metered, budgets enforced — now make the service survive its own failure modes: <a href="lesson:m16/production-errors">production error handling and reliability</a>.</p>
+</step>

@@ -1,0 +1,1 @@
+unit-error rule: rows over 10x their priority's median = 12

@@ -1,0 +1,4 @@
+normal call        : 200 This ticket looks urgent. (took 0.007s)
+oversized prompt   : 400 model endpoint rejected the request ... (BadRequestError -> 400)
+deadline exceeded  : 504 model did not answer before th ... (asyncio.timeout -> 504, took 0.055s)
+deadline generous  : 200 This ticket looks urgent. (0.2s call fits a 1.0s deadline)

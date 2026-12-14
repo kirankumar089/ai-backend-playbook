@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python, virtual environments, Jupyter and Git on Windows 11 · AI Engineering Academy</title>
+<meta name="description" content="A reproducible Python setup is not an installation checkbox: it is a small system you can explain, recreate, and debug. We will pin the course interpreter, isolate packages, run a notebook and a script, and use Git to keep experiments recoverable.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 0 · Setup</a></div><ul class="nav-list"><li class="nav-item current" data-lesson="m00/python-environment"><a href="python-environment.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Python, virtual environments, Jupyter and Git on Windows 11<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m00/hardware-reality"><a href="hardware-reality.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>CPU vs GPU, CUDA and VRAM: what your RTX 4050 laptop can and cannot do<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m00/memory-arithmetic"><a href="memory-arithmetic.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Bytes, number formats and the arithmetic of model size<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m00/gpu-check"><a href="gpu-check.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>PyTorch with CUDA, and watching the GPU work<span class="nav-meta">2 h · phase 1</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item current"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 0</a></span><span>Lesson 1 of 4</span></p><h1>Python, virtual environments, Jupyter and Git on Windows 11</h1><p class="lede">A reproducible Python setup is not an installation checkbox: it is a small system you can explain, recreate, and debug. We will pin the course interpreter, isolate packages, run a notebook and a script, and use Git to keep experiments recoverable.</p><div class="meta-row"><span class="pill accent">2 h study + practice</span><span class="pill">Module 0 · Setup</span><span class="pill green">Phase 1</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Create and activate a project virtual environment with Python 3.13, then recreate its packages from a requirements file</li><li>Explain which interpreter and package installer a command actually uses</li><li>Run a Python script and JupyterLab, and save work as Git commits</li><li>Diagnose common environment mismatches without guessing at Windows menus</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> Read <a href="../01-ai-fundamentals/what-is-ai.html">What is AI?</a> first. You need a terminal, the academy folder, and permission to install software. This lesson's Windows commands have not been tested on the learner's machine; see the visible callouts.</p></header>
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">An environment is a recipe plus the interpreter that runs it</h2>
+<p>A Python environment is the Python interpreter and the packages visible to that interpreter. Your project is more than its source code: it also depends on the versions of Python and libraries. A script can be correct and still fail when a different interpreter imports different packages.</p>
+<p>This course uses Python 3.13, even though the current Python download page lists 3.15.3. The verified reason is practical compatibility: on 12 December 2026, two packages the RAG module uses (onnxruntime and faiss-cpu) had Windows wheels for 3.13 and 3.14 but not for 3.15. Recheck this choice when you start the course later; it is a compatibility decision, not a claim that 3.13 is newer or universally better.</p>
+<div class="callout key"><p class="callout-title">Keep the recipe, not the environment folder</p><p>A virtual environment is deliberately disposable. Keep the dependency recipe (<code>requirements/phase1.txt</code>) and your code; recreate the environment from those. Do not copy a virtual-environment folder between machines: installed scripts contain absolute interpreter paths.</p></div>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Why isolate packages before installing them</h2>
+<p>Without isolation, a project may change packages used by another project or by system tools. A virtual environment creates a project-specific place for installed packages, which makes accidental cross-project changes less likely. It does not make code correct, secure an untrusted package, or make two operating systems identical.</p>
+<p>The second reason is diagnosis. When you run <code>python -m pip</code>, the <code>pip</code> module is invoked by that exact <code>python</code>. This avoids the classic mismatch where a bare <code>pip</code> command belongs to a different Python. The familiar Java analogy is a project-specific dependency classpath, not a separate operating system or container.</p>
+<div class="callout warn"><p class="callout-title">Not tested on Windows</p><p>The commands and PowerShell activation sequence below follow the checked Python documentation, but the author has not run them on Windows 11. Do not rely on exact installer screens or menu labels; those may differ. The facts that matter are Python 3.13 selected, an activated environment, and <code>python</code> resolving to its interpreter.</p></div>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Reproducibility is the first production habit</h2>
+<p>Meridian will eventually compare outputs across code changes and model choices. If a package silently changed between runs, a surprising result could come from the environment instead of the experiment. A pinned environment lets you ask a better question: what changed in my code or data?</p>
+<p>Git records changes to code and the dependency recipe, not the environment itself. A teammate can clone the repository, make a fresh environment, install the same requirements, and inspect the changes. That is not bit-for-bit reproducibility across every platform, but it is an auditable starting point.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">The interpreter, environment and package installer form one chain</h2>
+<p>Activating a virtual environment changes the shell's command lookup so that <code>python</code> points into the environment. <code>python -m pip</code> then installs into the interpreter that ran it. A requirements file is a list of package constraints; it does not install Python itself.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  A[&quot;Activate venv&quot;] --&gt;|&quot;puts venv scripts first on command lookup&quot;| B[&quot;python resolves to venv interpreter&quot;]
+  B --&gt;|&quot;-m runs pip inside this interpreter&quot;| C[&quot;python -m pip install -r requirements/phase1.txt&quot;]
+  D[&quot;requirements file&quot;] --&gt;|&quot;supplies package names and pins&quot;| C
+  C --&gt;|&quot;installs packages visible to venv&quot;| E[&quot;project imports the selected packages&quot;]" role="img" aria-label="How the environment is selected"></div><noscript><pre>flowchart TB
+  A["Activate venv"] --&gt;|"puts venv scripts first on command lookup"| B["python resolves to venv interpreter"]
+  B --&gt;|"-m runs pip inside this interpreter"| C["python -m pip install -r requirements/phase1.txt"]
+  D["requirements file"] --&gt;|"supplies package names and pins"| C
+  C --&gt;|"installs packages visible to venv"| E["project imports the selected packages"]</pre></noscript></div><figcaption><strong>How the environment is selected.</strong> The activation step changes command lookup; python -m pip uses that selected interpreter; the requirements file constrains what is installed.</figcaption></figure>
+<p>When you close a terminal, activation does not turn a system-wide switch permanently on. A new terminal starts with its ordinary command lookup; activate again before using the course environment.</p>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">Create, use, record, recreate</h2>
+<p>The lifecycle is short enough to practice now. First install/select Python 3.13. Create <code>.venv</code> in the academy root; activate it in the current shell; install the checked requirements; inspect the interpreter; use tools; then leave with <code>deactivate</code>. If the environment breaks, remove and recreate it rather than patching unknown state.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  A[&quot;Python 3.13 installed&quot;] --&gt;|&quot;create in project root&quot;| B[&quot;.venv directory&quot;]
+  B --&gt;|&quot;activate in this terminal&quot;| C[&quot;python points to .venv&quot;]
+  C --&gt;|&quot;install pinned dependencies&quot;| D[&quot;run scripts and notebooks&quot;]
+  D --&gt;|&quot;record code and recipe&quot;| E[&quot;Git commit&quot;]
+  E --&gt;|&quot;recreate on another machine&quot;| B" role="img" aria-label="Environment lifecycle"></div><noscript><pre>flowchart TB
+  A["Python 3.13 installed"] --&gt;|"create in project root"| B[".venv directory"]
+  B --&gt;|"activate in this terminal"| C["python points to .venv"]
+  C --&gt;|"install pinned dependencies"| D["run scripts and notebooks"]
+  D --&gt;|"record code and recipe"| E["Git commit"]
+  E --&gt;|"recreate on another machine"| B</pre></noscript></div><figcaption><strong>Environment lifecycle.</strong> The source and requirements file persist; the local environment can be rebuilt when it is damaged or on a new computer.</figcaption></figure>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">Diagram: the clean-machine command path</h2>
+<p>The order matters: install a Python runtime first, create an environment from it, activate, then install project packages. Git is an independent tool used to record the project; it does not provide Python packages.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  A[&quot;Install Git for Windows&quot;] --&gt;|&quot;provides git command&quot;| F[&quot;clone or open academy folder&quot;]
+  B[&quot;Install/select Python 3.13&quot;] --&gt;|&quot;provides py launcher and runtime&quot;| C[&quot;create .venv&quot;]
+  F --&gt;|&quot;from academy root&quot;| C
+  C --&gt;|&quot;activate PowerShell environment&quot;| D[&quot;python resolves inside .venv&quot;]
+  D --&gt;|&quot;install requirements file&quot;| E[&quot;run python and Jupyter&quot;]" role="img" aria-label="From a clean workstation to a runnable project"></div><noscript><pre>flowchart TB
+  A["Install Git for Windows"] --&gt;|"provides git command"| F["clone or open academy folder"]
+  B["Install/select Python 3.13"] --&gt;|"provides py launcher and runtime"| C["create .venv"]
+  F --&gt;|"from academy root"| C
+  C --&gt;|"activate PowerShell environment"| D["python resolves inside .venv"]
+  D --&gt;|"install requirements file"| E["run python and Jupyter"]</pre></noscript></div><figcaption><strong>From a clean workstation to a runnable project.</strong> Solid flow is the setup sequence; Git records project files, while requirements recreate packages. The author did not execute the Windows commands.</figcaption></figure>
+<p>Git for Windows' checked site listed version 2.56.1.2 on 12 December 2026; the Python and Git versions may change, so the course does not depend on those exact versions.</p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">A virtual environment is a project-local tool cabinet</h2>
+<p>Think of the system Python as a shared workshop. Installing a package globally is like replacing a shared tool. A virtual environment is a labelled cabinet for one project: activation points your current terminal at that cabinet. The requirements file is the inventory card that lets you stock a fresh cabinet again.</p>
+<p>The analogy breaks because packages are not physical tools: they can include native code and platform-specific files, and the same version may behave differently across operating systems. The cabinet does not move from Mac to Windows; the recipe does.</p>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Hand-check package identity rather than trusting the prompt</h2>
+<p>Suppose a shell reports an environment name in its prompt. That is a clue, not proof. The decisive check is the interpreter path and whether <code>sys.prefix</code> differs from <code>sys.base_prefix</code>. The environment report script below makes this observable; run it from the academy root with the active environment.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">Inspect the active interpreter and installed packages</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def main():
+    in_venv = sys.prefix != sys.base_prefix                       # inside a venv, prefix points at the venv, base_prefix at the real install
+    print(f"python            {platform.python_version()} ({platform.python_implementation()})")
+    print(f"virtual env       {'active' if in_venv else 'NOT active (this is the system Python)'}")
+    print(f"interpreter dir   a folder named '{Path(sys.executable).parent.name}'   (Windows: Scripts, macOS/Linux: bin)")
+    print(f"platform          {platform.system()} {platform.machine()}")
+    print(f"text encoding     default for open(): {locale.getencoding()}   utf8_mode={sys.flags.utf8_mode}")
+    print(f"logical CPUs      {os.cpu_count()}")
+    print("packages")
+    for p in PACKAGES:
+        print(f"  {p:&lt;12} {installed(p)}")</code></pre></div>
+<div class="code-block" data-lang="python"><div class="code-bar"><span class="code-title">Check whether a virtual environment is active</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>import sys
+print(sys.prefix != sys.base_prefix)</code></pre></div>
+<p>The output below is an actual capture from the author's Mac. The exact Python version, package list and path are not a prediction of your Windows report.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Windows setup commands and a Python check</h2>
+<div class="callout warn"><p class="callout-title">Not tested on Windows</p><p>The author used a Mac with Python 3.13.18. The following is the intended Windows 11 sequence, not a transcript of a Windows run. Python's documentation says the install manager provides <code>python</code>, <code>py</code> and <code>pymanager</code>; it recommends <code>python</code> to launch and <code>py</code> to manage/select runtimes. The precise install screens are not verified.</p></div>
+<p>From a clean machine, install Git for Windows from its official download site, and install the Python install manager from the official Python downloads page. The manager command pattern in the checked documentation is <code>py install 3.15</code>; the course-specific command <code>py install 3.13</code> follows that pattern to install the pinned runtime, and was not executed by the author. The installer screens and exact install buttons are not verified. After installation, type these commands in PowerShell, replacing the folder path with the actual academy location:</p>
+<div class="code-block" data-lang="powershell"><div class="code-bar"><span class="code-title">Course environment: from the academy folder</span><span class="code-lang">powershell</span><button class="copy-btn" type="button">Copy</button></div><pre><code>py install 3.13
+cd "C:\path\to\ai-engineering-academy"
+py -3.13 --version
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python --version
+python -m pip install -r requirements/phase1.txt
+python examples\m00\env_report.py
+python -m jupyter lab</code></pre></div>
+<p>To exit the environment, type <code>deactivate</code>. On macOS, the equivalent author-tested pattern is <code>python3 -m venv .venv</code>, <code>source .venv/bin/activate</code>, then <code>python -m pip install -r requirements/phase1.txt</code>. The package list includes NumPy, Pandas, Matplotlib, Seaborn, HTTPX, JupyterLab and test/type-check tools; PyTorch is installed separately in the GPU lesson.</p>
+<p>JupyterLab is a notebook authoring and editing environment. A notebook stores code cells and their outputs; use it to make a short exploration, then move reusable logic into a versioned Python module or script. To inspect the installed version, run <code>python -m jupyter lab --version</code>.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>python            3.13.18 (CPython)
+virtual env       active
+interpreter dir   a folder named 'bin'   (Windows: Scripts, macOS/Linux: bin)
+platform          Darwin arm64
+text encoding     default for open(): UTF-8   utf8_mode=0
+logical CPUs      10
+packages
+  numpy        2.5.5
+  pandas       3.1.2
+  matplotlib   3.11.2
+  seaborn      0.13.2
+  httpx        0.29.0
+  jupyterlab   4.6.7
+  pytest       9.2.0
+  torch        not installed</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">A small habit for every experiment</h2>
+<p>Keep inputs, code, dependency constraints and results distinguishable. Commit the code and requirements file; keep generated outputs only when they are useful evidence, and never treat a notebook's old output as proof that its current code ran. Record the command and environment next to a surprising result.</p>
+<p>Every file read or written by course examples should name its encoding. Python documentation states that text mode without an explicit encoding uses a platform-dependent default in Python 3.13. Explicit UTF-8 makes a file's expected representation part of the code rather than a machine-specific assumption. The encoding demonstration writes a temporary file and compares interpretations.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">Make text encoding explicit</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def main():
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "note.txt"
+        path.write_text(TEXT, encoding="utf-8")
+        raw = path.read_bytes()
+        print("bytes on disk      ", raw)
+        print("read as utf-8      ", ascii(path.read_text(encoding="utf-8")), "  &lt;- what was written")
+        print("read as cp1252     ", ascii(path.read_text(encoding="cp1252", errors="replace")), "  &lt;- what an old Windows default would show")
+        try:
+            path.read_text(encoding="ascii")
+        except UnicodeDecodeError as e:
+            print("read as ascii      ", "UnicodeDecodeError:", e.reason, "at byte", e.start)
+        print("round trip equal   ", path.read_text(encoding="utf-8") == TEXT)</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>bytes on disk       b'caf\xc3\xa9 \xe2\x80\x93 na\xc3\xafve'
+read as utf-8       'caf\xe9 \u2013 na\xefve'   &lt;- what was written
+read as cp1252      'caf\xc3\xa9 \xe2\u20ac\u201c na\xc3\xafve'   &lt;- what an old Windows default would show
+read as ascii       UnicodeDecodeError: ordinal not in range(128) at byte 3
+round trip equal    True</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: keep the experiment reviewable</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stage 0: make the workbench reproducible</header><p>Before processing Meridian's ticket data, create the project environment and record the requirements recipe in Git. When a result changes, a reviewer can inspect the code diff and the environment recipe instead of asking which global package changed. Do not commit <code>.venv</code>: it is machine-specific and reproducible from the recipe.</p></div>
+<p>Git basics for this stage are <code>git status</code> (inspect changed files), <code>git add</code> (select files for the next snapshot), <code>git commit</code> (record that snapshot), and <code>git log</code> (inspect prior snapshots). Git for Windows is a separate install; its official site was checked for version 2.56.1.2, but no package-manager identifier or install command was shown there.</p>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Troubleshooting: verified causes versus possibilities</h2>
+<div class="table-wrap"><table><thead><tr><th>Symptom</th><th>What is verified</th><th>Try</th></tr></thead><tbody>
+<tr><td><code>python</code> or <code>py</code> is not found</td><td>Python's Windows docs say to check app execution aliases and that the WindowsApps directory is on PATH.</td><td>Try <code>py</code>; inspect the documented aliases/PATH settings. Exact UI path not verified.</td></tr>
+<tr><td>PowerShell cannot run <code>Activate.ps1</code></td><td>Python docs say an execution-policy change may be required.</td><td><code>Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser</code>, only if appropriate for your machine's policy.</td></tr>
+<tr><td>Package installed but import fails</td><td>Using different interpreter and installer is a known mismatch addressed by invoking pip as a module.</td><td>Activate again; use <code>python -m pip show PACKAGE</code> and <code>python -m pip install ...</code>.</td></tr>
+<tr><td>Other errors</td><td>Not verified for your machine.</td><td>Copy the full command and error into your learning notes; do not guess at menu names.</td></tr>
+</tbody></table></div>
+<div class="callout note"><p class="callout-title">A wheel is not a guarantee</p><p>A package can lack a prebuilt file for a particular Python/platform combination. This is one reason the course pins 3.13, but an individual install failure on your computer is not diagnosed by that fact alone.</p></div>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">Isolation has a cost, but usually pays for itself</h2>
+<p>A virtual environment consumes disk space and requires an activation step in each new terminal. Pinning versions requires occasional maintenance as dependencies update. In return, it avoids accidental global package changes and gives the team a declared way to rebuild the project. It is unnecessary for a one-file standard-library experiment; it becomes worthwhile when a project has dependencies or needs to be repeated.</p>
+<p>Git also has a learning cost: small, well-named commits and resolving conflicts take attention. It is still cheaper than reconstructing a working experiment from an overwritten folder.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">When a venv is enough, and when it is not</h2>
+<p>For this course's local Python packages, a virtual environment is the simple default. A container can additionally isolate operating-system dependencies, but adds setup and resource cost; it is not required here. A global Python installation is easier for a throwaway script with no third-party imports, but becomes a poor home for multiple projects with different dependencies.</p>
+<p>Python's requirements file is not a lock of every transitive artifact, compiler, driver or operating-system setting. Treat it as a useful package recipe, not as a complete machine image.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why use python -m pip instead of a bare pip command?</summary><div class="answer"><p>The module invocation runs pip through the Python interpreter named by the command. After activation, <code>python -m pip</code> therefore targets that environment. A bare pip can resolve to another installation, creating a confusing import mismatch.</p></div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What belongs in Git, and what should be recreated?</summary><div class="answer"><p>Commit source code, the dependency recipe and useful small test data. Recreate the virtual environment on each machine: its scripts refer to absolute interpreter paths and it contains platform-specific files.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Why does this course choose Python 3.13 when a newer release exists?</summary><div class="answer"><p>The verified compatibility check found that two packages the RAG module uses (onnxruntime and faiss-cpu) had Windows wheels for 3.13 and 3.14 but not 3.15. The pin reduces avoidable packaging friction; recheck the package ecosystem when beginning the course because this evidence can age.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Does an activated venv make code reproducible?</summary><div class="answer"><p>It narrows which interpreter and packages are used, but does not pin the operating system, hardware, data, external services, or every transitive build detail. It is a reproducibility aid, not a proof of identical results.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>A package import works in one terminal but not another. What do you inspect first?</summary><div class="answer"><p>Check which Python each terminal runs, whether the environment is active, then use that interpreter's <code>python -m pip show package</code>. This tests interpreter identity before changing package versions or reinstalling blindly.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Why not commit .venv to guarantee identical packages?</summary><div class="answer"><p>Because an environment can contain absolute paths and platform-specific binaries. It may fail when moved. Commit dependency constraints and recreate an environment in the destination context instead.</p></div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Exercise: create a repeatable environment report</h2>
+<p>Activate your environment, run <code>python examples/m00/solutions/setup_env_solution.py</code>, and inspect the text file it writes. Then deactivate, open a new terminal, activate again, and run <code>python examples/m00/env_report.py</code>. Record the interpreter path, active status, Python version and one installed package in your learning notes. Reference solution: <code>examples/m00/solutions/setup_env_solution.py</code>. Its output below was captured on the author's Mac; it is not a prediction of your Windows report.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Environment report
+Python: 3.13.18
+Implementation: CPython
+Virtual environment active: True
+Operating system: Darwin
+Course pin: Python 3.13
+Recreate packages with: python -m pip install -r requirements/phase1.txt
+Wrote setup_env_report.txt</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">The senior engineer owns the environment contract</h2>
+<div class="callout senior"><p class="callout-title">Make the easy path the correct path</p><p>Write setup instructions from a clean checkout and test them on the platform you support. This lesson's Windows instructions are not tested on Windows by its author, so a team supporting Windows should verify them before treating them as a runbook. Keep dependency changes reviewable, avoid ambient global state, and report exactly which interpreter produced a result.</p></div>
+<p>Course slot: 2 hours. A beginner may need about 2.5 hours including installation, first-time shell activation, reading the environment report and exercise; setup friction is the uncertainty that the slot does not reflect. Continue with <a href="hardware-reality.html">CPU vs GPU and the limits of the laptop</a>.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m00/python-environment" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="../01-ai-fundamentals/limitations.html"><span class="dir">Previous</span><span class="ttl">What AI cannot do: limits, failure modes and when not to use it</span></a><a class="next" href="hardware-reality.html"><span class="dir">Next</span><span class="ttl">CPU vs GPU, CUDA and VRAM: what your RTX 4050 laptop can and cannot do</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

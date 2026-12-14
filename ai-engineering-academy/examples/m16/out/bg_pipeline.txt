@@ -1,0 +1,51 @@
+bg_pipeline_demo: background ingestion, demonstrated (offline, deterministic)
+A. WHY INGESTION MUST NOT RUN INSIDE THE REQUEST
+   (measured on this machine, one run; your numbers will differ, the shape will not)
+   extract+chunk+embed of the 6-page handbook.pdf: 0.08 s (6 chunks, 6 vectors)
+   per page: 13 ms; extrapolated 400-page document by proportion:
+   5 s of work INSIDE one HTTP request (arithmetic, not a measurement)
+   submit the same file as a JOB (store bytes + insert job row): 1 ms -> HTTP 202 Accepted, job_id=1
+   the request is answered in milliseconds; the seconds of work happen in the worker
+
+B. JOB STATES: queued running succeeded failed retrying dead
+   flaky-doc    -> queued -> running -> retrying -> running -> retrying -> running -> succeeded   attempts=3  message=indexed as v1: 1 chunk(s)
+   good-doc     -> queued -> running -> succeeded   attempts=1  message=indexed as v1: 1 chunk(s)
+   scanned      -> queued -> running -> failed   attempts=1  message=extraction produced 0 characters from 'scanned_notice.pdf' (an empty file, or a scanned PDF with no text layer; OCR is not run here)
+   the state machine, not the HTTP request, owns the work: every transition is a row
+
+C. IDEMPOTENCY: THE CONTENT HASH IS THE KEY
+   WITH the content-hash key: two submissions -> job 1 and job 1 (same job), jobs that ran: 1, embedding calls: 2
+   WITHOUT it (dedupe=False): two submissions -> job 1 and job 2 (two jobs), jobs that ran: 2, embedding calls: 4
+   an append-only store with 3 copies: search top-5 hits that are the SAME sentence: 3
+   (the retrieval layer hands the model the same passage 3 times; the context window pays)
+
+D. TWO WORKERS, ONE QUEUED JOB
+   naive SELECT-then-UPDATE (no guard: both workers can pass through):
+     workers that ran job 1: A, B   job attempts now: 2   status: running
+   guarded claim_next (UPDATE ... WHERE status='queued': only one wins):
+     workers that ran job 1: B   job attempts now: 1   status: running
+
+E. PARTIAL FAILURE: THE 7TH DOCUMENT OF A BATCH IS BROKEN
+   job table after draining the batch:
+     batch-1    succeeded  attempts=1 message=indexed as v1: 1 chunk(s)
+     batch-2    succeeded  attempts=1 message=indexed as v1: 1 chunk(s)
+     batch-3    succeeded  attempts=1 message=indexed as v1: 1 chunk(s)
+     batch-4    succeeded  attempts=1 message=indexed as v1: 1 chunk(s)
+     batch-5    succeeded  attempts=1 message=indexed as v1: 1 chunk(s)
+     batch-6    succeeded  attempts=1 message=indexed as v1: 1 chunk(s)
+     batch-7    failed     attempts=1 message=extraction produced 0 characters from 'batch-7.md' (an empty file, or a scanned PDF with no text layer; OCR is not run here)
+   committed: 6 documents, 6 chunks
+   the 6 good documents are indexed and searchable NOW; the broken one failed alone
+   (per-JOB atomicity: a failed job commits nothing, and takes nothing down with it)
+
+F. CHUNK SIZE: chunk_words=120 (and its extremes), on MKB-030 (the ~2,000-word document whose answer is buried mid-text)
+   too small (3 words)    677 chunks, top hit carries 3 words: transfer takes effect...
+                          the answer ('...only by the current workspace owner...') is in the top hit: False
+   teaching default        23 chunks, top hit carries 120 words: each action. A handoff can involve tickets, reports, no...
+                          the answer ('...only by the current workspace owner...') is in the top hit: True
+   whole document           1 chunk, top hit carries 2029 words: The desk uses this section for opening a transfer reque...
+                          the answer ('...only by the current workspace owner...') is in the top hit: True
+   too small -> a hit is a fragment that cannot answer; too big -> one hit is the whole
+   document and the model pays for text it does not need. Measure on your own corpus.
+
+all sections ran; no network, no key, no model download

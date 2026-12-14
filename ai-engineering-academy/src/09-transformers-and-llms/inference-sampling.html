@@ -1,0 +1,96 @@
+<lede>A model’s scores do not choose one inevitable sentence: a decoding policy shapes which next token is selected. We can inspect temperature, top-k and top-p on a tiny language model, while being explicit that this does not demonstrate a real model’s reasoning, hallucinations or quality.</lede>
+
+<objectives><li>Distinguish the raw next-token distribution from sampling and generated text.</li><li>Explain temperature, top-k and top-p as different transformations of candidate probabilities.</li><li>Interpret entropy and compare seeded toy outputs without calling them quality benchmarks.</li><li>Explain the mechanism behind hallucinations and separate inference from training.</li></objectives>
+
+<prereq>Read the language-model lesson. All outputs come from ToyLM trained on invented tickets and run offline. No real provider is called.</prereq>
+
+<step id="what" title="Inference turns scores into a continuation">
+<p>Inference is using trained model state to process an input and produce an output. For a language model, one inference step computes candidate next-token probabilities; a decoding rule selects a token; the selected token is appended and the process repeats. “Sampling” is one way to select a token, not another name for training.</p><p>Temperature, top-k and top-p are controls over the distribution used by this ToyLM. The real-model behavior those settings produce is not reproduced by our scripted mechanism.</p>
+</step>
+
+<step id="why" title="The most likely continuation is not always the most useful">
+<p>Always selecting the largest probability can produce a bland or repetitive sequence. Random sampling allows variation, but may also select low-probability text. Decoding controls manage this trade-off; they do not verify facts.</p><p>Holtzman et al. describe likelihood-driven text degeneration and propose nucleus sampling, drawing from a dynamic nucleus while truncating the less reliable tail (<a href="https://arxiv.org/abs/1904.09751">arXiv:1904.09751</a>, abstract read 13 December 2026). Fan et al. describe top-k random sampling in story generation, sampling among the most likely candidates (<a href="https://arxiv.org/abs/1805.04833">arXiv:1805.04833</a>, section 5.4 read 13 December 2026). These sources motivate mechanisms, not a universal setting.</p>
+</step>
+
+<step id="relevance" title="Sampling settings are part of an application contract">
+<p>A support assistant that writes a short, predictable draft may begin evaluation with a lower temperature than a creative writing feature. That is a hypothesis to measure, not a guarantee. More variability may create more review work; less variability can repeat a bad or incomplete answer. Always test with representative tickets.</p><p>Training and inference also have different resource profiles. The Module 0 rule-of-thumb for plain float32 training with Adam is 16 bytes per parameter before activations; inference still needs weights and runtime memory. This arithmetic is not a performance or cost claim.</p>
+</step>
+
+<step id="internals" title="Temperature reshapes, truncation filters">
+<p>In ToyLM, temperature rescales log probabilities and normalizes them again: in the toy, values below one sharpen the distribution and values above one flatten it; zero selects the likeliest candidate. Top-k retains the k candidates with the highest probability and renormalizes them. Top-p retains the smallest descending-probability set reaching the requested cumulative mass, then renormalizes.</p><p>The order of applied controls can matter. This example applies temperature first, then an optional top-k, then optional top-p. A provider's exact controls and defaults are not asserted here.</p><diagram title="Sampling transforms a next-token distribution" caption="Each arrow identifies a distinct operation: model scores, optional temperature scaling, optional candidate truncation, then selection and context update.">
+flowchart TB
+ A["Context"] -->|model computes| B["Raw next-token probabilities"]
+ B -->|optional temperature rescales| C["Adjusted probabilities"]
+ C -->|optional top-k or top-p filters| D["Renormalized candidate set"]
+ D -->|random draw or toy greedy choice| E["Selected token"]
+ E -->|append to context| A
+</diagram>
+</step>
+
+<step id="lifecycle" title="Training is not the same as decoding">
+<p>Training adjusts model state using training data. Inference keeps that state fixed while producing a response for a request. Decoding is the step-by-step process during inference. A user asking for a different sampling setting is not necessarily retraining the model.</p><p>In a hosted system, API fields carry these settings; the exact names and semantics depend on the provider. The field names used in a real API example must be sourced to the recorded docs. This lesson does not execute a real-provider block.</p><diagram title="Separate training, inference and decoding" caption="The corpus changes weights during training. Inference loads those fixed weights and processes context. Decoding happens inside the repeated generation loop and does not update model weights.">
+flowchart TB
+ A["Training examples"] -->|fit model parameters| B["Fixed toy model"]
+ B -->|loaded by| C["Inference request"]
+ D["Prompt context"] -->|provides initial tokens| C
+ C -->|compute distribution| E["Decode one token"]
+ E -->|append and repeat| C
+ E -->|finish condition| F["Response"]
+</diagram>
+</step>
+
+<step id="visual" title="Greedy decoding can loop">
+<p>The ToyLM’s greedy output after <code>the</code> repeats a phrase: “export feature request : sort the export feature request : sort the”. This is a concrete example of repeatedly selecting the top candidate in this corpus. It demonstrates a failure mode of this toy mechanism, not a claim about all real models.</p><p>Sampling and truncation change the candidate set and observed continuation. They do not add a truth detector. The probabilities describe what the learned mechanism assigns, not whether a ticket event actually occurred.</p><diagram title="A greedy loop in the toy sequence" caption="The chosen most-likely token extends the context; repeated lookups can revisit the same token cycle. The labeled edges show how the loop feeds itself.">
+flowchart TD
+ A["Context: the"] -->|greedy selects export| B["export"]
+ B -->|next most likely: feature| C["feature"]
+ C -->|next most likely: request| D["request"]
+ D -->|next most likely: sort| E["sort"]
+ E -->|context later returns to the| A
+</diagram>
+</step>
+
+<step id="analogy" title="A shortlist with a dial and a cutoff">
+<p>Imagine a review queue of possible next words. Temperature is a dial that makes the queue more concentrated or more even. Top-k throws away every candidate below a fixed rank. Top-p keeps enough top candidates to cover a chosen share of the probability mass, so the shortlist can grow or shrink with the context.</p><p>The analogy breaks because real model distributions can be very large and behavior depends on implementation details. A dial does not tell you whether any candidate is true.</p>
+</step>
+
+<step id="numeric" title="Compare the captured probability shapes">
+<p>For context <code>the</code>, the raw ToyLM distribution has entropy 3.44 bits. At temperature 0.5 the captured entropy is 3.26 bits; at temperature 2.0 it is 3.54 bits. Top-k 3 leaves the three candidates <code>export</code>, <code>pro</code> and <code>login</code>, with renormalized probabilities 0.359, 0.346 and 0.295, and entropy 1.58 bits. Top-p 0.5 retains five candidates in this run, then renormalizes, giving entropy 2.32 bits.</p><p>Hand check: top-k's displayed values sum to <code>0.359 + 0.346 + 0.295 = 1.000</code> after rounding. Its entropy is lower because only a few candidates remain. The fixed-seed sample strings show what this toy emitted for each setting; the seed is there for reproducibility, not to imply a provider's sampling will be deterministic.</p><output id="m09/tokens_inference_sampling"/><p>For the resource comparison, the captured quantization arithmetic uses the Module 0 rule of thumb: 16 bytes per parameter for float32 weights, gradients and two optimizer values, before activations. It reports 0.1B parameters -> 1.6 GB. Inference avoids those training-state terms, but still requires weights and runtime memory. The arithmetic is a floor for discussion, not a workload forecast.</p><output id="m09/tokens_quantization"/>
+</step>
+
+<step id="python" title="Reproduce the toy distributions and continuations">
+<p>Run the script from its folder. It fixes random seeds for the generated examples. Try changing one setting and rerun; then capture and compare the distribution as well as the output text. Do not infer real-model quality from these sample strings.</p><codeblock lang="bash" title="Run offline">cd examples/m09
+python tokens_inference_sampling.py</codeblock><codeblock src="examples/offline_llm/toylm.py" fn="ToyLM" level="learning" title="Toy distribution transforms and generation"/><p>The class shown above holds all four controls in one place: temperature rescaling, top-k truncation, top-p truncation and the generation loop that calls them. For greedy generation, ToyLM sets probability one on the maximum-probability token at each step. The captured greedy line above shows the loop: it repeats “export feature request : sort the”. The same behavior and settings are not guaranteed for real APIs.</p>
+</step>
+
+<step id="realworld" title="Hallucination is a plausible continuation without a truth check">
+<p>A language model chooses text from learned probability patterns; that process does not inherently query an authoritative source for truth. A plausible statement may therefore be unsupported or wrong. The survey abstract by Ji et al. says deep-learning-based generation is prone to unintended hallucinated text that degrades performance and user expectations (<a href="https://arxiv.org/abs/2202.03629">arXiv:2202.03629</a>, abstract read 13 December 2026). We cite only that abstract-level claim.</p><p>The captured run shows the mechanism: the fixed-seed sample 'hi team , how do i invite a dark mode option on the invoice' is not one of the 1000 training texts, yet all 13 of its adjacent token pairs appear somewhere in training. Fluency here comes from recombining seen fragments, with no check that the sentence makes sense. The toy cannot demonstrate a real model's hallucinations, reasoning, instruction following or prompt sensitivity; a real model must be evaluated against task-specific evidence and error costs.</p>
+</step>
+
+<step id="enterprise" title="Meridian: tune sampling against support cases">
+<p>Meridian should store decoding settings with a prompt version and compare them on a golden ticket set. Review correctness, omissions, refusal/fallback behavior and output validity; use deterministic rules to bound actions and retrieval to supply current ticket details. A temperature setting alone is not a safety control.</p><meridian title="Stage 6: support replies need measured decoding"><p>Start a low-temperature experiment for terse support drafts, but keep it as an experiment until measured on real target models. Set an output token budget and stop conditions; preserve the exact settings in logs. The ToyLM’s fixed-seed outputs only demonstrate code mechanics, not a provider’s response quality or determinism.</p></meridian>
+</step>
+
+<step id="mistakes" title="A knob does not make text factual">
+<p><strong>Temperature zero is deterministic everywhere:</strong> this is only asserted for this toy, where it chooses the likeliest token. No real API determinism claim is verified.</p><p><strong>Higher temperature means better creativity:</strong> it changes the distribution; quality is a separate evaluation.</p><p><strong>Top-p equals a fixed number of candidates:</strong> it uses cumulative probability, so candidate count can vary.</p><p><strong>Sampling prevents hallucinations:</strong> no. None of the settings adds external verification.</p><callout type="warn" title="What the stand-in does not show"><p>ToyLM is a bigram model trained on synthetic tickets. It does not understand meaning, reason, follow instructions or reproduce real-model hallucinations, refusals, prompt sensitivity or quality. All observed outputs are stand-in outputs.</p></callout>
+</step>
+
+<step id="proscons" title="Decoding trades variation against concentration">
+<p><strong>Advantages:</strong> sampling exposes a useful control over variation; truncation can remove low-ranked candidates; fixed seeds make toy experiments reproducible. <strong>Disadvantages:</strong> outputs can vary, truncation can exclude a useful candidate, and concentration can repeat a flawed pattern.</p><p>Evaluation and validation add engineering effort, but are cheaper than treating an unverified answer as fact. The scripts cost local CPU time and no provider spend.</p>
+</step>
+
+<step id="alternatives" title="Choose generation or deterministic logic by consequence">
+<p>For ticket status, query a database. For a strict response format, validate against a schema. For language drafting, let a model propose text and keep a human review or guarded action boundary when mistakes matter. Retrieved evidence can reduce unsupported claims but cannot guarantee that generation uses it correctly.</p><p>When no variability is needed, use deterministic code. Sampling is optional, not an objective in itself.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What is the difference between inference and sampling?" ><p>Inference uses a trained model on an input. Sampling is one decoding method used during generation to select a next token from a probability distribution. The terms describe different parts of the execution.</p></qa><qa level="fundamental" q="What does temperature do in this toy?" ><p>It rescales log probabilities and normalizes them; a smaller positive value sharpens and a larger value flattens the distribution. Zero uses the likeliest token in ToyLM. That behavior must not be generalized to every API.</p></qa><qa level="intermediate" q="How does top-p differ from top-k?" ><p>Top-k retains a fixed count of highest-ranked candidates. Top-p keeps the smallest descending set whose original cumulative probability reaches a threshold, then renormalizes. Candidate count can change by context.</p></qa><qa level="intermediate" q="Why is a plausible answer not proof of truth?" ><p>The generation mechanism predicts plausible continuations and does not inherently check them against an authoritative source. Retrieve and validate facts from the system of record.</p></qa><qa level="advanced" q="A real model repeats with low temperature. What do you do?" ><p>Reproduce the case, inspect prompts, settings and context, then evaluate changes on a representative set. Consider bounded output, retrieval, prompt revisions or another decoding configuration. Do not assume raising temperature improves factuality.</p></qa><qa level="advanced" q="What does an entropy change establish?" ><p>For the measured toy distribution it establishes that probability mass became more or less concentrated. It does not establish semantic quality, truth, or real-model performance.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: predict before changing one decoding control">
+<p>Pick a context, predict which distribution will have lower entropy after filtering, then compare raw, temperature, top-k and top-p distributions. Run the reference solution and explain one difference between distribution and sampled string. Then write one test that prevents an unverified sample from being used as a ticket status. Reference solution: <code>examples/m09/solutions/tokens_inference_sampling_solution.py</code>.</p><codeblock src="examples/m09/solutions/tokens_inference_sampling_solution.py" level="learning" title="Reference exercise solution"/><output id="m09/tokens_inference_sampling_solution"/>
+</step>
+
+<step id="senior" title="Evaluate behavior you cannot infer from the knob">
+<p>Keep prompt, context, model identifier, settings and output together in an evaluation trace, while protecting sensitive ticket data. Build golden tests and a validation boundary. A stand-in can test your deterministic plumbing; it cannot tell you a real model’s hallucination rate, tool-choice quality or prompt sensitivity. That requires evaluating the actual target model, which this offline guide intentionally does not call.</p><p>Next: <a href="lesson:m09/quantization">quantization</a> and <a href="lesson:m10/prompting">prompting</a>.</p>
+</step>

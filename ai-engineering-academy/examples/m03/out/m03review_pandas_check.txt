@@ -1,0 +1,17 @@
+rows in: 12 | distinct plans: 8 | distinct ids: 9
+rows out: 9 | distinct plans: 3 | distinct ids: 9
+plan counts: {'free': 3, 'pro': 3, 'enterprise': 3}
+
+check(clean_df): all asserts passed on 9 rows
+  1. 9 rows out, order preserved            PASS
+  2. ticket_id unique                       PASS
+  3. exactly three plan values              PASS
+  4. no negative first_response_min         PASS
+  5. no satisfaction == 9 left              PASS
+  6. impossible values became NaN: 2       PASS
+
+check(raw) raises AssertionError as it should:
+    AssertionError: expected 9 rows (12 in, 1 exact duplicate, 2 repeated ids dropped), got 12
+
+a print can be ignored; an assert cannot. That is why the data check is
+assert-based: the pipeline stops the moment its claim about the data is false.

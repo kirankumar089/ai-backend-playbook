@@ -1,0 +1,13 @@
+TOY 3D with a fifth document added: dot products against query=[0.9, 0.1, 0.0]
+  refund           [1.0, 0.0, 0.0] dot query = 0.90
+  payment return   [0.8, 0.2, 0.0] dot query = 0.74
+  invoice question [0.5, 0.5, 0.0] dot query = 0.50
+  password reset   [0.0, 1.0, 0.0] dot query = 0.10
+  weather report   [0.0, 0.0, 1.0] dot query = 0.00
+ranking: refund(0.90) > payment return(0.74) > invoice question(0.50) > password reset(0.10) > weather report(0.00)
+the added 'invoice question' row lands between the originals; check each product by hand
+corpus paraphrase (own wording of q01): 'How long after a charge can I still ask for my money back?'
+  words_used=['long', 'after', 'charge', 'still', 'ask', 'money', 'back']; coverage=(7, 7)
+  top3: [('MKB-018', 0.922), ('MKB-003', 0.917), ('MKB-030', 0.903)]; gold MKB-001 rank: 12 at 0.872
+  the failure half: full coverage is not a hit; this paraphrase drops the topic word 'refund'
+  and gold MKB-001 only reaches rank 12, so explain the miss instead of trusting the average

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a language model is: predicting the next token · AI Engineering Academy</title>
+<meta name="description" content="A language model is not a sentence machine with a hidden fact-checker. It is a function that assigns probabilities to possible next tokens; generation turns those scores into text, one step at a time. We will count every step in a small, honest model trained on invented support tickets.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 9 · Transformers &amp; LLMs</a></div><ul class="nav-list"><li class="nav-item current" data-lesson="m09/language-models"><a href="language-models.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>What a language model is: predicting the next token<span class="nav-meta">2.5 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m09/tokenization-bpe"><a href="tokenization-bpe.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>Tokens, vocabulary and token IDs<span class="nav-meta">2.5 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m09/embeddings-positional"><a href="embeddings-positional.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Embeddings and positional encoding<span class="nav-meta">3 h · phase 7</span></span></a></li><li class="nav-item" data-lesson="m09/attention-qkv"><a href="attention-qkv.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Self-attention: queries, keys and values<span class="nav-meta">3.5 h · phase 7</span></span></a></li><li class="nav-item" data-lesson="m09/multihead-transformer-block"><a href="multihead-transformer-block.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Multi-head attention and the transformer block<span class="nav-meta">3 h · phase 7</span></span></a></li><li class="nav-item" data-lesson="m09/transformer-architecture"><a href="transformer-architecture.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>The full architecture: encoder, decoder and decoder-only (diagram D)<span class="nav-meta">3 h · phase 7</span></span></a></li><li class="nav-item" data-lesson="m09/gpt-conceptual"><a href="gpt-conceptual.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>GPT-style models, parameters and weights<span class="nav-meta">2.5 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m09/pretraining-sft"><a href="pretraining-sft.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>Pretraining, fine-tuning, instruction tuning and SFT<span class="nav-meta">2.5 h · phase 7</span></span></a></li><li class="nav-item" data-lesson="m09/rlhf-dpo"><a href="rlhf-dpo.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>RLHF and DPO<span class="nav-meta">3 h · phase 7</span></span></a></li><li class="nav-item" data-lesson="m09/prompt-journey"><a href="prompt-journey.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>What happens when you send a prompt to ChatGPT (diagram E)<span class="nav-meta">3 h · phase 7</span></span></a></li><li class="nav-item" data-lesson="m09/inference-sampling"><a href="inference-sampling.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">11</span><span>Inference: temperature, top-k, top-p and hallucinations<span class="nav-meta">3 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m09/gpu-memory-kv-cache"><a href="gpu-memory-kv-cache.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">12</span><span>Why LLMs need GPUs: VRAM, model loading and the KV cache<span class="nav-meta">3 h · phase 7</span></span></a></li><li class="nav-item" data-lesson="m09/quantization"><a href="quantization.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">13</span><span>Quantisation and model sizes<span class="nav-meta">2.5 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m09/open-vs-proprietary"><a href="open-vs-proprietary.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">14</span><span>Open-weight and proprietary models, and model limitations<span class="nav-meta">2 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m09/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 7</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item current"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 9</a></span><span>Lesson 1 of 14</span></p><h1>What a language model is: predicting the next token</h1><p class="lede">A language model is not a sentence machine with a hidden fact-checker. It is a function that assigns probabilities to possible next tokens; generation turns those scores into text, one step at a time. We will count every step in a small, honest model trained on invented support tickets.</p><div class="meta-row"><span class="pill accent">2.5 h study + practice</span><span class="pill">Module 9 · Transformers &amp; LLMs</span><span class="pill green">Phase 2</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Describe a language model as text-so-far to a next-token probability distribution.</li><li>Trace training-by-counting and the generation loop in the offline ToyLM.</li><li>Work out a conditional probability by hand and interpret entropy as uncertainty.</li><li>Explain why a plausible continuation can still be false, and what longer context changes.</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> You need the earlier ideas of training, inference and parameters from Module 1, and basic Python. The example is synthetic and runs offline with Python 3.13; no API key, network, GPU or model download is used.</p></header>
+
+
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">A next-token distribution, not a fact database</h2>
+<p>A language model maps the text so far to a probability distribution over possible next tokens. “Distribution” here means a list of candidate tokens and non-negative scores that add to one. The model has not yet selected a continuation. Generation is the surrounding loop: select a token, append it to the context and ask again.</p><p>Our small <code>ToyLM</code> is a bigram model: it only looks at the previous token. It learns by counting which token followed which in synthetic support tickets. A neural network computes this mapping in modern large language models; that mechanism is taught later in <a href="attention-qkv.html">self-attention</a> and <a href="../06-deep-learning/layers-forward-propagation.html">neural networks</a>. We do not need those internals to define the behavior.</p>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">A common interface for many text tasks</h2>
+<p>Predicting the next piece of text is a general operation. The same interface can continue a sentence, draft a reply, or produce code-shaped text. That does not mean the model has a separate verified database for each task: it produces likely continuations from what it learned.</p><p>In a backend analogy, a function receives context and returns a ranked set of possible next values. The interface is simple; determining whether a whole answer is useful or true is not.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Why backend engineers need the probability view</h2>
+<p>When an API returns text, it can feel like an ordinary response object. Underneath, generation makes repeated choices. That matters for latency, output length, truncation and testing. It also explains why a polished answer is not the same as a verified answer: the next-token objective does not itself check the ticket database or the truth of a claim.</p><p>The rest of Module 10 will add prompts, validation and tools. This lesson gives the model boundary that those controls must surround.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">Training by counting; inference by lookup</h2>
+<p>The training corpus is split into tokens. For every adjacent pair, the ToyLM increments a counter. At inference, if the previous token was <code>the</code>, it divides each following-token count by the total count after <code>the</code>. Those fractions form the distribution. The model's learned state is a set of counts, not a set of human-written support rules.</p><p>It then samples a candidate, appends it, and repeats. The special end token can stop generation; the example also accepts a maximum length. A network-based model replaces the count table with learned numeric parameters, but the input/output loop remains understandable in this toy.</p><figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+ A[&quot;Synthetic ticket text&quot;] --&gt;|split into tokens| B[&quot;Adjacent token pairs&quot;]
+ B --&gt;|increment counts| C[&quot;Next-token count table&quot;]
+ D[&quot;Prompt text&quot;] --&gt;|tokenize| E[&quot;Current context&quot;]
+ E --&gt;|look up previous token| F[&quot;Next-token probabilities&quot;]
+ F --&gt;|sampling rule chooses| G[&quot;One next token&quot;]
+ G --&gt;|append token| E
+ G --&gt;|if end token selected| H[&quot;Stop and return text&quot;]" role="img" aria-label="Training and generation in the small language model"></div><noscript><pre>flowchart TB
+ A["Synthetic ticket text"] --&gt;|split into tokens| B["Adjacent token pairs"]
+ B --&gt;|increment counts| C["Next-token count table"]
+ D["Prompt text"] --&gt;|tokenize| E["Current context"]
+ E --&gt;|look up previous token| F["Next-token probabilities"]
+ F --&gt;|sampling rule chooses| G["One next token"]
+ G --&gt;|append token| E
+ G --&gt;|if end token selected| H["Stop and return text"]</pre></noscript></div><figcaption><strong>Training and generation in the small language model.</strong> Training counts adjacent token pairs. At inference each labelled arrow carries the current context or next-token distribution; the selected token returns to the context for the next prediction.</figcaption></figure>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">From training corpus to returned text</h2>
+<p>There are two separate phases. Training consumes the corpus and builds counts. Inference consumes a prompt and those fixed counts, makes one choice at a time, and returns the resulting text. The toy can be trained once and used for many prompts. Its synthetic corpus is not evidence about real support traffic.</p><p>Unlike an ordinary function that computes a single exact result from a full input, sampling may choose among several continuations. A fixed seed makes this toy's experiment repeatable; that observation is not a statement about real service behavior.</p><figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+ A[&quot;Synthetic corpus&quot;] --&gt;|training counts| B[&quot;Toy model table&quot;]
+ B --&gt;|loaded for inference| D[&quot;Context from prompt&quot;]
+ D --&gt;|query current token| E[&quot;Probability distribution&quot;]
+ E --&gt;|sampling chooses token| F[&quot;Append to generated text&quot;]
+ F --&gt;|next loop uses appended token| D
+ F --&gt;|end token or length cap| G[&quot;Returned continuation&quot;]" role="img" aria-label="The two-phase language-model lifecycle"></div><noscript><pre>flowchart TB
+ A["Synthetic corpus"] --&gt;|training counts| B["Toy model table"]
+ B --&gt;|loaded for inference| D["Context from prompt"]
+ D --&gt;|query current token| E["Probability distribution"]
+ E --&gt;|sampling chooses token| F["Append to generated text"]
+ F --&gt;|next loop uses appended token| D
+ F --&gt;|end token or length cap| G["Returned continuation"]</pre></noscript></div><figcaption><strong>The two-phase language-model lifecycle.</strong> The upper path is offline learning. The lower path is online generation; its return arrow shows each newly selected token becomes later context.</figcaption></figure>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">One context, many plausible next steps</h2>
+<p>Imagine a ticket opening with “the”. The model does not see the future sentence; it has a probability for each token seen after that context in training. A sampling policy turns those scores into one token. A sentence develops through repeated choices, so each choice affects the next context.</p><p>The thin arrows in this diagram are deliberately labelled with the role of each value. It shows the mechanism, not a guarantee that any candidate is sensible.</p><figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TD
+ A[&quot;Context: the&quot;] --&gt;|lookup key| B[&quot;Count table&quot;]
+ B --&gt;|candidate scores| C[&quot;export .124; pro .119; others&quot;]
+ C --&gt;|sampling policy| D[&quot;Selected token&quot;]
+ D --&gt;|append to prompt| E[&quot;Updated context&quot;]
+ E --&gt;|next prediction reads it| B" role="img" aria-label="One prediction step"></div><noscript><pre>flowchart TD
+ A["Context: the"] --&gt;|lookup key| B["Count table"]
+ B --&gt;|candidate scores| C["export .124; pro .119; others"]
+ C --&gt;|sampling policy| D["Selected token"]
+ D --&gt;|append to prompt| E["Updated context"]
+ E --&gt;|next prediction reads it| B</pre></noscript></div><figcaption><strong>One prediction step.</strong> The context supplies the lookup key; probabilities are passed to the chooser; the chosen token is appended and becomes the next context.</figcaption></figure>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">Autocomplete with a learned, changing shortlist</h2>
+<p>Think of autocomplete in an editor, but replace its single suggestion with a list of candidates and their relative weights. After you type one candidate, autocomplete runs again with the longer context. This captures the sequence loop.</p><p>The analogy breaks because a production language model has learned parameters and a much richer mapping than this table. Neither autocomplete nor the toy analogy promises factual correctness.</p>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Hand-check one next-token probability</h2>
+<p>The captured run reports that in the synthetic corpus the token <code>export</code> followed <code>the</code> 107 times, among 863 recorded transitions after <code>the</code>. So the conditional probability is <code>107 / 863 = 0.124</code> to three decimals. The other candidates share the remaining probability; their scores all sum to one.</p><p>The same run reports entropy of 3.44 bits, which can be pictured as the uncertainty of about 10.88 equally likely choices (<code>2**3.44</code>). This is an intuition, not a claim that there are exactly that many candidates. Entropy is calculated from every positive probability, not just the printed top candidates.</p><div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Synthetic support-ticket corpus; context is the previous token: the
+top next tokens (token: probability):
+  export: 0.124
+  pro: 0.119
+  login: 0.102
+  logo: 0.102
+  report: 0.101
+  total probability: 1.000
+uncertainty: 3.44 bits; perplexity intuition: 2**3.44 = 10.88 equally likely choices
+hand check: P(export | the) = 107/863 = 0.124
+one seeded continuation: logo on the logo on our records since
+one-token table entries: 321; two-token-context table entries: 551
+among 200 fixed-seed samples, exact training-text copies: bigram 4; trigram 39
+seeded sample not in training data: good morning , feature request : sort the colour of my dashboard thanks
+This is a mechanism demo on invented tickets, not a quality comparison.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Run and inspect the learning loop</h2>
+<p>From the academy folder, run the captured example with your activated course environment. It loads the synthetic tickets using explicit UTF-8 encoding. The top five entries are sorted by descending probability and then token, so the display order does not depend on hash iteration.</p><div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run from the academy folder</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m09
+python tokens_language_models.py</code></pre></div><div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">The bigram model class and uncertainty</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>class ToyLM:
+    def __init__(self, texts):
+        self.counts = defaultdict(Counter)
+        for t in texts:
+            toks = [START] + tokenize(t) + [END]
+            for a, b in zip(toks, toks[1:]):
+                self.counts[a][b] += 1
+        self.vocab = sorted({w for c in self.counts.values() for w in c} | set(self.counts))
+
+    def next_probs(self, prev):
+        """The model's output: a probability for every token that ever followed `prev`. They sum to 1."""
+        c = self.counts[prev]
+        total = sum(c.values())
+        return {w: n / total for w, n in c.items()}
+
+    # ---- the three knobs a real API exposes -------------------------------------------------------------------------
+    @staticmethod
+    def apply_temperature(probs, temperature):
+        """Rescale probabilities. temperature &lt; 1 sharpens (the likeliest token gets likelier), &gt; 1 flattens. 0 means 'always the likeliest'."""
+        if temperature &lt;= 0:
+            best = max(probs, key=probs.get)
+            return {w: (1.0 if w == best else 0.0) for w in probs}
+        logits = {w: math.log(p) / temperature for w, p in probs.items()}
+        m = max(logits.values())
+        exp = {w: math.exp(v - m) for w, v in logits.items()}
+        z = sum(exp.values())
+        return {w: v / z for w, v in exp.items()}
+
+    @staticmethod
+    def top_k(probs, k):
+        """Keep only the k likeliest tokens, then renormalise so they sum to 1 again."""
+        keep = dict(sorted(probs.items(), key=lambda kv: (-kv[1], kv[0]))[:k])
+        z = sum(keep.values())
+        return {w: p / z for w, p in keep.items()}
+
+    @staticmethod
+    def top_p(probs, p):
+        """Keep the smallest set of likeliest tokens whose probabilities add up to at least p ('nucleus' sampling), then renormalise."""
+        keep, total = {}, 0.0
+        for w, pr in sorted(probs.items(), key=lambda kv: (-kv[1], kv[0])):
+            keep[w] = pr
+            total += pr
+            if total &gt;= p:
+                break
+        z = sum(keep.values())
+        return {w: pr / z for w, pr in keep.items()}
+
+    def generate(self, rng, prompt="", temperature=1.0, top_k=None, top_p=None, max_tokens=20, trace=None):
+        """Generate one token at a time. `trace`, if a list, receives (previous token, distribution actually sampled from, chosen token)."""
+        toks = [START] + tokenize(prompt)
+        out = []
+        for _ in range(max_tokens):
+            probs = self.next_probs(toks[-1]) if toks[-1] in self.counts else self.next_probs(START)
+            probs = self.apply_temperature(probs, temperature)
+            if top_k:
+                probs = self.top_k(probs, top_k)
+            if top_p:
+                probs = self.top_p(probs, top_p)
+            words = sorted(probs)
+            choice = rng.choices(words, weights=[probs[w] for w in words])[0]
+            if trace is not None:
+                trace.append((toks[-1], dict(probs), choice))
+            if choice == END:
+                break
+            toks.append(choice)
+            out.append(choice)
+        return " ".join(out)
+
+def entropy_bits(probs):
+    """How uncertain the model is about the next token, in bits: 0 = certain, log2(n) = n equally likely options."""
+    return -sum(p * math.log2(p) for p in probs.values() if p &gt; 0)</code></pre></div><p>The class shown above holds the counting table, the probability lookup and the generation loop; the function shown with it summarises uncertainty. The same run also builds a separate trigram table conditioned on two preceding tokens: 551 table entries against the bigram's 321, and among 200 fixed-seed samples, 39 trigram outputs were exact training-text copies against 4 for the bigram. Longer context in this count-based toy preserves longer fragments and copies more verbatim text, at the price of a larger table; the printed 'seeded sample not in training data' line is a bigram sample that never appeared verbatim in the corpus. This is a mechanism demonstration on invented tickets; it does not establish that a bigger memory or a neural network always produces better answers.</p>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">The same loop can write useful or useless text</h2>
+<p>A continuation system may be used for drafting support replies, code completion, classification-like responses, translation or summarization. Those are application tasks built around a text-generation mechanism. For a high-stakes response, compare the output to source records or a human decision rather than treating fluent prose as evidence.</p><p>The captured continuation can be grammatically shaped and still be a random-seeming mix of phrases. The text corpus is synthetic, so this demonstrates the mechanism only, not real-world usefulness.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: generation sits behind controls</h2>
+<p>Meridian's future assistant will receive a ticket and a question, then produce a draft. This lesson implies a contract: cap the text supplied and generated, log which inputs were used, validate important fields, and keep factual lookup in a database tool or retrieval layer. Generation itself cannot confirm ticket status.</p><div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stage 6: the chatbot begins with a next-token loop</header><p>For a support response, reserve a token budget for ticket context plus the question and instructions, then a separate output allowance. The tokenization lesson makes the budget countable. The sampling lesson examines settings; a low temperature may be a sensible starting experiment for a consistent support tone, but it is not a real-model quality guarantee. Evaluate real outputs before deciding.</p></div>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Do not mistake fluent sequence for verified meaning</h2>
+<p><strong>“It predicts the next word.”</strong> More precisely, it predicts a distribution over tokens; a token can be shorter or longer than a word.</p><p><strong>“The highest probability gives the best answer.”</strong> That is a decoding choice, not a truth check. A likely continuation can repeat, omit a caveat or assert something unsupported.</p><p><strong>“The corpus is reality.”</strong> This corpus contains invented tickets. Its results illustrate counting behavior only. Real outputs, hallucinations, instruction following and reasoning quality are not demonstrated here.</p><div class="callout warn"><p class="callout-title">What the stand-in does not show</p><p>The bigram ToyLM learns from synthetic tickets and remembers only one previous token. It does not understand, answer facts, follow instructions, reason, or reproduce real-model hallucinations or quality. Its output is not evidence of how a provider behaves.</p></div>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">A small model makes the loop visible</h2>
+<p><strong>Advantages:</strong> no network, no spend, tiny compute demand, reproducible seeded sampling, and a table that lets you inspect every count. It teaches the generation mechanism directly.</p><p><strong>Limits:</strong> it has a short context, synthetic data, crude word tokenization and no language understanding. Training-by-counting is not the neural-network computation used by modern LLMs. A larger model has more context and learned parameters, but those alone do not guarantee truth.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Use a rule or retrieval when the answer is known</h2>
+<p>For an exact ticket status, query the ticket system. For a finite routing policy, a rule or classifier may be easier to validate. Use generation when flexible text is valuable, while retaining deterministic checks around sensitive decisions. Retrieval can put evidence into the prompt, but evidence still needs checking and citations; it is covered later in Module 11.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does a language model return before text is generated?</summary><div class="answer"><p>A probability distribution over candidate next tokens given the current context. A decoder selects a token from it, appends it, and repeats. Separating prediction from decoding helps diagnose generation behavior.</p></div></details><details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does the ToyLM learn?</summary><div class="answer"><p>It counts token transitions in synthetic text. It does not learn facts or semantic intent. That simplification is useful because a learner can inspect the evidence that forms a probability.</p></div></details><details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>How do training and inference differ here?</summary><div class="answer"><p>Training accumulates counts from the corpus to form a fixed table. Inference uses the table to score candidates for a prompt, chooses one, and continues. Keeping the phases distinct informs deployment and resource planning.</p></div></details><details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Why can a generated sentence be fluent but false?</summary><div class="answer"><p>The next-token objective rewards plausible continuations in its learned patterns, not checking each statement against an authoritative source. Add retrieval, validation or human review according to the consequence of error.</p></div></details><details class="qa"><summary><span class="qa-tag advanced">advanced</span>What changes when the context grows from one previous token to two?</summary><div class="answer"><p>The model can condition the next-token counts on more history. In the captured run the two-token-context table has 551 entries against 321, and among 200 fixed-seed samples, 39 trigram outputs were exact training-text copies against 4 for the bigram: longer context preserves longer fragments and copies more verbatim text. The captured synthetic comparison is a mechanism demonstration, not a quality benchmark.</p></div></details><details class="qa"><summary><span class="qa-tag advanced">advanced</span>What does entropy tell you about the next-token distribution?</summary><div class="answer"><p>It summarizes uncertainty: concentrated probability has lower entropy; more spread-out probability has higher entropy. Converting 3.44 bits to 2**3.44 gives an effective-choice intuition, not a literal candidate count. It says nothing by itself about factual correctness.</p></div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Exercise: predict before running</h2>
+<p>Before running the reference solution, predict the most likely next token after <code>the</code>. Then write a short script importing <code>make_model</code> to print that token, its probability, and a seeded continuation. Extend it to compare one- and two-token context table entry counts using the provided trigram pattern in the main example. Explain what the count indicates and what it cannot prove. The runnable reference solution is <code>examples/m09/solutions/tokens_language_models_solution.py</code>.</p><div class="code-block" data-lang="python"><div class="code-bar"><span class="code-title">Reference exercise solution</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>"""Extra runnable reference solutions for the Module 9 tokens lessons."""
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "examples"))
+from offline_llm.toylm import make_model
+
+
+def main():
+    model = make_model()
+    print("Exercise: predict the likeliest next token after 'the' by hand.")
+    print("  answer: export; compare the printed counts in tokens_language_models.py")
+    print("Exercise: run three independent samples with a fixed seed family.")
+    for seed in (2, 7, 11):
+        print(f"  seed {seed}: {model.generate(random.Random(seed), prompt='the', max_tokens=8)}")
+
+
+if __name__ == "__main__":
+    main()</code></pre></div><div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Exercise: predict the likeliest next token after 'the' by hand.
+  answer: export; compare the printed counts in tokens_language_models.py
+Exercise: run three independent samples with a fixed seed family.
+  seed 2: update thanks
+  seed 7: invoice format since yesterday
+  seed 11: logo on the logo on our records since</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">Treat generation as an untrusted dependency</h2>
+<p>Design the boundary as if the model were a service that may return a plausible but unsupported value. Cap context, validate outputs, distinguish model text from database facts, preserve an audit trace, and define what happens when output is missing or malformed. Evaluate the real model against representative support cases; a toy's score or wording cannot substitute.</p><p>Reading next: <a href="tokenization-bpe.html">tokens and token IDs</a>, followed by <a href="../10-generative-ai/prompting.html">prompting</a> and <a href="../10-generative-ai/structured-outputs.html">structured outputs</a>.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m09/language-models" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="../03-python-for-ai/interview.html"><span class="dir">Previous</span><span class="ttl">Module review &amp; interview preparation</span></a><a class="next" href="tokenization-bpe.html"><span class="dir">Next</span><span class="ttl">Tokens, vocabulary and token IDs</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

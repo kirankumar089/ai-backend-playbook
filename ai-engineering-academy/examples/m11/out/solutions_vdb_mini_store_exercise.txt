@@ -1,0 +1,2 @@
+filtered top-2=['a', 'c']; deleted=b; remaining=['a', 'c']
+Assertions passed: ids, scores' order, filtering, and deletion.

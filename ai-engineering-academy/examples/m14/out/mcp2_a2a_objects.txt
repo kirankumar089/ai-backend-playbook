@@ -1,0 +1,12 @@
+TaskState members : ['SUBMITTED', 'WORKING', 'COMPLETED', 'FAILED', 'CANCELED', 'INPUT_REQUIRED', 'REJECTED', 'AUTH_REQUIRED']
+Role members      : ['USER', 'AGENT']
+
+Agent Card (JSON over the wire):
+  {"capabilities": {"streaming": false}, "defaultInputModes": ["text"], "defaultOutputModes": ["text"], "description": "Looks up answers in the Meridian help centre", "name": "meridian-researcher", "skills": [{"description": "BM25 search of the help centre", "id": "kb-search", "name": "search", "tags": ["search"]}], "version": "1.0.0"}
+Message:
+  {"messageId": "m-1", "parts": [{"text": "Which plans allow API access?"}], "role": "ROLE_USER"}
+Task:
+  {"contextId": "ctx-7", "id": "task-42", "status": {"state": "TASK_STATE_SUBMITTED"}}
+
+artifact fields : ['artifact_id', 'name', 'description', 'parts', 'metadata', 'extensions']
+part fields     : ['text', 'raw', 'url', 'data', 'metadata', 'filename', 'media_type']

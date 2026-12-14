@@ -1,0 +1,22 @@
+regex tokens keep word pieces, split punctuation: ['NOT', 'working', 'customer\u2019s', 'invoices', 'Caf\xe9']
+lowercase and punctuation handled: ['not', 'working', 'customer\u2019s', 'invoices', 'caf\xe9']
+Unicode letters and curly apostrophe example: ['NOT', 'working', 'customer\u2019s', 'invoices', 'Caf\xe9']
+contraction example: ["can't", 'sign', 'in']
+tiny dictionary examples: ['invoice', 'payment', 'mouse', 'good']
+Porter stem examples: [('invoice', 'invoic'), ('invoices', 'invoic'), ('customers', 'custom'), ('running', 'run')]
+safe stop list removes not: False
+safe outputs preserve negation: ['service', 'working'] ['service', 'not', 'working']
+bad stop list removes not: True
+after bad stop removal positive == negative: ['service', 'working'] ['service', 'working'] True
+preserving not distinguishes negation: ['service', 'working'] ['service', 'not', 'working']
+synthetic ticket corpus: vocabulary sizes after transformations
+regex tokens, case kept: 114
+lowercase: 114
+lowercase + stop list: 98
+lowercase + stop list + Porter: 97
+lowercase + stop list + tiny lemma: 98
+literal keyword 'thanks' ticket hits: 182
+stem keyword 'thanks' ticket hits: 312
+extra literal-query matches caused by thank/thanks merge: 130
+extra matches contain the distinct token 'thank': True
+interpretation: these are false positives for an exact-literal query, not a semantic quality benchmark

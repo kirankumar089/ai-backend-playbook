@@ -1,0 +1,11 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-13",
+ "packages": {
+  "anthropic": "2.20.0",
+  "numpy": "2.5.5"
+ },
+ "timing": false,
+ "cmd": "python rag_architecture_demo.py"
+}

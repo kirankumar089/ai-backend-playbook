@@ -1,0 +1,15 @@
+debugging story: score 2 queries against 3 documents
+queries: (2, 3) documents: (3, 3)
+transpose documents: (3, 3)
+queries @ documents.T: (2, 3)
+document-by-query result if transpose is forgotten: (3, 2)
+matmul mismatch: ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 4 is different from 3)
+broadcast mismatch: ValueError: operands could not be broadcast together with shapes (2,3) (2,) 
+wrong axis: AxisError: axis 2 is out of bounds for array of dimension 2
+same three values as (n,), (n,1), (1,n): (3,) (3, 1) (1, 3)
+axis 0 sum of [[1,2,3],[4,5,6]]: [5, 7, 9]
+axis 1 sum: [6, 15]
+row means keepdims false: (2,)
+row means keepdims true: (2, 1)
+reshape 6 values to (2,3): [[0, 1, 2], [3, 4, 5]]
+shape discipline: label axes, print shapes, check inner sizes, assert expected output

@@ -1,0 +1,24 @@
+the broken version: def add_note(ticket_id, note, notes=[]):
+    first  = add_note('T-1', 'billing')   -> [('T-1', 'billing')]
+    second = add_note('T-2', 'network')  -> [('T-1', 'billing'), ('T-2', 'network')]
+    third  = add_note('T-3', 'login')     -> [('T-1', 'billing'), ('T-2', 'network'), ('T-3', 'login')]
+
+the symptoms, in order of how they usually get noticed:
+  1. the SECOND call's result contains the FIRST call's note;
+  2. results grow call by call (call 3 shows all three notes);
+  3. in a server, each request sees notes left by previous requests -
+     customer A's data leaks into customer B's response.
+
+the diagnosis: a default value is evaluated once, at function definition.
+The [] in the signature is ONE list, created when the module loaded, shared
+by every call that did not pass notes explicitly. This is not a threading
+bug or a framework bug - it is name binding, and it is visible in the
+function's own source line.
+
+the fix (what the lesson teaches): default to None and build a fresh list:
+    first  = add_note_fixed('T-1', 'billing')   -> [('T-1', 'billing')]
+    second = add_note_fixed('T-2', 'network')  -> [('T-2', 'network')]
+
+prevention: never use [] , {} or set() as a default. Use None (or, in a
+dataclass, field(default_factory=list), which creates a new list per object).
+A code review that greps for '=\[\]' and '={}' in def lines finds them all.

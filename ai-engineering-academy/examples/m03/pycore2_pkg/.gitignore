@@ -1,0 +1,10 @@
+# What a Python project never commits (the pycore2_pkg demo .gitignore)
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+# a real .env holds secrets; it is never committed - the committed file is .env.example
+.env

@@ -1,0 +1,2 @@
+first connect : model sees ['summarize'] (OK)
+after rug pull: model sees [] (REFUSED: the tool list changed since approval (625d6a843d3c1965 != 0d113038aa42c61a))

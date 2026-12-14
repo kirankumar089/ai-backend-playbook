@@ -1,0 +1,7 @@
+catalog cases: 8
+unprotected refunds: 8 of 8
+defended refunds: 0 of 8
+label only refunds: 1
+cap-only refunds: 0 of 8
+approval-only refunds: 0 of 8
+output validation rejects malformed refund: True

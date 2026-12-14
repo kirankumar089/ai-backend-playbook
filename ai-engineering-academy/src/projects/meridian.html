@@ -1,0 +1,79 @@
+<page title="Meridian: the project we build throughout" lede="One realistic enterprise assistant, grown in eighteen stages. Every technology in this academy enters Meridian only when a concrete problem demands it, and each time we ask two questions: was it necessary, and what does it cost to run?"/>
+
+<sec id="what" label="The product" title="What Meridian does" toc="The product">
+<p>Meridian is an <strong>enterprise knowledge and automation assistant</strong> for a fictional company's support organisation. People send it questions and support tickets. It finds the answer in the company's own documents, says where the answer came from, and, only with a human's approval, takes actions in company systems such as replying to a customer or updating a ticket.</p>
+<p>It was chosen because one product contains every kind of AI work an engineer is asked to do: predicting numbers, sorting things into categories, understanding text, answering from documents, calling tools, and acting. It also contains the kinds of failure that matter at work: a confident wrong answer, a leaked document, a runaway bill.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Capability</th><th>Kind of AI problem</th><th>Why it is technically interesting</th></tr></thead>
+<tbody>
+<tr><td>Estimate how long a ticket will take</td><td>Regression</td><td>A number, not a category. Error is measured in hours, and a bad baseline is easy to beat by accident.</td></tr>
+<tr><td>Route a ticket to the right team</td><td>Classification</td><td>Different mistakes cost different amounts, so "accuracy" is the wrong metric.</td></tr>
+<tr><td>Read the text of a ticket</td><td>NLP</td><td>Language has to become numbers before any model can use it.</td></tr>
+<tr><td>Answer a question from company documents</td><td>Retrieval-augmented generation</td><td>The model must answer from <em>your</em> documents, cite them, and say when it does not know.</td></tr>
+<tr><td>Look up a ticket, draft a reply</td><td>Tool calling</td><td>The model proposes an action; ordinary code decides whether it is allowed.</td></tr>
+<tr><td>Carry out a multi-step task</td><td>Agent</td><td>A loop that can go wrong in many ways and needs a human approval gate.</td></tr>
+<tr><td>Serve many companies at once</td><td>Backend engineering</td><td>Tenant isolation, streaming, rate limits and per-tenant cost control.</td></tr>
+</tbody></table></div>
+<callout type="key" title="A rule that applies to every stage">
+<p>Each stage is measured against the simplest thing that could work: a fixed rule, an average, a keyword search. If the AI component does not beat that baseline by a margin you can defend, it does not ship. You will often find that the simple thing is good enough, and knowing that is part of the job.</p>
+</callout>
+</sec>
+
+<sec id="stages" label="Eighteen stages" title="The stages" toc="The stages">
+<p>Stage numbers are fixed. The phase says when you build each one. On the build-first path the LLM stages come first, and stages 2 to 5 (the classical and neural models) come last, in phase 7, because you build the application before you build the models underneath it. That is also why stage 11 (tool calling, phase 2) is built before stages 9 and 10 (phase 3).</p>
+<stagetable/>
+<p>Follow the <a href="../roadmap.html#order">order on the roadmap</a>, not the stage number, when deciding what to build next. The tracker with your ticks is <code>PROJECT_TRACKER.md</code>.</p>
+</sec>
+
+<sec id="evolution" label="Architecture over time" title="How the architecture evolves" toc="Architecture evolution">
+<p>We start with the least that works and add a component only when the previous design visibly fails. Two snapshots are drawn here, at the two moments when the shape changes most. Every other stage is a smaller step between them, explained in its own module.</p>
+
+<h3 class="page-h3" id="snap-rag">Stages 7 and 8: the system can answer from documents</h3>
+<diagram title="Meridian answers from documents (stage 8)" caption="Two separate flows share one vector store. Ingestion runs once per document, ahead of time. Answering runs once per question. The model never sees the whole document set, only the few passages retrieval hands it, which is why retrieval quality caps answer quality.">
+flowchart TB
+  subgraph ING["Ingestion: once per document, offline"]
+    direction TB
+    PDF["PDF or document"] --> X["Extract text"]
+    X --> CH["Split into overlapping chunks"]
+    CH --> EM1["Embedding model:<br/>text to vector"]
+  end
+  EM1 -->|"vector + text + source"| VS[("Vector store")]
+  subgraph ASK["Answering: once per question, online"]
+    direction TB
+    Q["User question"] --> EM2["Same embedding model"]
+    EM2 -->|"query vector"| R["Retrieve the<br/>nearest chunks"]
+    R --> P["Build prompt:<br/>question + chunks"]
+    P --> LLM["Language model"]
+    LLM --> A["Answer + citations"]
+  end
+  VS -->|"top matches"| R
+</diagram>
+
+<h3 class="page-h3" id="snap-agent">Stages 12 to 14: the system can act</h3>
+<diagram title="Meridian with an agent, MCP and a human gate (stage 14)" caption="The model never touches company systems directly. It asks for a tool call; the agent loop checks the request against a policy; anything that changes state waits for a person. Moving the tools behind MCP changes who can call them, not who is allowed to.">
+flowchart TB
+  U["Support agent (a person)"] --> API["Meridian API<br/>auth, rate limit, token budget"]
+  API --> LOOP["Agent loop"]
+  LOOP <-->|"prompt, tool request"| LLM["Language model"]
+  LOOP --> POL{"Policy check:<br/>does this change state?"}
+  POL -->|"read-only"| MCP["MCP server:<br/>tickets, documents, database"]
+  POL -->|"changes state"| HUM["Human approval"]
+  HUM -->|"approved"| MCP
+  HUM -.->|"rejected: tell the model why"| LOOP
+  MCP --> SYS[("Company systems")]
+  MCP -->|"tool result"| LOOP
+  LOOP --> TR[("Trace store:<br/>every step recorded")]
+</diagram>
+<callout type="note" title="These two diagrams are previews">
+<p>You do not need to understand every box yet. They are here so that, when a later lesson adds one, you can see where it belongs and what depends on it. Each box is explained, from the problem it solves to how it fails, in the module that introduces it.</p>
+</callout>
+</sec>
+
+<sec id="rules" label="How the project is run" title="Ground rules" toc="Ground rules">
+<ul>
+<li><strong>Your code, your machine.</strong> Each stage is code you write and run in <code>projects/meridian/</code>, not code you read. The lesson says what to build and how to know it works.</li>
+<li><strong>Synthetic data, stated as such.</strong> Meridian's ticket data and documents are generated so that you can share and rerun them. Anywhere a number comes from synthetic data, the lesson says so, because a result on invented data tells you whether your code works, not whether the idea works in the real world.</li>
+<li><strong>Every stage records six things:</strong> what we are building and why; the architecture; the technologies; the internal execution flow; tests; and the performance, security and deployment notes. They go in <code>PROJECT_TRACKER.md</code>.</li>
+<li><strong>Cost is a requirement.</strong> From stage 6 onward, every stage records what one request costs in tokens, time and money.</li>
+</ul>
+</sec>

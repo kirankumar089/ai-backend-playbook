@@ -1,0 +1,12 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-13",
+ "packages": {
+  "safetensors": "0.8.0",
+  "torch": "2.15.0",
+  "transformers": "5.27.1"
+ },
+ "timing": false,
+ "cmd": "python local_hf_ollama.py"
+}

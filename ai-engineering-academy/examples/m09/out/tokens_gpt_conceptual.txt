@@ -1,0 +1,5 @@
+tensor shape: (2, 3); values: [0.25, -1.5, 2.0, 3.25, 0.0, -0.5]
+float32 tensor payload arithmetic: 6 values * 4 bytes = 24 bytes
+safetensors file on disk: 104 bytes (includes a small metadata header)
+round trip identical: True
+context-window demonstration: a fixed input budget must cover system instructions + conversation + current question.

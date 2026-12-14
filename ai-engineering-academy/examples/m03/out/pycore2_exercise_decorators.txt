@@ -1,0 +1,6 @@
+part 1+2: read_with_retry() succeeded on attempt 3 (2 simulated failures); fake sleeps: [0.065, 0.06]
+part 3: 29 records parsed, 1 malformed line(s) skipped
+        skipped: line 12: not valid JSON (text starts '{"ticket_id": "T-BROKEN", "channel": "ch')
+        load_tickets() took 0.000046 s (recorded by @timed)
+part 4: summary = {"channels": {"chat": 10, "email": 11, "phone": 8}, "generated_from": "datasets/tickets_clean.csv (synthetic)", "records": 29, "skipped_lines": 1}
+        wrote it to a temp file and read it back with encoding='utf-8': round trip equal = True

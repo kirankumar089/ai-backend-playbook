@@ -1,0 +1,25 @@
+A. sys.path: the search order for every import
+   Python takes the FIRST entry that contains the name - order is the rule.
+   [0] examples/m03  (inside this course folder)
+   [1] the standard library zip
+   [2] the standard library folder
+   [3] the standard library's compiled modules
+   [4] site-packages: where pip installs packages into THIS interpreter
+
+B. find_spec: ask where an import would come from, without importing
+   find_spec('json') -> __init__.py  (in the standard library)
+   find_spec('meridian_core') -> None  (no entry of sys.path has it)
+
+   meridian_core is the real package in examples/m03/pycore2_pkg.
+   It is NOT installed into this interpreter, so Python cannot find it.
+   after appending examples/m03/pycore2_pkg/src to sys.path:
+   find_spec(meridian_core) -> examples/m03/pycore2_pkg/src/meridian_core/__init__.py
+   after removing that entry again -> None  (the search order decides)
+
+C. __name__: the same file, three ways
+   run directly         __name__ is '__main__'
+   run with -m          __name__ is '__main__'
+   import it            __name__ is 'check_name'
+   Direct run and -m both set __name__ to '__main__'; only a plain import
+   keeps the module's own name. That is why the `if __name__ == "__main__"`
+   guard runs a file's main work when you RUN it but not when you IMPORT it.

@@ -1,0 +1,22 @@
+# Capture list for the m16 backend1 author (architecture, fastapi-llm, streaming,
+# conversations-context, caching-rate-limits). Everything runs offline against FakeServer.
+add("m16/arch_shapes")
+add("m16/arch_capacity")
+add("m16/fastapi_llm_concurrency", timing=True)
+add("m16/fastapi_llm_timeout", timing=True)
+add("m16/fastapi_llm_sdk_retries", timing=True)
+add("m16/streaming_sse_wire")
+add("m16/streaming_disconnect", timing=True)
+add("m16/streaming_ws_stop")
+add("m16/conversations_history_growth")
+add("m16/conversations_overflow")
+add("m16/caching_exact_cache")
+add("m16/caching_rate_limit")
+add("m16/caching_semantic_cache")
+add("m16/caching_retry_backoff", timing=True)
+# Exercise reference solutions.
+add("m16/arch_layers_exercise", cmd=["solutions/arch_layers_exercise.py"])
+add("m16/fastapi_llm_exercise", cmd=["solutions/fastapi_llm_exercise.py"])
+add("m16/streaming_exercise", cmd=["solutions/streaming_exercise.py"])
+add("m16/conversations_exercise", cmd=["solutions/conversations_exercise.py"])
+add("m16/caching_exercise", cmd=["solutions/caching_exercise.py"])

@@ -1,0 +1,98 @@
+<lede>A language model is not a sentence machine with a hidden fact-checker. It is a function that assigns probabilities to possible next tokens; generation turns those scores into text, one step at a time. We will count every step in a small, honest model trained on invented support tickets.</lede>
+
+<objectives><li>Describe a language model as text-so-far to a next-token probability distribution.</li><li>Trace training-by-counting and the generation loop in the offline ToyLM.</li><li>Work out a conditional probability by hand and interpret entropy as uncertainty.</li><li>Explain why a plausible continuation can still be false, and what longer context changes.</li></objectives>
+
+<prereq>You need the earlier ideas of training, inference and parameters from Module 1, and basic Python. The example is synthetic and runs offline with Python 3.13; no API key, network, GPU or model download is used.</prereq>
+
+<step id="what" title="A next-token distribution, not a fact database">
+<p>A language model maps the text so far to a probability distribution over possible next tokens. “Distribution” here means a list of candidate tokens and non-negative scores that add to one. The model has not yet selected a continuation. Generation is the surrounding loop: select a token, append it to the context and ask again.</p><p>Our small <code>ToyLM</code> is a bigram model: it only looks at the previous token. It learns by counting which token followed which in synthetic support tickets. A neural network computes this mapping in modern large language models; that mechanism is taught later in <a href="lesson:m09/attention-qkv">self-attention</a> and <a href="lesson:m06/layers-forward-propagation">neural networks</a>. We do not need those internals to define the behavior.</p>
+</step>
+
+<step id="why" title="A common interface for many text tasks">
+<p>Predicting the next piece of text is a general operation. The same interface can continue a sentence, draft a reply, or produce code-shaped text. That does not mean the model has a separate verified database for each task: it produces likely continuations from what it learned.</p><p>In a backend analogy, a function receives context and returns a ranked set of possible next values. The interface is simple; determining whether a whole answer is useful or true is not.</p>
+</step>
+
+<step id="relevance" title="Why backend engineers need the probability view">
+<p>When an API returns text, it can feel like an ordinary response object. Underneath, generation makes repeated choices. That matters for latency, output length, truncation and testing. It also explains why a polished answer is not the same as a verified answer: the next-token objective does not itself check the ticket database or the truth of a claim.</p><p>The rest of Module 10 will add prompts, validation and tools. This lesson gives the model boundary that those controls must surround.</p>
+</step>
+
+<step id="internals" title="Training by counting; inference by lookup">
+<p>The training corpus is split into tokens. For every adjacent pair, the ToyLM increments a counter. At inference, if the previous token was <code>the</code>, it divides each following-token count by the total count after <code>the</code>. Those fractions form the distribution. The model's learned state is a set of counts, not a set of human-written support rules.</p><p>It then samples a candidate, appends it, and repeats. The special end token can stop generation; the example also accepts a maximum length. A network-based model replaces the count table with learned numeric parameters, but the input/output loop remains understandable in this toy.</p><diagram title="Training and generation in the small language model" caption="Training counts adjacent token pairs. At inference each labelled arrow carries the current context or next-token distribution; the selected token returns to the context for the next prediction.">
+flowchart TB
+ A["Synthetic ticket text"] -->|split into tokens| B["Adjacent token pairs"]
+ B -->|increment counts| C["Next-token count table"]
+ D["Prompt text"] -->|tokenize| E["Current context"]
+ E -->|look up previous token| F["Next-token probabilities"]
+ F -->|sampling rule chooses| G["One next token"]
+ G -->|append token| E
+ G -->|if end token selected| H["Stop and return text"]
+</diagram>
+</step>
+
+<step id="lifecycle" title="From training corpus to returned text">
+<p>There are two separate phases. Training consumes the corpus and builds counts. Inference consumes a prompt and those fixed counts, makes one choice at a time, and returns the resulting text. The toy can be trained once and used for many prompts. Its synthetic corpus is not evidence about real support traffic.</p><p>Unlike an ordinary function that computes a single exact result from a full input, sampling may choose among several continuations. A fixed seed makes this toy's experiment repeatable; that observation is not a statement about real service behavior.</p><diagram title="The two-phase language-model lifecycle" caption="The upper path is offline learning. The lower path is online generation; its return arrow shows each newly selected token becomes later context.">
+flowchart TB
+ A["Synthetic corpus"] -->|training counts| B["Toy model table"]
+ B -->|loaded for inference| D["Context from prompt"]
+ D -->|query current token| E["Probability distribution"]
+ E -->|sampling chooses token| F["Append to generated text"]
+ F -->|next loop uses appended token| D
+ F -->|end token or length cap| G["Returned continuation"]
+</diagram>
+</step>
+
+<step id="visual" title="One context, many plausible next steps">
+<p>Imagine a ticket opening with “the”. The model does not see the future sentence; it has a probability for each token seen after that context in training. A sampling policy turns those scores into one token. A sentence develops through repeated choices, so each choice affects the next context.</p><p>The thin arrows in this diagram are deliberately labelled with the role of each value. It shows the mechanism, not a guarantee that any candidate is sensible.</p><diagram title="One prediction step" caption="The context supplies the lookup key; probabilities are passed to the chooser; the chosen token is appended and becomes the next context.">
+flowchart TD
+ A["Context: the"] -->|lookup key| B["Count table"]
+ B -->|candidate scores| C["export .124; pro .119; others"]
+ C -->|sampling policy| D["Selected token"]
+ D -->|append to prompt| E["Updated context"]
+ E -->|next prediction reads it| B
+</diagram>
+</step>
+
+<step id="analogy" title="Autocomplete with a learned, changing shortlist">
+<p>Think of autocomplete in an editor, but replace its single suggestion with a list of candidates and their relative weights. After you type one candidate, autocomplete runs again with the longer context. This captures the sequence loop.</p><p>The analogy breaks because a production language model has learned parameters and a much richer mapping than this table. Neither autocomplete nor the toy analogy promises factual correctness.</p>
+</step>
+
+<step id="numeric" title="Hand-check one next-token probability">
+<p>The captured run reports that in the synthetic corpus the token <code>export</code> followed <code>the</code> 107 times, among 863 recorded transitions after <code>the</code>. So the conditional probability is <code>107 / 863 = 0.124</code> to three decimals. The other candidates share the remaining probability; their scores all sum to one.</p><p>The same run reports entropy of 3.44 bits, which can be pictured as the uncertainty of about 10.88 equally likely choices (<code>2**3.44</code>). This is an intuition, not a claim that there are exactly that many candidates. Entropy is calculated from every positive probability, not just the printed top candidates.</p><output id="m09/tokens_language_models"/>
+</step>
+
+<step id="python" title="Run and inspect the learning loop">
+<p>From the academy folder, run the captured example with your activated course environment. It loads the synthetic tickets using explicit UTF-8 encoding. The top five entries are sorted by descending probability and then token, so the display order does not depend on hash iteration.</p><codeblock lang="bash" title="Run from the academy folder">cd examples/m09
+python tokens_language_models.py</codeblock><codeblock src="examples/offline_llm/toylm.py" fn="ToyLM,entropy_bits" level="learning" title="The bigram model class and uncertainty"/><p>The class shown above holds the counting table, the probability lookup and the generation loop; the function shown with it summarises uncertainty. The same run also builds a separate trigram table conditioned on two preceding tokens: 551 table entries against the bigram's 321, and among 200 fixed-seed samples, 39 trigram outputs were exact training-text copies against 4 for the bigram. Longer context in this count-based toy preserves longer fragments and copies more verbatim text, at the price of a larger table; the printed 'seeded sample not in training data' line is a bigram sample that never appeared verbatim in the corpus. This is a mechanism demonstration on invented tickets; it does not establish that a bigger memory or a neural network always produces better answers.</p>
+</step>
+
+<step id="realworld" title="The same loop can write useful or useless text">
+<p>A continuation system may be used for drafting support replies, code completion, classification-like responses, translation or summarization. Those are application tasks built around a text-generation mechanism. For a high-stakes response, compare the output to source records or a human decision rather than treating fluent prose as evidence.</p><p>The captured continuation can be grammatically shaped and still be a random-seeming mix of phrases. The text corpus is synthetic, so this demonstrates the mechanism only, not real-world usefulness.</p>
+</step>
+
+<step id="enterprise" title="Meridian: generation sits behind controls">
+<p>Meridian's future assistant will receive a ticket and a question, then produce a draft. This lesson implies a contract: cap the text supplied and generated, log which inputs were used, validate important fields, and keep factual lookup in a database tool or retrieval layer. Generation itself cannot confirm ticket status.</p><meridian title="Stage 6: the chatbot begins with a next-token loop"><p>For a support response, reserve a token budget for ticket context plus the question and instructions, then a separate output allowance. The tokenization lesson makes the budget countable. The sampling lesson examines settings; a low temperature may be a sensible starting experiment for a consistent support tone, but it is not a real-model quality guarantee. Evaluate real outputs before deciding.</p></meridian>
+</step>
+
+<step id="mistakes" title="Do not mistake fluent sequence for verified meaning">
+<p><strong>“It predicts the next word.”</strong> More precisely, it predicts a distribution over tokens; a token can be shorter or longer than a word.</p><p><strong>“The highest probability gives the best answer.”</strong> That is a decoding choice, not a truth check. A likely continuation can repeat, omit a caveat or assert something unsupported.</p><p><strong>“The corpus is reality.”</strong> This corpus contains invented tickets. Its results illustrate counting behavior only. Real outputs, hallucinations, instruction following and reasoning quality are not demonstrated here.</p><callout type="warn" title="What the stand-in does not show"><p>The bigram ToyLM learns from synthetic tickets and remembers only one previous token. It does not understand, answer facts, follow instructions, reason, or reproduce real-model hallucinations or quality. Its output is not evidence of how a provider behaves.</p></callout>
+</step>
+
+<step id="proscons" title="A small model makes the loop visible">
+<p><strong>Advantages:</strong> no network, no spend, tiny compute demand, reproducible seeded sampling, and a table that lets you inspect every count. It teaches the generation mechanism directly.</p><p><strong>Limits:</strong> it has a short context, synthetic data, crude word tokenization and no language understanding. Training-by-counting is not the neural-network computation used by modern LLMs. A larger model has more context and learned parameters, but those alone do not guarantee truth.</p>
+</step>
+
+<step id="alternatives" title="Use a rule or retrieval when the answer is known">
+<p>For an exact ticket status, query the ticket system. For a finite routing policy, a rule or classifier may be easier to validate. Use generation when flexible text is valuable, while retaining deterministic checks around sensitive decisions. Retrieval can put evidence into the prompt, but evidence still needs checking and citations; it is covered later in Module 11.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What does a language model return before text is generated?"><p>A probability distribution over candidate next tokens given the current context. A decoder selects a token from it, appends it, and repeats. Separating prediction from decoding helps diagnose generation behavior.</p></qa><qa level="fundamental" q="What does the ToyLM learn?" ><p>It counts token transitions in synthetic text. It does not learn facts or semantic intent. That simplification is useful because a learner can inspect the evidence that forms a probability.</p></qa><qa level="intermediate" q="How do training and inference differ here?"><p>Training accumulates counts from the corpus to form a fixed table. Inference uses the table to score candidates for a prompt, chooses one, and continues. Keeping the phases distinct informs deployment and resource planning.</p></qa><qa level="intermediate" q="Why can a generated sentence be fluent but false?"><p>The next-token objective rewards plausible continuations in its learned patterns, not checking each statement against an authoritative source. Add retrieval, validation or human review according to the consequence of error.</p></qa><qa level="advanced" q="What changes when the context grows from one previous token to two?"><p>The model can condition the next-token counts on more history. In the captured run the two-token-context table has 551 entries against 321, and among 200 fixed-seed samples, 39 trigram outputs were exact training-text copies against 4 for the bigram: longer context preserves longer fragments and copies more verbatim text. The captured synthetic comparison is a mechanism demonstration, not a quality benchmark.</p></qa><qa level="advanced" q="What does entropy tell you about the next-token distribution?"><p>It summarizes uncertainty: concentrated probability has lower entropy; more spread-out probability has higher entropy. Converting 3.44 bits to 2**3.44 gives an effective-choice intuition, not a literal candidate count. It says nothing by itself about factual correctness.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: predict before running">
+<p>Before running the reference solution, predict the most likely next token after <code>the</code>. Then write a short script importing <code>make_model</code> to print that token, its probability, and a seeded continuation. Extend it to compare one- and two-token context table entry counts using the provided trigram pattern in the main example. Explain what the count indicates and what it cannot prove. The runnable reference solution is <code>examples/m09/solutions/tokens_language_models_solution.py</code>.</p><codeblock src="examples/m09/solutions/tokens_language_models_solution.py" level="learning" title="Reference exercise solution"/><output id="m09/tokens_language_models_solution"/>
+</step>
+
+<step id="senior" title="Treat generation as an untrusted dependency">
+<p>Design the boundary as if the model were a service that may return a plausible but unsupported value. Cap context, validate outputs, distinguish model text from database facts, preserve an audit trace, and define what happens when output is missing or malformed. Evaluate the real model against representative support cases; a toy's score or wording cannot substitute.</p><p>Reading next: <a href="lesson:m09/tokenization-bpe">tokens and token IDs</a>, followed by <a href="lesson:m10/prompting">prompting</a> and <a href="lesson:m10/structured-outputs">structured outputs</a>.</p>
+</step>

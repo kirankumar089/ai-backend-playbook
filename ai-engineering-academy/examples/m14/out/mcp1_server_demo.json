@@ -1,0 +1,11 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-13",
+ "packages": {
+  "mcp": "2.3.0",
+  "pydantic": "2.14.4"
+ },
+ "timing": false,
+ "cmd": "python mcp1_server_demo.py"
+}

@@ -1,0 +1,3 @@
+solution: local tool loop reached end_turn
+solution: matching tool result was sent as a user message
+solution: unknown tool and invalid input were rejected

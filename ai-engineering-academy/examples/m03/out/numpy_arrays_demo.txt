@@ -1,0 +1,36 @@
+NumPy version: 2.5.5
+list values: [1, 2, 3, 4]
+array: [1, 2, 3, 4] dtype: int64 itemsize: 8 nbytes: 32
+list getsizeof: 88 array getsizeof: 144
+array C-contiguous: True strides: (8,)
+shape: (4,) ndim: 1 size: 4
+int8 addition: [-126, -126]
+float32 values: [1.0, 1.000100016593933]
+converted float16: [1.0, 1.0]
+float16 max: 65504.0 epsilon: 0.0009765625
+float32 max: 3.4028234663852886e+38 epsilon: 1.1920928955078125e-07
+bool dtype: bool string dtype: <U4
+zeros: [[0, 0, 0], [0, 0, 0]]
+ones: [1.0, 1.0, 1.0]
+arange: [0, 2, 4]
+linspace: [0.0, 0.25, 0.5, 0.75, 1.0]
+seeded random: [9, 6, 6, 8]
+reshaped: [[0, 1, 2], [3, 4, 5]] shape: (2, 3) strides: (24, 8)
+ravel shares memory: True base exists: True
+transposed ravel shares memory: False base exists: False
+sum all: 21.0 mean: 3.5 std: 1.707825127659933
+min: 1.0 argmax flat: 5
+sum axis 0: [5.0, 7.0, 9.0] sum axis 1: [6.0, 15.0]
+mask: [False, True, False, True] selected: [5.0, 5.0]
+where: ['review', 'keep', 'review', 'keep']
+0.1 + 0.2: 0.30000000000000004 isclose to 0.3: True
+nan propagates through mean: True
+nan count: 1 nanmean: 0.15000000000000002
+Meridian clean-ticket rows: 2000
+missing first-response values: 106
+ordinary mean is NaN: True
+available-response mean minutes: 180.312
+available-response std minutes: 143.462
+available-response minimum minutes: 2.1
+available-response maximum minutes: 1160.7
+response values at least 60 minutes: 1522

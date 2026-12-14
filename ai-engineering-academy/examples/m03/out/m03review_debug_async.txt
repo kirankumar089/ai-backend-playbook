@@ -1,0 +1,24 @@
+four 0.25 s waits gathered, time.sleep version:   1.02 s
+    results: ['T-101', 'T-102', 'T-103', 'T-104']
+four 0.25 s waits gathered, asyncio.sleep version: 0.25 s
+    results: ['T-101', 'T-102', 'T-103', 'T-104']
+
+the symptom: the 'concurrent' version took about 4x longer than the fixed one.
+    four waits of 0.25 s should overlap to about 0.25 s total; instead they
+    ran back to back, about 1 s total - and while each sleep ran, every
+    other coroutine, health check and heartbeat on the loop was frozen.
+
+the diagnosis: async def does NOT create a thread. Everything runs on one
+thread, and the loop can only switch at an await. time.sleep never yields,
+so the loop cannot run anyone else: 'async' bought nothing. The same applies
+to a slow CPU-bound loop, requests/httpx sync calls, or any blocking I/O
+inside async code.
+
+the fix: await asyncio.sleep(...) for waits; an async client (httpx.AsyncClient)
+for HTTP. A CPU-bound or blocking library call belongs in a separate process
+or thread, never inline in the loop.
+
+prevention: when a gathered batch takes roughly the SUM of its waits instead
+of the longest one, look for a blocking call in the coroutine. The lesson's
+measured capture (m03/pycore2_async_basics) shows this exact bug: the four
+gathered time.sleep waits ran serialised, the asyncio.sleep waits overlapped.

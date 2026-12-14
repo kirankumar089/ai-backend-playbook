@@ -1,0 +1,34 @@
+== a Series is a labelled list ==
+free          1080
+pro            673
+enterprise     247
+free['pro'] = 673 | free.loc['pro'] = 673 | free.iloc[1] = 673
+
+== arithmetic lines up by LABEL, not by position ==
+a: {'mon': 1, 'tue': 2, 'wed': 3}
+b: {'tue': 10, 'wed': 20, 'thu': 30}
+a + b (union of labels; a label in only one series is NaN):
+mon     NaN
+thu     NaN
+tue    12.0
+wed    23.0
+
+== the same trap with DataFrames: filtered frames keep their labels ==
+subset (labels kept, positions renumbered):
+  channel  minutes
+0   email    240.0
+3   email     60.0
+subset.iloc[0, 1] (first ROW by POSITION) -> 240.0
+subset.loc[1, 'minutes'] (label 1)       -> KeyError: 1 <- row label 1 is not in this subset's index (it was a chat row)
+
+== Copy-on-Write: chained assignment no longer works ==
+warning: ChainedAssignmentError
+first line of the warning:
+    A value is being set on a copy of a DataFrame or Series through chained assignment.
+d['flag'] after chained assignment: [False, False, False, False] <- UNCHANGED, with a warning
+d['flag'] after d.loc[mask, 'flag'] = True: [False, True, False, False]
+
+== reset_index: turning labels back into a column, and renumbering ==
+  channel  minutes
+0   email    240.0
+1   email     60.0

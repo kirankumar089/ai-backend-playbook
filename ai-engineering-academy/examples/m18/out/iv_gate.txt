@@ -1,0 +1,3 @@
+candidate normal: gate PASS; ticket=1; policy=1
+candidate hallucinate: gate FAIL; ticket=1; policy=0
+gate check: normal passes, hallucinate fails on the policy case (1->0) with a non-zero exit

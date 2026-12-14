@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pandas II: grouping, merging and cleaning · AI Engineering Academy</title>
+<meta name="description" content="The ticket export Meridian has to learn from arrived as 2,080 rows and thirteen columns, and someone was careless with every one of them: twelve spellings of three plan names, two date formats, exact duplicate rows, one ticket id appearing twice with different answers, impossible negative response times, a satisfaction score of 9 on a 1-to-5 scale, and resolution times that look like minutes entered as hours. This lesson finds every one of those problems by measuring, decides what to do about each, and ends at the finished cleaning pipeline that the rest of the academy imports — grouping, merging and all.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 3 · Python</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m03/python-core-review"><a href="python-core-review.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Python fundamentals you must be fluent in<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/oop-dataclasses-typehints"><a href="oop-dataclasses-typehints.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>Classes, dataclasses and type hints for AI codebases<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/iterators-generators-comprehensions"><a href="iterators-generators-comprehensions.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Iterators, generators and comprehensions<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/decorators-exceptions-files-json"><a href="decorators-exceptions-files-json.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Decorators, exceptions, file handling and JSON<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/packaging-project-layout"><a href="packaging-project-layout.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Dependencies, packaging and project layout<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/async-and-apis"><a href="async-and-apis.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Async programming and calling HTTP APIs<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/numpy-arrays"><a href="numpy-arrays.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>NumPy I: arrays, shapes and vectorisation<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/numpy-broadcasting"><a href="numpy-broadcasting.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>NumPy II: broadcasting, indexing and linear-algebra operations<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/pandas-basics"><a href="pandas-basics.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Pandas I: Series, DataFrames and selection<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item current" data-lesson="m03/pandas-cleaning"><a href="pandas-cleaning.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Pandas II: grouping, merging and cleaning<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/matplotlib-seaborn"><a href="matplotlib-seaborn.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">11</span><span>Matplotlib and Seaborn: seeing your data<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/scipy-sklearn-map"><a href="scipy-sklearn-map.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">12</span><span>SciPy and scikit-learn: what each library is for<span class="nav-meta">2 h · backfill</span></span></a></li><li class="nav-item" data-lesson="m03/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 1</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item current"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 3</a></span><span>Lesson 10 of 12</span></p><h1>Pandas II: grouping, merging and cleaning</h1><p class="lede">The ticket export Meridian has to learn from arrived as 2,080 rows and thirteen columns, and someone was careless with every one of them: twelve spellings of three plan names, two date formats, exact duplicate rows, one ticket id appearing twice with different answers, impossible negative response times, a satisfaction score of 9 on a 1-to-5 scale, and resolution times that look like minutes entered as hours. This lesson finds every one of those problems by measuring, decides what to do about each, and ends at the finished cleaning pipeline that the rest of the academy imports &mdash; grouping, merging and all.</p><div class="meta-row"><span class="pill accent">2.5 h study + practice</span><span class="pill">Module 3 · Python</span><span class="pill green">Phase 1</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Look at a raw table and produce the evidence that names its problems: counts, not vibes</li>
+<li>Parse two date formats without guessing, and explain what a wrong guess costs in rows and in silently wrong dates</li>
+<li>Use <code>groupby</code> with named aggregations and <code>transform</code>, and say which one changes the shape</li>
+<li>Merge two tables with <code>merge</code>, predict the row count from the key's uniqueness, and use <code>validate</code> to make the join refuse bad keys</li>
+<li>Turn a list of fixes into a pipeline whose report is its own audit trail, and test it the way you test code</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> <a href="pandas-basics.html">Pandas I</a> (frames, dtypes, <code>loc</code>, masks, NaN behaviour) and, ideally, the SQL you already know. Everything runs from <code>examples/m03</code> on <code>datasets/tickets_raw.csv</code> (2,080 rows, synthetic &mdash; see <code>datasets/README.md</code>). One warning: <code>datasets/tickets_raw_truth.json</code> lists exactly what was planted in the data, with counts. It is a spoiler; open it only after you have written your own <code>value_counts</code> and <code>isna</code> checks, to compare verdicts.</p></header>
+
+
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">What arrived, measured: six problems a value_counts can see</h2>
+<p>Data cleaning is making a raw table fit to answer questions, and the whole craft is in the word <em>deciding</em>. A transformation converts values; a cleaning step is a <strong>decision</strong> about what the raw values mean, recorded so someone can disagree with it later. So before fixing anything, the job is to know what is wrong &mdash; by measurement, not by squinting.</p>
+<p><code>pandas_cleaning_spot.py</code> is that measuring pass. It loads the export with a plain <code>read_csv</code> and prints everything a first look should produce:</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">pandas_cleaning_spot.py: the evidence pass</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def main():
+    raw = pd.read_csv(RAW, encoding="utf-8")
+    print("== what arrived ==")
+    print("shape:", raw.shape)
+    print("created_at dtype after a plain read_csv:", raw["created_at"].dtype, "&lt;- text, not dates")
+
+    print("\n== evidence 1: how many spellings does 'plan' have? ==")
+    print("distinct values:", raw["plan"].nunique())
+    print(raw["plan"].value_counts().to_string())
+    messy = raw["plan"] != raw["plan"].str.strip().str.lower()
+    print("rows whose plan is not already clean:", int(messy.sum()), "of", len(raw))
+
+    print("\n== evidence 2: duplicated rows ==")
+    print("rows that are an exact copy of an earlier row:", int(raw.duplicated().sum()))
+    once = raw.drop_duplicates()
+    print("after dropping exact copies:", len(once), "rows; ticket_id now repeats on",
+          int(once.duplicated(subset="ticket_id").sum()), "rows")
+    dup_ids = once.loc[once.duplicated(subset="ticket_id", keep=False), :].sort_values("ticket_id")
+    print("one repeated id, both rows (same id, different channel):")
+    print(dup_ids.head(2).to_string(index=False))
+
+    print("\n== evidence 3: impossible values ==")
+    neg = raw["first_response_min"] &lt; 0
+    print("negative first_response_min:", int(neg.sum()), "rows on",
+          raw.loc[neg, "ticket_id"].nunique(), "distinct tickets")
+    print(raw.loc[neg, ["ticket_id", "first_response_min"]].to_string(index=False))
+
+    print("\n== evidence 4: a sentinel hiding among real answers ==")
+    print(raw["satisfaction"].value_counts(dropna=False).sort_index().to_string())
+    print("(the scale in our system is 1 to 5; a value of 9 cannot be a score)")
+
+    print("\n== evidence 5: values that are too big for their unit ==")
+    d = raw["resolution_hours"]
+    print("median:", float(d.median()), "| 99th percentile:", round(float(d.quantile(0.99)), 1),
+          "| max:", float(d.max()), "&lt;- the max is", round(float(d.max()) / float(d.median()), 0), "times the median")
+    top = d.sort_values(ascending=False).head(6)
+    print("largest 6 (hours):", top.tolist())
+
+    print("\n== evidence 6: what is missing, and is it the same KIND of missing? ==")
+    print(raw.isna().sum().to_string())
+    open_tickets = raw["status"] == "open"
+    print("open tickets (no resolution yet):", int(open_tickets.sum()))
+    print("resolution_hours missing on CLOSED tickets:", int((raw["resolution_hours"].isna() &amp; ~open_tickets).sum()),
+          "&lt;- these would be strange; on open tickets they are expected")</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>== what arrived ==
+shape: (2080, 13)
+created_at dtype after a plain read_csv: str &lt;- text, not dates
+
+== evidence 1: how many spellings does 'plan' have? ==
+distinct values: 12
+plan
+free            958
+pro             580
+enterprise      217
+FREE             67
+Free             66
+Pro              50
+PRO              41
+ free            38
+ pro             23
+Enterprise       15
+ENTERPRISE       13
+ enterprise      12
+rows whose plan is not already clean: 325 of 2080
+
+== evidence 2: duplicated rows ==
+rows that are an exact copy of an earlier row: 60
+after dropping exact copies: 2020 rows; ticket_id now repeats on 20 rows
+one repeated id, both rows (same id, different channel):
+ticket_id          created_at customer_id plan channel category priority                        subject  first_response_min  resolution_hours status  satisfaction country
+  T-00159 2026-03-09 09:04:00       C0381 free    chat  billing      low Invoice shows the wrong amount               284.5             19.85 closed           4.0      SG
+  T-00159 2026-03-09 09:04:00       C0381 free   phone  billing      low Invoice shows the wrong amount               284.5             19.85 closed           4.0      SG
+
+== evidence 3: impossible values ==
+negative first_response_min: 7 rows on 6 distinct tickets
+ticket_id  first_response_min
+  T-00295               -22.6
+  T-00307                -9.9
+  T-00295               -22.6
+  T-00624               -26.7
+  T-01256               -18.9
+  T-01757                -2.4
+  T-01866                -1.2
+
+== evidence 4: a sentinel hiding among real answers ==
+satisfaction
+1.0      29
+2.0      46
+3.0     118
+4.0     258
+5.0     307
+9.0      90
+NaN    1232
+(the scale in our system is 1 to 5; a value of 9 cannot be a score)
+
+== evidence 5: values that are too big for their unit ==
+median: 29.29 | 99th percentile: 242.0 | max: 2859.6 &lt;- the max is 98.0 times the median
+largest 6 (hours): [2859.6, 2613.6, 2222.4, 2007.6, 1644.6, 1370.4]
+
+== evidence 6: what is missing, and is it the same KIND of missing? ==
+ticket_id                0
+created_at               0
+customer_id              0
+plan                     0
+channel                  0
+category                 0
+priority                 0
+subject                  0
+first_response_min     106
+resolution_hours       277
+status                   0
+satisfaction          1232
+country                 62
+open tickets (no resolution yet): 277
+resolution_hours missing on CLOSED tickets: 0 &lt;- these would be strange; on open tickets they are expected</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, pandas 3.1.2, macOS (Apple silicon).</div></div>
+<p>Read the evidence as six findings, each of which will get a decision in step 9:</p>
+<ol>
+<li><strong>Twelve spellings of three plans.</strong> <code>free</code> (958 rows), <code>FREE</code> (67), <code>Free</code> (66), <code>' free '</code> (38) and friends; 325 of 2,080 rows are not already clean. These are three plans wearing twelve costumes.</li>
+<li><strong>60 rows are exact copies of an earlier row</strong>, and after dropping those, 20 rows still share a <code>ticket_id</code> with another row &mdash; look at T-00159: identical values except <code>channel</code> says chat on one and phone on the other. One ticket, one truth, two contradictory rows.</li>
+<li><strong>7 rows have negative first-response times</strong> across 6 tickets (T-00295's is negative twice &mdash; it is also one of the exact duplicates). A response cannot happen before the ticket; something in the pipeline that wrote this file was wrong.</li>
+<li><strong>A sentinel hides among real answers:</strong> satisfaction has values 1 to 5 &mdash; and 9.0, on 90 rows. The scale in the system is 1 to 5, so 9 is not a score; it is code for something (here: "declined to answer"). Note the 1,232 NaN rows are <em>also</em> part of the story: most customers never answered.</li>
+<li><strong>Some resolution times are too big for their unit.</strong> Median resolution is 29.29 hours; the max is 2,859.6 hours &mdash; 98 times the median. The largest six are all near-multiples of a suspicious kind. Step 8 works one of these out by hand.</li>
+<li><strong>Missing means more than one thing.</strong> 277 rows are <code>open</code> tickets &mdash; and every one of those 277 missing resolution times is <em>expected</em> (an open ticket has not resolved yet). Not one closed ticket is missing its resolution time. Meanwhile 106 first-response values are missing and 62 countries. Same NaN, different meanings &mdash; and lesson 1's rule pays off: count before you drop.</li>
+<li><strong>The dates are two formats in one column:</strong> 1,915 ISO rows with <code>-</code>, 165 day-first rows with <code>/</code>. And a plain <code>read_csv</code> made <code>created_at</code> dtype <code>str</code> &mdash; text, not dates &mdash; which is exactly what lesson 1's loading parameters exist to fix.</li>
+</ol>
+<div class="callout warn"><p class="callout-title">Why we measure before deciding</p>
+<p>Every fix below is justified by one of these counts. If you cannot point at the number that made you clean something, you are not cleaning, you are guessing &mdash; and a wrong guess on data that later trains a model is a bug nobody's test will catch, because the test will be written against the same wrong assumption.</p>
+</div>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Because a model learns exactly what you feed it, and feeds are dirty by default</h2>
+<p>Machine learning is the extreme case of garbage in, garbage out: a model does not judge your data, it <em>is</em> your data's shape. Feed it twelve spellings of "free" and it will learn that <code>FREE</code> customers are a different species from <code>free</code> customers. Feed it a satisfaction column where 9 means "declined" and any model will rank 9 as the happiest customers in the company. The dirty rows are not noise on top of the signal; at this scale they <em>are</em> the signal, twisted.</p>
+<p>And the failures are not hypothetical. Step 10 retells the most expensive unit error in engineering history; this dataset contains a small, deliberate copy of it &mdash; a duration in minutes wearing the column name <code>resolution_hours</code>, sitting 98 times above the median, waiting for someone's report to average it in.</p>
+<p>So cleaning earns its place in the lifecycle the way testing does: unglamorous, decisive, and the difference between a pipeline you can reason about and one you can only hope about. The standard this module holds itself to is stated in <code>tickets_pipeline.py</code>'s own docstring: <em>every step is a DECISION, recorded in the report, never a silent change</em>. The rest of this lesson makes you able to write that pipeline and defend each line of it.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">You already know half of this; the other half is tests</h2>
+<p>If you come from backend work, grouping and merging are old friends wearing new names &mdash; <code>GROUP BY</code> and <code>JOIN</code> &mdash; and the vocabulary transfers on sight. Two things do not transfer, and both are the substance of this lesson:</p>
+<ul>
+<li><strong>The pandas shapes are stricter and looser at once.</strong> <code>groupby().agg()</code> returns one row per group (like SQL), but <code>groupby().transform()</code> returns one value <em>per input row</em> &mdash; SQL's window functions (<code>PARTITION BY ... OVER</code>) wearing a different costume, which SQL beginners usually meet years later than pandas learners.</li>
+<li><strong>The join fails louder here.</strong> SQL will happily duplicate rows when the join key repeats on either side. pandas will too &mdash; unless you ask <code>validate="many_to_one"</code>, at which point it raises <code>MergeError</code> instead of silently returning 21 rows for 16 tickets. Asking is the lesson.</li>
+</ul>
+<p>The second half is the part no SQL background teaches: <strong>testing data like code.</strong> You already believe a function without tests is a liability. A dataset without tests is worse, because it changes under you &mdash; a new export lands, a column gets renamed, a producer starts writing minutes into an hours column. The pipeline in this lesson ends with a test script that asserts the cleaned table's invariants (unique ids, three plans, no negatives, no sentinels, every date parsed) the way a CI suite asserts code. That habit &mdash; <em>data tests</em> &mdash; is one of the most transferable things in this academy.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">The four tools: parse, dedup, groupby+transform, merge</h2>
+<p>The finished pipeline (<code>examples/m03/tickets_pipeline.py</code>) is short enough to read whole, and its three functions are the internals of this lesson. First, the date parser &mdash; the only genuinely clever line in the file, and the one whose wrong version cost 164 rows in our measurement (step 8):</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">tickets_pipeline.py: parse_created_at — decide the format by the separator, never by guessing</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def parse_created_at(s):
+    """Two formats, told apart by their separator. Guessing the order of a '/' date would misread 12/03 as 3 December."""
+    iso = s.str.contains("-", regex=False)
+    out = pd.Series(pd.NaT, index=s.index, dtype="datetime64[ns]")
+    out[iso] = pd.to_datetime(s[iso], format="%Y-%m-%d %H:%M:%S")
+    out[~iso] = pd.to_datetime(s[~iso], format="%d/%m/%Y %H:%M")
+    return out</code></pre></div>
+<p>Why by separator: a <code>/</code> date like <code>09/03/2026</code> is ambiguous in a way no parser can resolve from the string alone &mdash; it could be 9 March or 3 September, and only the writer knows. The file's ISO rows all use <code>-</code> and its day-first rows all use <code>/</code>, so the separator <em>is</em> the format decision, and <code>pd.to_datetime(..., format=...)</code> applies the right one to each half. Note the mechanics, which reuse lesson 1: <code>s.str.contains("-", regex=False)</code> is a boolean mask; <code>out[iso]</code> writes into the slice <em>by label</em> using <code>.loc</code>-style assignment &mdash; the pattern chained assignment gets wrong; and the result is one datetime64 column with no NaT.</p>
+<p>Second, the unit-error rule &mdash; the reason <code>transform</code> exists:</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">tickets_pipeline.py: clean() — the seven decisions in order, with the report</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>UNIT_ERROR_RATIO = 10.0          # a closed ticket slower than 10 x the median for its priority is treated as minutes-entered-as-hours
+
+def clean(raw):
+    """Return (clean_df, report). raw is the frame from load_raw(); it is not modified."""
+    df = raw.copy()
+    report = {"rows_in": len(df)}
+
+    df["plan"] = df["plan"].str.strip().str.lower()
+    df["subject"] = df["subject"].str.strip()
+    df["created_at"] = parse_created_at(df["created_at"])
+
+    before = len(df)
+    df = df.drop_duplicates()
+    report["exact_duplicate_rows_dropped"] = before - len(df)
+
+    before = len(df)
+    df = df.drop_duplicates(subset="ticket_id", keep="first")
+    report["repeated_ticket_id_rows_dropped"] = before - len(df)
+
+    neg = df["first_response_min"] &lt; 0
+    report["negative_first_response_set_missing"] = int(neg.sum())
+    df.loc[neg, "first_response_min"] = float("nan")
+
+    declined = df["satisfaction"] == 9
+    report["satisfaction_9_set_missing"] = int(declined.sum())
+    df.loc[declined, "satisfaction"] = float("nan")
+
+    typical = df.groupby("priority")["resolution_hours"].transform("median")
+    unit_error = df["resolution_hours"] &gt; UNIT_ERROR_RATIO * typical
+    report["unit_errors_divided_by_60"] = int(unit_error.sum())
+    df.loc[unit_error, "resolution_hours"] = df.loc[unit_error, "resolution_hours"] / 60
+    report["unit_error_ticket_ids"] = sorted(df.loc[unit_error, "ticket_id"])
+
+    df = df.sort_values("created_at").reset_index(drop=True)
+    report["rows_out"] = len(df)
+    report["missing_after"] = {c: int(n) for c, n in df.isna().sum().items() if n}
+    return df, report</code></pre></div>
+<p>Walk the groupby lines slowly; they are the heart of the lesson:</p>
+<ol>
+<li><code>df.groupby("priority")["resolution_hours"].median()</code> would give four numbers, one per priority &mdash; the aggregate. Useful for reading, useless for row-by-row fixing.</li>
+<li><code>.transform("median")</code> gives the same four numbers but <em>repeated back out to every row of its group</em>. The frame keeps its 2,000 rows; each row now carries "the median resolution time for my priority" in a column-shaped Series. (SQL people: this is <code>AVG(...) OVER (PARTITION BY priority)</code>.)</li>
+<li><code>df["resolution_hours"] &gt; UNIT_ERROR_RATIO * typical</code> is then an ordinary mask &mdash; lesson 1's boolean filtering &mdash; and <code>df.loc[unit_error, "resolution_hours"] = ... / 60</code> is the one allowed way to write back (Copy-on-Write: chained assignment warns and does nothing).</li>
+</ol>
+<p>Everything else in <code>clean()</code> is bookkeeping with a purpose: it works on <code>raw.copy()</code> so the raw frame is never touched; it counts <em>before</em> each fix and writes the count into <code>report</code>; it keeps the two dedup steps separate (exact copies are safe to drop; repeated ids with differing values are a policy choice, <code>keep="first"</code>); and the last lines sort by date and <code>reset_index(drop=True)</code> so the exported CSV carries a clean positional index &mdash; the labels here have no meaning, and leaving a scrambled index in a CSV is how downstream tools learn to trust it.</p>
+<p>One design decision to notice in the report keys: <code>satisfaction_9_set_missing</code> counts 88 rows, not the 90 the spot check counted. Two of the 90 sat-9 rows were also exact duplicates, dropped in step 3 before fix 6 ran &mdash; <strong>order matters</strong>, and the report records the truth of this order, not the spot check's.</p>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">From raw export to the table the academy uses: the pipeline end to end</h2>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  RAW[(&quot;tickets_raw.csv&lt;br/&gt;2,080 rows × 13 cols&lt;br/&gt;created_at dtype: str&quot;)] --&gt; P[&quot;parse plan (strip, lower)&lt;br/&gt;+ created_at (by separator)&quot;]
+  P --&gt; F1[&quot;drop exact duplicates&lt;br/&gt;−60 rows → 2,020&quot;]
+  F1 --&gt; F2[&quot;repeated ticket_id:&lt;br/&gt;keep first −20 rows → 2,000&quot;]
+  F2 --&gt; F3[&quot;negative first_response_min&lt;br/&gt;→ missing (6 rows)&quot;]
+  F3 --&gt; F4[&quot;satisfaction == 9&lt;br/&gt;→ missing (88 rows)&quot;]
+  F4 --&gt; F5[&quot;resolution_hours over 10×&lt;br/&gt;its priority&#x27;s median → ÷60 (12 rows)&quot;]
+  F5 --&gt; OUT[(&quot;tickets_clean.csv&lt;br/&gt;2,000 rows · unique ids&lt;br/&gt;plans: free 1080 · pro 673 · enterprise 247&quot;)]
+  F5 --&gt; R[&quot;report dict:&lt;br/&gt;every count recorded&quot;]
+  OUT --&gt; T[&quot;verify script:&lt;br/&gt;8 assertions + truth check&quot;]
+  T --&gt; USE[&quot;every later lesson and stage&lt;br/&gt;imports clean(), never re-cleans&quot;]" role="img" aria-label="The cleaning pipeline: seven fixes in a fixed order, each writing a count into the report"></div><noscript><pre>flowchart TB
+  RAW[("tickets_raw.csv&lt;br/&gt;2,080 rows × 13 cols&lt;br/&gt;created_at dtype: str")] --&gt; P["parse plan (strip, lower)&lt;br/&gt;+ created_at (by separator)"]
+  P --&gt; F1["drop exact duplicates&lt;br/&gt;−60 rows → 2,020"]
+  F1 --&gt; F2["repeated ticket_id:&lt;br/&gt;keep first −20 rows → 2,000"]
+  F2 --&gt; F3["negative first_response_min&lt;br/&gt;→ missing (6 rows)"]
+  F3 --&gt; F4["satisfaction == 9&lt;br/&gt;→ missing (88 rows)"]
+  F4 --&gt; F5["resolution_hours over 10×&lt;br/&gt;its priority's median → ÷60 (12 rows)"]
+  F5 --&gt; OUT[("tickets_clean.csv&lt;br/&gt;2,000 rows · unique ids&lt;br/&gt;plans: free 1080 · pro 673 · enterprise 247")]
+  F5 --&gt; R["report dict:&lt;br/&gt;every count recorded"]
+  OUT --&gt; T["verify script:&lt;br/&gt;8 assertions + truth check"]
+  T --&gt; USE["every later lesson and stage&lt;br/&gt;imports clean(), never re-cleans"]</pre></noscript></div><figcaption><strong>The cleaning pipeline: seven fixes in a fixed order, each writing a count into the report.</strong> Row counts from the verified run: 2,080 in; minus 60 exact duplicates (a double-submitted form), minus 20 repeated ticket ids (keep first, policy choice); 6 negative first-response values and 88 satisfaction-9 values set to missing (after dedup); 12 unit errors divided by 60; 2,000 rows out with meaningful missingness left in place. Every arrow writes a number into the report — that report is the difference between cleaning and silently editing.</figcaption></figure>
+<p>Three properties of this shape are the lesson's real content. <strong>The order is load-bearing:</strong> dedup before the sentinel fix is why the report says 88 and not 90; the unit-error test runs on deduplicated data because duplicates would shift the medians it compares against. <strong>The report is the contract:</strong> <code>rows_in</code>, the four counts of dropped-or-masked rows, the 12 unit-error ticket ids, <code>rows_out</code>, and the missing-values table &mdash; anyone can audit the cleaning from the report without reading a line of code. <strong>Nothing downstream re-cleans:</strong> later lessons import <code>clean()</code> from this file, because two cleaning implementations is how a team ends up with two different truths.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">The two pictures worth printing: a categorised mess, and outliers that are a unit</h2>
+<p>Two of the findings deserve more than a table. The plan column's twelve spellings are easier to defend a fix for when you have looked at them once:</p>
+<figure class="diagram"><div class="diagram-body"><img src="../assets/img/m03/pandas_plan_spellings.png" alt="Bar chart of the twelve distinct values in the plan column of tickets_raw.csv, from free 958, pro 580, enterprise 217 down through FREE 67, Free 66, Pro 50, PRO 41, padded variants like &#x27; free &#x27; 38, &#x27; pro &#x27; 23, Enterprise 15, ENTERPRISE 13 and &#x27; enterprise &#x27; 12" loading="lazy"></div><figcaption><strong>The plan column's twelve spellings.</strong> Twelve spellings, three plans: the tall bars are the clean values the producers mostly wrote; the short ones are the case and whitespace damage that spot checks miss. The cleaning decision (strip spaces, lower-case) collapses these into 3 values, and the bar chart of the cleaned column would be exactly three bars.</figcaption></figure>
+<p>And the unit errors are invisible in a summary statistic (the mean barely moves) but unmistakable next to their group's median. The figure plots resolution time per ticket on a log scale, split by priority, with each priority's median marked and the flagged rows circled:</p>
+<figure class="diagram"><div class="diagram-body"><img src="../assets/img/m03/pandas_unit_errors.png" alt="Scatter plot of resolution_hours per ticket on a log y-axis, one column per priority (high, low, normal, urgent), each priority&#x27;s median drawn as a dashed line with its value labelled, and the 12 rows above ten times their priority&#x27;s median circled as open points far above the rest" loading="lazy"></div><figcaption><strong>Resolution times by priority, with the 12 unit errors circled.</strong> Each dot is a ticket; the dashed line is that priority's median (the script prints the rule it implements: rows over 10× their priority's median = 12). On a log axis the flagged points sit a clear band above their group — and the band is the point: these are not 'long tickets', they are minutes entered as hours, which is a factor of 60, and 4,476 minutes ÷ 60 is hours. The log scale is what makes a 100× spread readable (lesson: matplotlib-seaborn).</figcaption></figure>
+<p>Third picture, a mechanism rather than data: what a merge does when the key repeats. This is the fan-out that <code>validate="many_to_one"</code> exists to refuse:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 900 360" role="img" aria-label="A tickets table with 16 rows and customer ids C0001, C0002, C0003, C0004 joins to a customers table where C0002 appears twice (Beta GmbH and Beta GmbH old record). Arrows fan out: each C0002 ticket row gets two matches, so tickets T-01349 and T-01381 duplicate in the merged result, 21 rows from 16. The one-to-many fan-out is highlighted." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="arrM" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<text x="60" y="40" font-weight="700">tickets (16 rows)</text>
+<rect x="40" y="56" width="220" height="150" rx="8" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.35"/>
+<text x="60" y="80" font-size="12">T-01348  C0001</text>
+<text x="60" y="100" font-size="12">T-01349  C0002</text>
+<text x="60" y="120" font-size="12">T-01381  C0002</text>
+<text x="60" y="140" font-size="12">T-01382  C0003</text>
+<text x="60" y="160" font-size="12">T-01401  C0004</text>
+<text x="60" y="180" font-size="11.5" fill-opacity="0.65">&hellip; 11 more rows, ids C0001&ndash;C0004</text>
+<text x="150" y="222" text-anchor="middle" font-size="11.5" fill-opacity="0.75">join on customer_id</text>
+
+<text x="390" y="40" font-weight="700">customers (4 rows)</text>
+<rect x="370" y="56" width="240" height="150" rx="8" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.35"/>
+<text x="390" y="80" font-size="12">C0001  Alpha Ltd</text>
+<text x="390" y="100" font-size="12">C0002  Beta GmbH</text>
+<text x="390" y="120" font-size="12">C0002  Beta GmbH (old record)</text>
+<text x="390" y="140" font-size="12">C0003  Gamma AB</text>
+<text x="390" y="160" font-size="12">C0004  Delta Oy</text>
+<text x="490" y="196" text-anchor="middle" font-size="11.5" fill-opacity="0.75">C0002 is in here TWICE</text>
+
+<rect x="660" y="56" width="220" height="150" rx="8" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.35"/>
+<text x="680" y="40" font-weight="700">merged result</text>
+<text x="680" y="80" font-size="12">T-01348  C0001  Alpha Ltd</text>
+<text x="680" y="100" font-size="12">T-01349  C0002  Beta GmbH</text>
+<text x="680" y="120" font-size="12">T-01349  C0002  Beta GmbH (old)</text>
+<text x="680" y="140" font-size="12">T-01381  C0002  Beta GmbH</text>
+<text x="680" y="160" font-size="12">T-01381  C0002  Beta GmbH (old)</text>
+<text x="680" y="180" font-size="12">&hellip; 16 more rows</text>
+<text x="770" y="222" text-anchor="middle" font-weight="700" style="color:var(--accent)"><tspan fill="currentColor">21 rows from 16 tickets</tspan></text>
+
+<line x1="260" y1="96" x2="368" y2="96" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.6" marker-end="url(#arrM)"/>
+<line x1="260" y1="116" x2="368" y2="96" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.6" marker-end="url(#arrM)"/>
+<line x1="260" y1="116" x2="368" y2="116" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.6" marker-end="url(#arrM)"/>
+<line x1="260" y1="96" x2="368" y2="116" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.6" marker-end="url(#arrM)"/>
+<g style="color:var(--accent)">
+<line x1="610" y1="96" x2="658" y2="96" stroke="currentColor" stroke-width="2"/>
+<line x1="610" y1="116" x2="658" y2="116" stroke="currentColor" stroke-width="2"/>
+<line x1="610" y1="116" x2="658" y2="136" stroke="currentColor" stroke-width="2"/>
+<line x1="610" y1="136" x2="658" y2="136" stroke="currentColor" stroke-width="2"/>
+<line x1="610" y1="136" x2="658" y2="156" stroke="currentColor" stroke-width="2"/>
+</g>
+<text x="450" y="300" text-anchor="middle" font-size="12.5">every ticket row matches BOTH C0002 rows &rarr; each C0002 ticket appears twice</text>
+<text x="450" y="322" text-anchor="middle" font-size="12.5">validate=&quot;many_to_one&quot; raises MergeError here instead of letting 21 pass for 16</text>
+</svg></div><figcaption><strong>A merge with a duplicated key fans out: 16 tickets in, 21 rows out.</strong> Left table: 16 tickets for 4 customers. Right table: a customers lookup where C0002 appears twice (a current and an old record). The join matches every ticket row to BOTH matching customer rows, so the two C0002 tickets (T-01349, T-01381) appear twice each in the result: 21 rows for 16 tickets. validate='many_to_one' makes merge raise MergeError ('Merge keys are not unique in right dataset; not a many-to-one merge') instead of returning the padded table, and the fix is to deduplicate the lookup first.</figcaption></figure>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">GROUP BY and JOIN, with the differences spelled out</h2>
+<p><strong>groupby as GROUP BY.</strong> The named aggregation in the next script is nearly literal SQL:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>SQL</th><th>pandas</th><th>Same result?</th></tr></thead>
+<tbody>
+<tr><td><code>SELECT plan, COUNT(*), MEDIAN(first_response_min) FROM tickets GROUP BY plan</code></td><td><code>df.groupby("plan").agg(tickets=("ticket_id", "size"), median_response_min=("first_response_min", "median"))</code></td><td>Yes, one row per plan. Differences: pandas sorts groups by key by default and the result's index <em>is</em> the key (call <code>reset_index()</code> to make it a column like SQL's).</td></tr>
+<tr><td><code>MEDIAN(x) OVER (PARTITION BY priority)</code></td><td><code>df.groupby("priority")["x"].transform("median")</code></td><td>Yes &mdash; and this is the shape SQL beginners meet late: one value per <em>input row</em>, not per group.</td></tr>
+<tr><td><code>SELECT ... FROM tickets JOIN customers ON ...</code></td><td><code>df.merge(customers, on="customer_id", how="left")</code></td><td>Mostly. pandas adds <code>validate</code> and returns frames, not cursors.</td></tr>
+<tr><td><code>CASE WHEN</code> in a query</td><td>a boolean mask + <code>.loc</code> write-back</td><td>Different shape: you mutate a copy of the frame instead of computing a derived column in the query.</td></tr>
+</tbody></table></div>
+<p>Where the analogy breaks, from this module's measurements:</p>
+<ul>
+<li><strong>Row order and the index.</strong> A grouped frame's index is the group keys, and a merged frame inherits indexes from the left table &mdash; neither is "just row numbers". After any groupby or merge, check <code>.index</code> before you <code>.iloc</code>.</li>
+<li><strong>NaN vs NULL.</strong> Both skip NaN/NULL in aggregations, but pandas' NaN is a float that fails comparisons (lesson 1), whereas SQL's NULL is three-valued logic. The practical difference showed up here: <code>satisfaction == 9</code> simply does not match the 1,232 NaN rows, which is exactly what we wanted &mdash; but the same convenience makes a filter for "bad rows" skip the unknowns silently.</li>
+<li><strong>Medians.</strong> SQL dialects differ (<code>MEDIAN()</code> or <code>PERCENTILE_CONT</code>); pandas has it built in and <code>transform</code>-able, which is why the unit-error test is three lines here.</li>
+<li><strong>Everything is eager and local.</strong> No planner, no server, no query cache; the whole frame is in your process. Great for iterating on 2,000 rows, hopeless for 20 GB.</li>
+</ul>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Two decisions worked out by hand: a date, and a unit error</h2>
+<p><strong>The date that a wrong guess silently corrupts.</strong> One raw row reads <code>09/03/2026 14:59</code>. The file's <code>/</code> rows are day-first, so this is <strong>9 March 2026</strong>. A parser that assumes month-first reads <code>09/03</code> as <strong>3 September 2026</strong> &mdash; six months wrong, no error raised. Now scale that guess to the file's 165 slash-dated rows and measure what it costs (this is exactly what <code>pandas_cleaning_dates.py</code> does):</p>
+<ul>
+<li><strong>99 rows fail to parse at all</strong> &mdash; their day component is &gt; 12 (like <code>25/01/2026</code>), which cannot be a month, so the month-first parser errors and pandas fills NaT. Visible damage.</li>
+<li><strong>65 rows parse and are silently wrong</strong> &mdash; both components are &le; 12, so the swap succeeds and the date quietly becomes a different date. Invisible damage, and worse than the 99, because nothing flags it.</li>
+<li><strong>1 row survives unchanged</strong> &mdash; day == month (e.g. <code>09/09/2026</code>), so the wrong reading happens to be right.</li>
+</ul>
+<p>99 + 65 + 1 = 165, every slash-dated row accounted for. The right rule (decide by separator) parses <strong>2,080 of 2,080</strong> rows, spanning 2026-01-05 08:14 to 2026-05-04 17:58, and leaves zero NaT &mdash; which the verify script asserts later. When someone tells you "the parser either works or errors", this dataset is your counterexample: <strong>the majority of the damage is silent</strong>.</p>
+<p><strong>The unit error, worked out by hand.</strong> Ticket T-00086 has priority <code>high</code> and <code>resolution_hours = 447.6</code>. Is that a long ticket or a typo? The decision needs a reference, and the honest one is "what is normal for tickets like this": the median resolution of <em>high-priority</em> tickets, computed on deduplicated data, is <strong>11.6 hours</strong>. The pipeline's rule: flag a row if it exceeds 10&times; that median. The arithmetic:</p>
+<ol>
+<li>Threshold for this priority: 10 &times; 11.6 = <strong>116.0 hours</strong>.</li>
+<li>447.6 &gt; 116.0 &rarr; flagged. As a ratio: 447.6 &divide; 11.6 &asymp; <strong>38.6&times;</strong> the median &mdash; far beyond "a hard ticket".</li>
+<li>Hypothesis: minutes entered as hours. Divide by 60: 447.6 &divide; 60 = <strong>7.46 hours</strong> &mdash; comfortably inside the plausible range for a high-priority ticket (the flagged 12 all land there after the fix; the max of everything afterwards is 324.34 hours, still a legitimately long low-priority ticket).</li>
+</ol>
+<p>Why a ratio to a per-group median rather than a fixed cutoff like "over 500 hours"? Because the groups differ by design: the priority medians are 3.9 (urgent), 11.6 (high), 30.7 (normal), 60.4 (low) hours. A fixed 500-hour cutoff would flag nothing at all; a cutoff tuned for <code>urgent</code> would flag every slow <code>low</code> ticket. "Ten times <em>your own group's</em> normal" is a rule that adapts, and <code>transform("median")</code> is what makes it a per-row test.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Running the cleaning, and then testing it</h2>
+<p>The scripts run in the order you would work: spot (step 1), dates, fixes, verify, then the analysis tools. From <code>examples/m03</code>:</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run the lesson&#x27;s scripts</span><span class="level learning">Learning implementation</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m03
+python pandas_cleaning_spot.py        # the evidence pass (step 1)
+python pandas_cleaning_dates.py       # the two date formats and the damage a guess does
+python pandas_cleaning_fixes.py       # the seven fixes, each with its count
+python tickets_pipeline.py            # the real pipeline: prints its report, writes tickets_clean.csv
+python pandas_cleaning_verify.py      # 8 assertions + the planted-truth check
+python pandas_cleaning_group_merge.py # groupby, transform, pivot, crosstab, merge, resample</code></pre></div>
+<p><strong>Dates, measured.</strong> The script separates the two formats, parses both correctly, and then deliberately makes the month-first mistake and counts the damage:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>== the two formats, told apart by the separator ==
+rows with '-' (ISO style): 1915 | rows with '/' (day-first): 165
+an ISO row:     2026-03-03 17:33:00
+a day-first row: 09/03/2026 14:59
+
+== correct parse: decide by separator (what the finished pipeline does) ==
+parsed rows: 2080 of 2080 | runs from 2026-01-05 08:14:00 to 2026-05-04 17:58:00
+
+== the trap: parse every '/' row as month-first and measure the damage ==
+rows with day &gt; 12 (cannot be a month) -&gt; parse ERROR: 99 rows became NaT
+rows that parsed but silently became a DIFFERENT date: 65
+rows where day == month so the swap happens to give the same date: 1
+
+== one row, by hand ==
+text        09/03/2026 14:59  means  9 March 2026 (day-first, how the file was written)
+read as %m/%d       09/03  =  3 September 2026  &lt;- six months wrong, no error anywhere
+
+== .dt: once parsed, dates are columns of numbers ==
+ok.dt.month.value_counts().sort_index().to_dict(): {1: 498, 2: 469, 3: 527, 4: 518, 5: 68}
+ok.dt.day_name().value_counts().to_dict(): {'Monday': 429, 'Friday': 401, 'Thursday': 369, 'Tuesday': 354, 'Wednesday': 343, 'Saturday': 92, 'Sunday': 92}
+min-to-max span: 119 days</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, pandas 3.1.2, macOS (Apple silicon).</div></div>
+<p><strong>The fixes, each with its count.</strong> <code>pandas_cleaning_fixes.py</code> runs the seven decisions in the pipeline's order on the raw frame, printing before/after counts for each &mdash; the same numbers the pipeline's report records, but with the intermediate states visible:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>rows in: 2080
+
+== fix 1: plan -&gt; strip spaces, lower-case (decision: the 12 spellings are 3 plans) ==
+distinct plan values now: 3 | counts: {'free': 1129, 'pro': 694, 'enterprise': 257}
+
+== fix 2: parse dates by separator, not by guess ==
+unparsed rows left: 0
+
+== fix 3: exact duplicate rows -&gt; drop (decision: a double-submitted form) ==
+dropped: 60 rows
+
+== fix 4: repeated ticket_id -&gt; keep the first (decision: we cannot know which channel is right) ==
+dropped: 20 rows
+
+== fix 5: negative first_response_min -&gt; missing (decision: impossible, so it is not data) ==
+set to NaN: 6 rows on 6 distinct tickets
+
+== fix 6: satisfaction == 9 -&gt; missing (decision: sentinel for 'declined to answer') ==
+set to NaN: 88 rows
+
+== fix 7: resolution_hours far above its priority's median -&gt; divide by 60 (decision: minutes as hours) ==
+median resolution_hours per priority: {'high': 11.6, 'low': 60.4, 'normal': 30.7, 'urgent': 3.9}
+rows over 10x their priority's median: 12 tickets: ['T-00086', 'T-00345', 'T-00404', 'T-00842', 'T-01156', 'T-01183', 'T-01296', 'T-01550', 'T-01560', 'T-01760', 'T-01785', 'T-01974']
+max resolution_hours after the fix: 324.34
+
+== after all fixes ==
+rows out: 2000 | distinct ticket ids: 2000
+missing values that remain, on purpose:
+  first_response_min: 106
+  resolution_hours: 267
+  satisfaction: 1276
+  country: 60</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, pandas 3.1.2, macOS (Apple silicon).</div></div>
+<p>Read it against the diagram in step 6: 60 exact duplicates, then 20 repeated ids, 6 negatives, 88 sentinels, 12 unit errors &mdash; 2,080 rows in, 2,000 out, distinct ids 2,000. And note the honest bookkeeping at the end: the missing values that <em>remain</em> are listed, on purpose. 1,276 missing satisfaction scores is not residue to hide; it is what "most customers did not answer" looks like, and a later model needs to know it.</p>
+<p><strong>Testing the result.</strong> The verify script asserts the cleaned table's invariants and then does the one thing a data test should always do when ground truth exists: compare against it.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>PASS 2,000 rows out (2,000 known tickets)
+PASS ticket_id unique on every row
+PASS exactly three plan values
+PASS no negative first_response_min left
+PASS no satisfaction == 9 left
+PASS every created_at parsed (no NaT)
+PASS satisfaction only 1..5 or missing
+PASS open tickets have no resolution time
+plan counts {'free': 1080, 'pro': 673, 'enterprise': 247} match the planted truth
+unit errors found: 12 | all 12 planted ids found: True
+
+ALL CHECKS PASSED</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, pandas 3.1.2, macOS (Apple silicon).</div></div>
+<p>All eight assertions pass, the plan counts match the planted truth exactly, and the 12 unit-error ticket ids are precisely the 12 that were planted (the truth file, opened now that you have made your own predictions, confirms it). "ALL CHECKS PASSED" is the whole point of writing decisions down: the cleaning is now <em>checkable</em>, not just plausible.</p>
+<p><strong>The analysis tools.</strong> <code>pandas_cleaning_group_merge.py</code> runs the grouping and merging toolbox on the cleaned 2,000 rows &mdash; this is the pay-off of all that cleaning, and the last three blocks are where the SQL analogies earn their keep:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>== groupby + named aggregation (GROUP BY plan, computing two columns) ==
+            tickets  median_response_min  median_resolution_h
+plan                                                         
+enterprise      247                 19.4                 27.1
+free           1080                237.8                 28.4
+pro             673                 89.2                 30.5
+
+== transform: a per-group median on EVERY row (same shape as the frame) ==
+rows: 2000 | typical (per row) has 2000 values | first 3: [30.5, 11.4, 60.1]
+the median each row's priority implies, as a small table:
+priority
+high      11.4
+low       60.1
+normal    30.5
+urgent     3.9
+
+== pivot_table: two groupings at once (median first response) ==
+priority     high    low  normal  urgent
+plan                                    
+enterprise   19.0   22.0    20.0    19.0
+free        235.0  243.0   235.0   247.0
+pro          93.0   85.0    88.0    90.0
+
+== crosstab: counts of plan x channel ==
+channel     chat  email  phone
+plan                          
+enterprise    65     89     93
+free         371    358    351
+pro          228    213    232
+
+== merge: joining a customers table (SQL JOIN) ==
+customers: 4 rows | tickets of those customers: 16
+after the join: 21 rows &lt;- MORE tickets than went in
+the 5 tickets that now appear twice:
+ticket_id customer_id                company manager
+  T-01349       C0002              Beta GmbH   Jonas
+  T-01349       C0002 Beta GmbH (old record)   Jonas
+  T-01381       C0002              Beta GmbH   Jonas
+  T-01381       C0002 Beta GmbH (old record)   Jonas
+validate='many_to_one' raises: MergeError - Merge keys are not unique in right dataset; not a many-to-one merge
+after fixing the customer table: 16 rows for 16 tickets
+
+== resample: tickets per week ==
+created_at
+2026-01-11    123
+2026-01-18     99
+2026-01-25    139
+2026-02-01    121
+2026-02-08     98
+2026-02-15    120
+2026-02-22    120
+2026-03-01    112
+2026-03-08    111
+2026-03-15    120
+2026-03-22    122
+2026-03-29    116
+2026-04-05    115
+2026-04-12    101
+2026-04-19    121
+2026-04-26    107
+2026-05-03    117
+2026-05-10     38
+Freq: W-SUN
+weeks: 18 | mean per week: 111.1 | weekday rows: 1825 of 2000 | last bucket (2026-05-10) is partial: the data ends 2026-05-04</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, pandas 3.1.2, macOS (Apple silicon).</div></div>
+<p>What each block demonstrates:</p>
+<ul>
+<li><strong>Named aggregation</strong> (one row per plan, two computed columns): enterprise tickets get a first response in a median 19.4 minutes, pro 89.2, free 237.8 &mdash; a 12.2&times; spread between the best-served and worst-served customers, which the plotting lesson charts.</li>
+<li><strong>transform</strong> returns 2,000 values, one per row &mdash; the per-row "typical for my group" column the unit-error rule is built on (the first three: 30.5, 11.4, 60.1 hours for a normal, high and low ticket respectively).</li>
+<li><strong>pivot_table</strong> is a groupby with two keys (plan &times; priority, median response); <strong>crosstab</strong> is the same for counts (plan &times; channel). Neither computes anything the groupby could not &mdash; they reshape it for reading.</li>
+<li><strong>The merge fan-out, live:</strong> 16 tickets joined to a 4-row customers table whose C0002 appears twice &rarr; 21 rows. <code>validate="many_to_one"</code> refuses it with <code>MergeError - Merge keys are not unique in right dataset; not a many-to-one merge</code>; after deduplicating the lookup, 16 rows for 16 tickets. This is the mechanism drawn in step 7, and the rule: <strong>make the join state its cardinality assumptions, so a dirty key fails loudly instead of padding your table.</strong></li>
+<li><strong>resample</strong> groups a datetime column into calendar buckets: 18 weekly buckets (labelled by week-ending Sunday, <code>W-SUN</code>), mean 111.1 tickets/week, and the last bucket (38) is <em>partial</em> &mdash; the data ends 4 May, so that week has two days. A partial bucket is not a crash in ticket volume; forgetting to check is how you report one.</li>
+</ul>
+<p>Finally, the pipeline itself, run as it will be run for the rest of the academy: <code>python tickets_pipeline.py</code> prints the report and writes <code>datasets/tickets_clean.csv</code> &mdash; 2,000 rows that every later lesson reads with one import, never re-cleaning.</p>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">A unit error that cost a spacecraft, and the everyday version</h2>
+<p>A unit error is not a toy problem. NASA's <em>Mars Climate Orbiter Mishap Investigation Board Phase I Report</em> (10 November 1999; llis.nasa.gov/llis_lib/pdf/1009464main1_0641-mr.pdf, read in full by the academy on 12 December 2026) states that the root cause of the loss of the orbiter <em>"was the failure to use metric units in the coding of a ground software file, 'Small Forces,' used in trajectory models"</em>. The thruster data in that file was in <strong>pound-force-seconds</strong> where the interface specification required <strong>newton-seconds</strong>, and the report says the small-force values were "low by a factor of 4.45 (1 pound force=4.45 Newtons)". The spacecraft's carrier signal was last seen on 23 September 1999. Notice what kind of mistake it was: not a crash, and not a rule that was hard to write, but numbers in one unit read as if they were in another. (This is a different unit error from ours: pounds against newtons, not minutes against hours. The lesson is the shape of the failure, and a unit that nothing in the data names or checks.)</p>
+<p>Now read this lesson's dataset against that: our unit errors are a factor of 60, in a column named for the wrong unit, producing values from 22.7 to 121.1 times the median for their priority (the largest ratio among all other closed tickets is 8.5; measured below) &mdash; and nothing in the data flags them. The only differences from 1999 are scale and consequence. Every dataset you will clean in your career contains or will contain this class of error; the defence is the one this pipeline builds: a rule that states what "normal for this group" is, a decision about what to do with deviations, and a test that asserts the result.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>unit-error tickets: 12
+  ratio to the median for their priority: min 22.7, median 49.7, max 121.1
+all other closed tickets: 1721
+  largest ratio among them: 8.5
+the smallest unit-error ratio is 2.7 times the largest ordinary ratio, so a cut-off between them separates the two groups</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, pandas 3.1.2, macOS (Apple silicon).</div></div>
+<p>The everyday version is everywhere, and it is why cleaning is a permanent part of the job rather than a one-time project: duplicate form submissions, free-text fields that twelve people spelled twelve ways, sentinel codes (9 for "declined") leaking into numeric columns, timezones meeting date-only fields, and columns whose meaning quietly changed when the producer was rewritten. None of these announces itself; all of them are findable with the two tools this lesson opened with &mdash; <code>value_counts()</code> and <code>isna().sum()</code>.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: the cleaned table as a contract</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stage 1 complete: 2,000 rows everyone can trust, and can check</header>
+<p>The cleaning pipeline is Meridian's first finished artifact. What makes it enterprise-grade is not sophistication but properties: the raw file is never modified (<code>clean()</code> works on a copy); every fix is a named decision with a count in the report; the output is deterministic (same input, same 2,000 rows, same 12 ids); and the invariants are asserted by a script that anyone can re-run. When the classifier lessons arrive, they import <code>clean()</code> &mdash; they do not re-derive the cleaning &mdash; so every later result inherits an audit trail instead of a hope.</p>
+</div>
+<p>At production scale the same properties are the job description: raw data lands immutable (often in object storage), a job transforms it with every step logged, the output gets a schema and data tests in CI, and consumers depend on the contract, not on someone's notebook. The tools get bigger (airflow-style schedulers, data-quality frameworks, warehouse SQL) but the design &mdash; <em>decisions, recorded, tested</em> &mdash; is exactly what this lesson's 200-line pipeline already has. When you review a production cleaning job, the questions from this lesson are the review: what does this fix assume, where is the count, and which test would catch it if the producer changes?</p>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Misconceptions and common mistakes</h2>
+<div class="callout misconception"><p class="callout-title">'Just dropna() and move on'</p>
+<p><code>dropna()</code> with no arguments drops every row with any missing value in any column. On the penguins it would delete 11 of 344 rows when only 2 rows miss the column you cared about; on the ticket table it would delete 1,276+ rows' worth of otherwise-complete tickets because most customers never scored satisfaction. Target it (<code>dropna(subset=[...])</code>) or reason column by column. The lesson's measured numbers: 333 vs 342 penguins survive.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">'9 is just an unusual score'</p>
+<p>Out-of-range values are not data to keep; they are a message to decode. Here 9 on a 1-to-5 scale is the system's "declined to answer" sentinel &mdash; converting it to NaN preserves the honest information (no answer) instead of inventing a super-happy customer. The trap cuts both ways: the exercise shows why converting the <em>real</em> low scores (1 and 2) would destroy the signal a model most needs.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">'merge will just work'</p>
+<p>It works, and pads. A non-unique key on either side fans rows out (16 &rarr; 21 measured here); a missing key silently produces NaN in the new columns. State the expected cardinality with <code>validate=</code>, and after any <code>how="left"</code>, count the NaN in the new columns &mdash; the exercise measures a left join that returns the right 2,000 rows while hiding 414 broken keys.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">'The unit-error rule could just use the overall median'</p>
+<p>It could, and it would be wrong. The overall median is 29.29 hours; 10&times; that is 293, which flags none of the 12 (all under 2,860 but the largest is 2,859.6 &mdash; over the threshold, though smaller errors like 1,370 would squeak by only accidentally) &mdash; and the per-priority medians differ by 15&times; (3.9 vs 60.4). A rule must be relative to the group the row belongs to; <code>transform</code> is how a group statistic becomes a per-row test.</p>
+</div>
+<ul>
+<li><strong>Cleaning in place on the raw frame.</strong> <code>clean()</code> copies first. Mutating your only copy of raw data destroys the ability to re-clean when a decision changes.</li>
+<li><strong>Fixing rows without counting them.</strong> A silent fix is indistinguishable from no fix, or from a catastrophic one. Every fix writes its count.</li>
+<li><strong>Comparing dates after a plain <code>read_csv</code>.</strong> They are strings; <code>"2026-04-01" &lt; "2026-03-15"</code> is False in a way that looks like it works until the day-first rows arrive. Parse first, then compare.</li>
+<li><strong>Forgetting the order of fixes.</strong> Dedup before the sentinel fix is why the report counts 88, not 90. If you reorder the pipeline, re-run the verify script, because every count and assertion downstream shifts.</li>
+<li><strong>Trusting a groupby's default sort.</strong> Groups come back sorted by key. Fine for reading; a trap if you assumed the rows' original order survived.</li>
+</ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">Cleaning in pandas, in SQL, or by hand</h2>
+<div class="cols-2">
+<div class="card"><h4>Advantages of the pandas pipeline</h4><ul>
+<li>The whole toolchain in one process: parse, dedup, group, merge, resample, test.</li>
+<li>Every step a recorded, reviewable decision with counts.</li>
+<li>Output is deterministic and testable like code; imports cleanly downstream.</li>
+<li>Errors surface as Python exceptions and failed asserts, not silent NULLs in a warehouse.</li>
+</ul></div>
+<div class="card"><h4>Disadvantages</h4><ul>
+<li>In-memory: the whole table must fit (chunk or a warehouse beyond that).</li>
+<li>One machine, one process &mdash; no scheduling, retries or lineage for free; you write them.</li>
+<li>Eager evaluation: no optimiser rearranges your steps; the order you wrote is the order it runs.</li>
+<li>Version-sensitive: pandas 3's CoW rules break ported pandas 2 idioms (lesson 1).</li>
+</ul></div>
+</div>
+<p>The cost question: the pipeline costs roughly a day to write and review at this size and pays for itself the first time the export regenerates &mdash; which in real operations is constant. It is unnecessary when a one-off answer to a one-off question is all you need (though the exercise's habits still apply), and insufficient when the data outgrows memory, which is when the same decisions move to a warehouse and the same tests to a data-quality tool.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Where else this work happens, and what each buys</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Alternative</th><th>What it is</th><th>Prefer it when</th></tr></thead>
+<tbody>
+<tr><td>Warehouse SQL (dbt-style projects)</td><td>Cleaning as versioned SQL models in the database, with tests and lineage</td><td>The data already lives in a warehouse, the team is SQL-first, and transformations must scale beyond one machine.</td></tr>
+<tr><td>Polars</td><td>A DataFrame library with a lazy optimiser and multi-threaded execution; its own site calls it <em>"the fastest open-source DataFrame library for Python and Rust"</em> (pola.rs, read 12 December 2026)</td><td>The same pipeline, larger data, on one machine. The decisions &mdash; and this lesson &mdash; transfer directly.</td></tr>
+<tr><td>Data-quality frameworks</td><td>Declarative expectations ("this column is unique", "values are 1..5") checked on every refresh</td><td>You have a production pipeline and need the verify step to run automatically, with history, on every load. The assertions in this lesson are that idea in miniature.</td></tr>
+<tr><td>Fixing it at the source</td><td>Getting the producer to write one plan spelling and one date format</td><td>You control the producer. Always the best fix &mdash; and the reason the report's evidence is worth taking to the team that owns the export.</td></tr>
+<tr><td>Spreadsheet surgery</td><td>A person edits cells by hand</td><td>Almost never: it is unrepeatable, unauditable, and the next export undoes it.</td></tr>
+</tbody></table></div>
+<p>The pattern to notice: every alternative is this lesson's shape &mdash; find, decide, fix, verify &mdash; with a different engine. Learn the shape here on 2,000 rows where you can see everything; the engines are swappable.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does groupby do, and what is the difference between agg and transform?</summary><div class="answer">
+<p><code>groupby</code> splits a frame into groups by key, applies a function per group, and combines the results (split-apply-combine). <code>agg</code>/<code>aggregate</code> returns one row per group &mdash; the shape shrinks. <code>transform</code> returns one value per input row &mdash; the shape is unchanged &mdash; by broadcasting each group's result back to that group's rows. The per-group median as a row-level column, which is what a window function gives in SQL, is <code>df.groupby(k)[c].transform("median")</code>.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>How do you find and handle duplicate rows in a DataFrame?</summary><div class="answer">
+<p><code>df.duplicated()</code> marks exact copies of an earlier row (count with <code>.sum()</code>); <code>df.drop_duplicates()</code> removes them. For a key that still repeats with <em>differing</em> values &mdash; the interesting case &mdash; <code>drop_duplicates(subset="key", keep="first")</code> is a policy decision, and the correct response is to look at the conflicting rows first (which channel is right? was one an update?) and record the choice. This lesson's raw file has both: 60 exact copies, then 20 repeated ids where keep-first was the defensible policy.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>When do you use an inner join versus a left join in pandas merge?</summary><div class="answer">
+<p><code>how="inner"</code> keeps only rows whose key exists in both frames; <code>how="left"</code> keeps every row of the left frame, filling NaN where the right side has no match. Choose by the question: "tickets and their teams, where every ticket must survive" is a left join &mdash; and then you must count the unmatched (NaN team) rows, because a left join silently hides a broken key. Inner joins are for "only rows with full information" questions. In the lesson's data both return 2,000 rows because every ticket found a team; the exercise constructs the case where they differ.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Your merged output has more rows than your left table. What happened?</summary><div class="answer">
+<p>The join key repeats on one side, so each left row matched multiple right rows and fanned out &mdash; 16 tickets joined to a customers table containing C0002 twice produced 21 rows here. Diagnose with <code>right["key"].is_unique</code> or <code>right["key"].duplicated().sum()</code>, fix the right table (deduplicate, or aggregate it to one row per key), and prevent recurrence with <code>validate="many_to_one"</code>, which raises <code>MergeError: Merge keys are not unique in right dataset; not a many-to-one merge</code> instead of padding silently. Check the reverse direction with <code>validate="one_to_one"</code> or <code>"one_to_many"</code> as your schema requires.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Why run the unit-error rule on deduplicated data, and why a per-group median?</summary><div class="answer">
+<p>Two reasons, both measured. Duplicates first: keeping them would double-count some rows in the medians and let an exact duplicate of an extreme row flag twice. Per-group second: "normal" differs by priority by 15&times; (medians 3.9 to 60.4 hours), so a global cutoff either flags nothing or flags whole groups. The rule &mdash; over 10&times; your priority's median &mdash; adapts to each group and caught exactly the 12 planted rows, verified against ground truth.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>How do you test a cleaning pipeline?</summary><div class="answer">
+<p>Like code, plus two data-specific layers. Assert invariants after the run (ids unique, values in range, no NaT, counts match the report). Compare against known ground truth where it exists (here, a planted-truth file confirmed the 12 ids and the plan counts). And property-check the input assumptions: if a future export has 500 slash-dated rows, what should the parser do? The discipline is the same as unit testing &mdash; small, fast, deterministic asserts in CI &mdash; plus the acceptance that data changes shape, so some tests must assert the <em>handling</em> of new shapes, not just this week's numbers.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>A downstream team says your cleaned table 'lost data' — 80 rows fewer than theirs. Walk me through your response.</summary><div class="answer">
+<p>Make the difference auditable rather than arguable. First, the report: my pipeline records every dropped row &mdash; 60 exact duplicates and 20 repeated-id rows dropped, plus rows whose values became missing rather than dropped. Second, the truth: compare on keys. If their 2,080 contains the 60 duplicate copies and the 20 conflicting second rows, the disagreement is 80 rows of double-counting, not lost data &mdash; and their aggregate metrics are inflated by it. Third, the policy questions their count hides: for the repeated ids, which row should count &mdash; that is a business decision, and the report names it as one. Fourth, offer the test: run both tables' ticket-id uniqueness in front of them. The general lesson: never argue totals when you can diff keys.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Design the deduplication policy for events where the same transaction id can legitimately appear multiple times (retries, status updates). How does this lesson's keep-first apply and where does it fail?</summary><div class="answer">
+<p>First, define the grain: is the table one row per transaction, or per event? This lesson's keep-first is correct for one-row-per-ticket where duplicates are artifacts (double-submitted forms, retried writes with identical payloads &mdash; its 60 exact copies). It fails when rows are <em>status updates</em>: keep-first keeps the stale state, keep-last invents a final state that may not exist yet. The honest design keeps the event grain (all rows, with a sequence or timestamp), and derives the one-row-per-transaction view with an explicit rule (latest status, first occurrence of each status, etc.), tested against known sequences. The meta-rule: deduplication is not a function of the data alone; it is a statement about which row is the truth, and it deserves the same evidence-and-decision treatment as every fix in this lesson.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Hands-on exercise: clean your own slice, and break a join on purpose</h2>
+<p>Work from <code>examples/m03</code> against <code>datasets/tickets_raw.csv</code>. Predict before you run; the reference solution is <code>solutions/pandas_cleaning_exercise.py</code>. Do not open <code>datasets/tickets_raw_truth.json</code> until you have finished &mdash; then use it to check yourself.</p>
+<ol>
+<li><strong>Find the mess the pipeline also strips.</strong> The pipeline cleans <code>subject</code> with <code>.str.strip()</code>. How many rows actually have stray spaces? Print one example.</li>
+<li><strong>Decide the satisfaction column properly.</strong> Print its <code>value_counts</code>. The 9s are a sentinel &mdash; but before converting "weird" values to NaN, check: how many rows have real scores of 1 or 2, and what would removing them cost a later model? Write the decision in one sentence.</li>
+<li><strong>Two kinds of missing, in one crosstab.</strong> Build <code>pd.crosstab(df["status"], df["first_response_min"].isna())</code>. Interpret the four cells: which missing responses are "not yet" and which are "never recorded"?</li>
+<li><strong>Break a join on purpose.</strong> Build a small teams table keyed by <code>category</code>. Join it to the cleaned tickets with <code>how="left"</code> and <code>how="inner"</code> &mdash; are the row counts equal? Now remove one team from the lookup, re-join, and count how many tickets silently get <code>team = NaN</code>. What does this tell you about left joins?</li>
+<li><strong>Write your own mini-clean with asserts.</strong> Apply the plan fix and the sentinel fix to the raw file, then assert: three plan values, no satisfaction == 9, ids unique. What are your plan counts?</li>
+</ol>
+<details class="hint"><summary>Check your answers (reference solution output, pandas 3.1.2)</summary><div class="hint-body">
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>== part 1: the subject column the pipeline also strips ==
+rows whose subject has stray spaces: 114 of 2080
+example: '  Invoice shows the wrong amount '
+
+== part 2: the satisfaction column - one sentinel, many real low scores ==
+satisfaction
+1.0      29
+2.0      46
+3.0     118
+4.0     258
+5.0     307
+9.0      90
+NaN    1232
+9 is the sentinel (the scale is 1..5): 90 rows
+but 1 and 2 are REAL answers (unhappy customers): 75 rows - removing them would delete the signal a later model needs
+
+== part 3: missing first_response_min means different things on open and closed tickets ==
+        response recorded  response missing
+status                                     
+closed               1715                88
+open                  259                18
+decision: on 18 OPEN tickets the first response has not happened yet; on 88 CLOSED tickets it
+was never recorded. Both stay missing, and the crosstab is what tells the two kinds apart.
+
+== part 4: a teams table and two joins ==
+left join rows: 2000 | inner join rows: 2000 (the 'hardware' team has no tickets, so it adds nothing; every ticket found a team)
+with 'other' missing from the teams table, left join still returns 2000 rows,
+but 414 tickets now have team = NaN &lt;- a left join hides a broken key; COUNT it
+
+== part 5: assert your own mini-clean ==
+assertions passed: 3 plan values: {'free': 1094, 'pro': 679, 'enterprise': 247}</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, pandas 3.1.2, macOS (Apple silicon).</div></div>
+</div></details>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">What a senior engineer worries about</h2>
+<div class="callout senior"><p class="callout-title">The raw file is sacred, and every fix is a decision someone can dispute</p>
+<p>The two habits that separate a senior data hand from a script writer: the raw table is never modified (so every decision remains revisable), and every fix writes down what it did and why (so the pipeline survives the question "wait, why did 90 satisfaction scores become missing?" &mdash; the report answers it in one line). Notice that both habits cost nothing at this scale and are the difference between a pipeline and an accident at production scale.</p>
+</div>
+<ul>
+<li><strong>Measure, decide, fix, verify &mdash; in that order, every time.</strong> The evidence pass takes minutes and converts cleaning from folklore into a checklist with counts. The verify script is what lets you change a decision later without re-deriving everything.</li>
+<li><strong>Order matters, so tests matter more.</strong> The sentinel count was 90 before dedup and 88 after; the unit-error medians shift if computed before dedup. Any pipeline whose steps can be reordered silently is a pipeline whose output nobody can reason about &mdash; assert the order with tests, not comments.</li>
+<li><strong>Left-missing is information; wrong-missing is a bug.</strong> The 277 open tickets' missing resolutions are expected and must stay; the 88 closed tickets' missing responses (the exercise finds them) are a data-quality signal worth raising. Treating NaN as one thing is the root error.</li>
+<li><strong>Take the evidence to the source.</strong> Twelve plan spellings and a 60&times; unit error are bugs in a producer, not in your data. The report dict is written to be pasted into a ticket to that team.</li>
+<li><strong>When ground truth exists, test against it &mdash; but never clean <em>from</em> it.</strong> The planted-truth file confirmed the pipeline's counts; it played no part in deriving them. A truth file that informs the cleaning is a leak, and the same discipline applies to labels later in the academy.</li>
+</ul>
+<p>Next on the path: <a href="matplotlib-seaborn.html">Matplotlib and Seaborn: seeing your data</a> &mdash; the cleaned table's first 12.2&times; question (enterprise vs free response times) deserves a chart, and some charts lie, so the lesson ends with the lies drawn deliberately and the honest alternative next to each.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m03/pandas-cleaning" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="pandas-basics.html"><span class="dir">Previous</span><span class="ttl">Pandas I: Series, DataFrames and selection</span></a><a class="next" href="matplotlib-seaborn.html"><span class="dir">Next</span><span class="ttl">Matplotlib and Seaborn: seeing your data</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+rows streamed: 2080
+batches: 17
+last batch size: 32
+enterprise: 257
+free: 1129
+pro: 694
+retained record batch: at most 128
+method: CSV iterator -> normalization generator -> batched; no pandas

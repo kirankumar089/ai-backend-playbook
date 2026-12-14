@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module review &amp; interview preparation · AI Engineering Academy</title>
+<meta name="description" content="Eleven lessons ago you could write basic Python. Now you can stream a 10 GB file through a generator pipeline, test a retry decorator with a fake clock, predict a broadcasting shape before running it, rebuild a clean dataset from a messy one, and explain to an interviewer exactly why each of those is the right tool. This page turns the module into interview answers, six exercises, seven debugging scenarios and one honest Meridian checkpoint.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 3 · Python</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m03/python-core-review"><a href="python-core-review.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Python fundamentals you must be fluent in<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/oop-dataclasses-typehints"><a href="oop-dataclasses-typehints.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>Classes, dataclasses and type hints for AI codebases<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/iterators-generators-comprehensions"><a href="iterators-generators-comprehensions.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Iterators, generators and comprehensions<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/decorators-exceptions-files-json"><a href="decorators-exceptions-files-json.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Decorators, exceptions, file handling and JSON<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/packaging-project-layout"><a href="packaging-project-layout.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Dependencies, packaging and project layout<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/async-and-apis"><a href="async-and-apis.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Async programming and calling HTTP APIs<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/numpy-arrays"><a href="numpy-arrays.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>NumPy I: arrays, shapes and vectorisation<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/numpy-broadcasting"><a href="numpy-broadcasting.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>NumPy II: broadcasting, indexing and linear-algebra operations<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/pandas-basics"><a href="pandas-basics.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Pandas I: Series, DataFrames and selection<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/pandas-cleaning"><a href="pandas-cleaning.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Pandas II: grouping, merging and cleaning<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/matplotlib-seaborn"><a href="matplotlib-seaborn.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">11</span><span>Matplotlib and Seaborn: seeing your data<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/scipy-sklearn-map"><a href="scipy-sklearn-map.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">12</span><span>SciPy and scikit-learn: what each library is for<span class="nav-meta">2 h · backfill</span></span></a></li><li class="nav-item current" data-lesson="m03/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 1</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item current"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 3</a></span><span>Module review</span></p><h1>Module review &amp; interview preparation</h1><p class="lede">Eleven lessons ago you could write basic Python. Now you can stream a 10 GB file through a generator pipeline, test a retry decorator with a fake clock, predict a broadcasting shape before running it, rebuild a clean dataset from a messy one, and explain to an interviewer exactly why each of those is the right tool. This page turns the module into interview answers, six exercises, seven debugging scenarios and one honest Meridian checkpoint.</p><div class="meta-row"><span class="pill accent">3 h study + practice</span><span class="pill">Module 3 · Python</span><span class="pill green">Phase 1</span></div></header>
+
+<section class="step" data-step="what" id="sec-can"><div class="step-head"><span class="step-chip">1</span><span class="step-label">Checklist</span></div><h2 data-toc="1. What you should be able to do now">What you should be able to do now</h2>
+<p>Use this section the way you use the interview questions in every lesson: read each statement <em>aloud, in your own words</em>, and only count it as yours when you can also do the thing it names. Every statement below is testable, and every one was taught in a lesson of this module - the link names it. If a statement fails you, that is the lesson to reopen; the point of a review is to find those, not to feel good.</p>
+
+<h3 class="page-h3" id="can-pycore"><a href="python-core-review.html">Python fundamentals</a></h3>
+<ul>
+<li>Explain why <code>-7 // 2</code> and <code>-7 % 2</code> print <code>-4</code> and <code>1</code>, and how Python's floor-and-follow rule differs from Java's truncating <code>%</code>.</li>
+<li>Predict that three lambdas built in a loop all print the loop's <em>final</em> value (<code>[2, 2, 2]</code>), and write the default-argument fix (<code>lambda n=i: n</code>).</li>
+<li>Explain why a mutable default argument leaks state between calls, and state the fix: default to <code>None</code>, build a fresh list inside.</li>
+<li>Explain the difference between <code>==</code> and <code>is</code>, and prove aliasing (<code>b = a; b.append(4)</code> changes <code>a</code>, and <code>a is b</code> is <code>True</code>).</li>
+<li>Summarise the raw tickets by plan with only the standard library (<code>csv.DictReader</code>), and say why you sort anything that iterates a <code>set</code> before showing it to anyone.</li>
+</ul>
+
+<h3 class="page-h3" id="can-oop"><a href="oop-dataclasses-typehints.html">Classes, dataclasses and type hints</a></h3>
+<ul>
+<li>Say what <code>@dataclass</code> generates (<code>__init__</code>, <code>__repr__</code>, <code>__eq__</code>), what <code>frozen=True</code> protects (rebinding, not nested mutables) and what breaks without <code>field(default_factory=list)</code>.</li>
+<li>Explain that type hints are not runtime checks, name the tool that checks them statically (mypy), and read its two diagnostics from the lesson: an <code>int + str</code> addition and an absent <code>TypedDict</code> key.</li>
+<li>Choose between a dataclass (behaviour, validation in <code>__post_init__</code>), a <code>TypedDict</code> (shape only, static) and a plain dict, and say when a <code>Protocol</code>'s structural check is the honest description of what your code accepts.</li>
+</ul>
+
+<h3 class="page-h3" id="can-gen"><a href="iterators-generators-comprehensions.html">Iterators, generators and comprehensions</a></h3>
+<ul>
+<li>Explain the difference between a generator expression (lazy, one pass) and a list comprehension (eager), and choose the right one for a file that will not fit in memory.</li>
+<li>Quote the measured difference: a 100,000-item list cost 800,984 shallow bytes against a generator's 192, and <code>tracemalloc</code> peaks of 3,992,744 bytes against 392.</li>
+<li>Use <code>itertools</code> (<code>chain</code>, <code>islice</code>, <code>batched</code>) to stream and batch CSV rows, and explain <code>StopIteration</code> and why a generator can only be consumed once.</li>
+</ul>
+
+<h3 class="page-h3" id="can-dec"><a href="decorators-exceptions-files-json.html">Decorators, exceptions, files and JSON</a></h3>
+<ul>
+<li>Write a retry decorator factory with exponential backoff and jitter, and test it with a fake clock and a seeded <code>random.Random</code> so the test is instant and byte-stable.</li>
+<li>Explain what <code>functools.wraps</code> protects (without it every decorated function reports itself as <code>'wrapper'</code>) and read <code>lru_cache</code>'s counters - including why <code>'login'</code> and <code>'LOGIN'</code> are different cache keys and why a list argument raises <code>TypeError</code>.</li>
+<li>State JSON's round-trip losses (tuples come back as lists, int keys become strings, <code>datetime</code> and <code>set</code> raise, <code>NaN</code> is written by default) and why <code>raise ... from</code> matters when you finally give up.</li>
+<li>Explain the measured cost of <code>readlines()</code> versus iterating: on a 2.6 MB file, peaks of 6.19 MB, 3.59 MB and 0.02 MB - a ratio of about 170x that scales to a 1 GB file.</li>
+</ul>
+
+<h3 class="page-h3" id="can-pack"><a href="packaging-project-layout.html">Packaging and project layout</a></h3>
+<ul>
+<li>Demonstrate the flat-layout shadow bug: with the package at the project root, <code>sys.path[0]</code> wins over site-packages with no warning, so tests can pass against a stale local copy while production runs the installed one.</li>
+<li>Explain what a src layout changes, what <code>pip install -e .</code> actually installs (a <code>.pth</code> pointer, not a copy), and why <code>python -m pkg</code> and <code>if __name__ == "__main__":</code> keep imports boring.</li>
+<li>Explain why a <code>.env</code> file is not read automatically, write the six-line loader with <code>setdefault</code>, and configure logging once at the entry point - never logging secrets.</li>
+</ul>
+
+<h3 class="page-h3" id="can-async"><a href="async-and-apis.html">Async and HTTP APIs</a></h3>
+<ul>
+<li>Explain that <code>async def</code> still has one thread, that the loop can only switch at an <code>await</code>, and diagnose a blocking call: four gathered <code>time.sleep(0.25)</code> waits took 1.02 s, the <code>asyncio.sleep</code> version 0.25 s.</li>
+<li>Explain <code>gather</code>'s promise (results in <em>argument</em> order, whatever order they finish) and what a <code>Semaphore(3)</code> enforced in the lesson's measured run: 10 jobs of 0.05 s in 0.20 s with never more than 3 inside.</li>
+<li>Write the four habits of a survivable client - a timeout on every call, honouring <code>Retry-After</code>, backoff with seeded jitter, checking status <em>and</em> body - and say which failures you retry (5xx, a broken body) and which you do not (4xx).</li>
+<li>Explain why <code>CancelledError</code> is not an <code>Exception</code> subclass, and what <code>asyncio.timeout</code> hands you outside the <code>with</code> block.</li>
+</ul>
+
+<h3 class="page-h3" id="can-np1"><a href="numpy-arrays.html">NumPy I: arrays and vectorisation</a></h3>
+<ul>
+<li>Explain <code>shape</code>, <code>dtype</code>, <code>strides</code> and <code>nbytes</code>, and compute an array's memory by hand (four <code>int64</code> values, 8 bytes each: <code>nbytes</code> 32).</li>
+<li>Predict int8 overflow and float16 precision loss, and explain why <code>0.1 + 0.2 == 0.30000000000000004</code> before reaching for <code>np.isclose</code>.</li>
+<li>Explain NaN propagation through an ordinary mean and use <code>np.nanmean</code> deliberately, stating how much was excluded (the lesson's clean-ticket column: 106 missing of 2,000 rows).</li>
+</ul>
+
+<h3 class="page-h3" id="can-np2"><a href="numpy-broadcasting.html">NumPy II: broadcasting and indexing</a></h3>
+<ul>
+<li>Apply the right-align rule to predict <code>(2,3) + (3,)</code>, <code>(3,) + (3,1)</code>, <code>(2,3) + (2,)</code> and <code>(1,3) + (3,1)</code> before running anything, and say which of those raise.</li>
+<li>Explain the silent outer-product trap - a <code>(3,)</code> row plus a <code>(3,1)</code> column produced the 3x3 grid 11..33 with no error - and why a silent shape change is worse than a loud one.</li>
+<li>Use <code>keepdims=True</code> so per-row means subtract correctly, and state when a slice is a view and when integer-array indexing makes a copy (<code>np.shares_memory</code> is the test).</li>
+</ul>
+
+<h3 class="page-h3" id="can-pd1"><a href="pandas-basics.html">Pandas I: Series, DataFrames and selection</a></h3>
+<ul>
+<li>Tour a new dataset in the lesson's order - <code>shape</code>, <code>dtypes</code> (text columns are <code>str</code> in pandas 3), <code>info</code>, <code>describe</code>, <code>value_counts</code>, <code>isna().sum()</code> - and read the penguins tour: 344 rows by 7 columns, 152/124/68 by species, 11 rows with something missing.</li>
+<li>Explain <code>loc</code> (labels, inclusive) versus <code>iloc</code> (positions, exclusive), and predict the filtered-subset trap: <code>iloc[0,1]</code> returned 240.0 while <code>loc[1, 'minutes']</code> raised <code>KeyError: 1</code>.</li>
+<li>Explain label alignment (the lesson's two series produced <code>mon NaN</code>, <code>thu NaN</code>, <code>tue 12.0</code>, <code>wed 23.0</code>) and Copy-on-Write: chained assignment warned <code>ChainedAssignmentError</code> and changed nothing; <code>df.loc[mask, col] = value</code> is the working form.</li>
+<li>Choose a missing-value policy and state its cost: <code>dropna()</code> kept 333 of 344 rows, the median fill moved the mean from 4201.8 g to 4200.9 g, and <code>fillna(0)</code> was wrong by 24.4 g.</li>
+</ul>
+
+<h3 class="page-h3" id="can-pd2"><a href="pandas-cleaning.html">Pandas II: grouping, merging and cleaning</a></h3>
+<ul>
+<li>Spot all seven kinds of damage in the raw tickets with evidence first: 12 plan spellings (325 of 2,080 rows not clean), 60 exact duplicates, 20 repeated ids, 7 negative-response rows on 6 tickets, a satisfaction sentinel of 9 on 90 rows, 12 unit errors, and two date formats - 1,915 ISO rows and 165 day-first rows.</li>
+<li>Explain why dates are parsed by separator, never by guess: reading the day-first rows as month-first produced 99 parse errors, 65 <em>silently different dates</em>, and 1 accidental match.</li>
+<li>Explain the unit-error rule (a closed ticket slower than 10x its priority's median is minutes entered as hours; the medians were urgent 3.9, high 11.6, normal 30.7, low 60.4) and why <code>transform("median")</code> puts a per-group median on every row.</li>
+<li>Predict merge fan-out (16 tickets became 21 rows), stop it with <code>validate="many_to_one"</code>, and write named aggregations - the lesson measured enterprise 19.4, pro 89.2 and free 237.8 minutes of first response.</li>
+<li>Verify a cleaning result with asserts that fail loudly, and explain why <code>tickets_raw_truth.json</code> is a spoiler, not documentation.</li>
+</ul>
+
+<h3 class="page-h3" id="can-plot"><a href="matplotlib-seaborn.html">Matplotlib and Seaborn</a></h3>
+<ul>
+<li>Build a plot with the object-oriented interface (<code>fig, ax = plt.subplots()</code>), say why Matplotlib's own Quick start guide recommends it, and know which backend writes PNGs without a screen (<code>Agg</code>).</li>
+<li>Build a histogram by hand - the lesson counted 342 flipper lengths into 10 mm bins, tallest at 190-200 mm with 113 penguins - and read the bimodal shape it exposes.</li>
+<li>Name three ways a plot lies, with the lesson's measured numbers: a truncated axis (with the axis starting at 50, the free bar showed 188 of its 238 minutes = 79% of its true height, and the enterprise bar fell below the axis start and was drawn as nothing), a tuned dual axis (correlation r = -0.13 made to look like a relationship), and bars on a log axis (the 12.2x gap compressed to 1.09 decades).</li>
+<li>Fix overplotting honestly (smaller markers, transparency) and state in a caption what an option hides (<code>showfliers=False</code> removed the outliers).</li>
+</ul>
+</section>
+
+<section class="step" data-step="why" id="sec-questions"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Interview questions</span></div><h2 data-toc="2. Interview questions">Interview questions</h2>
+<p>Answer aloud before expanding anything. The levels are the ones the interview tracker uses: fundamental (a screening call), intermediate (the daily-work conversation), advanced (the follow-up that separates the person who ran the code from the person who read about it). Every answer names the trap and, where a number makes the answer concrete, the number is the one the module's captured runs printed.</p>
+
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>You come from Java. What is the biggest scoping difference that will bite you in Python?</summary><div class="answer">
+<p>Python has no block scope. A name assigned inside an <code>if</code> or <code>for</code> block lives in the whole function, so this prints <code>set inside the if</code>:</p>
+<div class="code-block" data-lang="python"><div class="code-bar"><span class="code-title"></span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>if True:
+    leaked = "set inside the if"
+print(leaked)        # Java would refuse to compile this read</code></pre></div>
+<p>The trap is Java-trained intuition: you expect the compiler to fence the variable, and instead it quietly outlives the block. The related trap is closures: three lambdas made in a loop all print the loop's final value, because a closure looks the name up when <em>called</em>. Both are in the module's trap quiz, with the capture to prove them.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>In NumPy, what is the difference between an array of shape (n,) and one of shape (n, 1)? They feel like the same data.</summary><div class="answer">
+<p>To you they are one column of numbers; to NumPy they are different shapes, and shapes are part of the arithmetic. Broadcasting right-aligns: <code>(n,)</code> stretches against a second axis of size 1, so <code>(4,) - (4, 1)</code> silently produces a 4x4 matrix of every-with-every comparison. The one-dimensional form is what a vector of predictions should be; the column form is what a file read or a matrix operation often hands you. The habit that prevents the bug: predict the shape before the value, and <code>ravel()</code> a column to a flat vector before subtracting. The broadcasting exercise on this page makes you do exactly that, and the first debugging scenario shows the silent version of the bug.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does a pandas Series index do that a Python list index does not?</summary><div class="answer">
+<p>It aligns arithmetic by <em>label</em>, not position. The lesson added two series and the union of labels appeared, with NaN where only one side had a value: <code>mon NaN</code>, <code>thu NaN</code>, <code>tue 12.0</code>, <code>wed 23.0</code>. The practical consequences: a filtered frame keeps its original labels (so <code>loc[1, ...]</code> can raise <code>KeyError: 1</code> on a subset whose first row is labelled 0), and a merge can duplicate or drop rows depending on whether labels match. Use <code>loc</code> for labels, <code>iloc</code> for positions, and say out loud which one you mean.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why does every open() in this module name encoding='utf-8' explicitly?</summary><div class="answer">
+<p>Because before Python 3.15, <code>open()</code> without an encoding used the machine's locale encoding - cp1252 on a typical Windows machine, UTF-8 on the author's Mac - so the same script read the same file differently on different machines. That is a portability bug and a silent-corruption risk: one system's text is another's mojibake, and an ASCII-only reader crashes with <code>UnicodeDecodeError</code> on a perfectly valid UTF-8 file. Naming the encoding costs one argument and makes the read machine-independent. The debugging scenario on this page reproduces both failures deterministically by naming the encodings explicitly.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does async actually buy you, and what does it not?</summary><div class="answer">
+<p>It collapses waiting, not work. Everything runs on one thread, and the event loop can only switch coroutines at an <code>await</code>. The lesson measured it: four waits of 0.25 s gathered with <code>asyncio.sleep</code> took 0.25 s total because they overlapped; the same four with <code>time.sleep</code> took 1.02 s because a blocking call stops the whole loop. So async is for I/O-bound work - HTTP calls, reading sockets - and buys nothing for CPU-bound loops, where it just adds ceremony. The Meridian finale made the point on real-shaped work: 50 ticket lookups went from 2.26 s sequential to 0.46 s at a limit of 5, and the speedup existed only because the job was almost all waiting.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>A teammate wrapped an expensive function in functools.lru_cache and is surprised by the results. What are the three surprises waiting in that one decorator?</summary><div class="answer">
+<p>The module measured all three. First, the cache keys on the argument <em>as passed</em>: eight calls over five distinct strings gave <code>hits=3 misses=5 currsize=5</code>, and <code>'LOGIN'</code> and <code>'login'</code> were stored separately because the function happens to case-fold. That is usually fine - it is a cache, not a semantic layer - until the caller believes the two are the same. Second, the key must be hashable: a list argument raises <code>TypeError</code>. Third, <code>lru_cache</code> is a decorator, so identity leaks: check <code>cache_info()</code>, not your feelings, when you want to know whether it is helping. The general habit is to read the counters the tool already keeps.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>You must count something in a 10 GB log file. List or generator - and justify it with what the module measured.</summary><div class="answer">
+<p>Generator pipeline, because you only need one pass and 16 GB of RAM cannot hold 10 GB of parsed objects anyway. The module's measurement on a smaller file gives the shape of the argument: a list comprehension of 100,000 items cost 800,984 shallow bytes (and a traced peak of 3,992,744 bytes) where the generator cost 192 (peak 392), and iterating a 2.6 MB file cost 0.8% of what <code>readlines()</code> did - a ratio of about 170x, which scales to roughly 1.4 GB versus 8 MB at 1 GB of input. A list is the right choice when you need random access, more than one pass, or the data is small; a generator when the pipeline is streaming and single-pass. The first exercise on this page builds the generator version over the real tickets file.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Python type hints do nothing at runtime. So what are they for, and what did mypy actually catch in the module's demo?</summary><div class="answer">
+<p>They are a static contract: mypy reads them and reports violations before the code runs. The module's demo produced exactly two diagnostics - an unsupported <code>int + str</code> addition, and a missing key on a <code>TypedDict</code> - which is the honest advertisement for what static checking catches: shape mistakes in code you can see, never lies in data you cannot. At runtime, validation must be written: a dataclass's <code>__post_init__</code> raising <code>ValueError</code> is the module's pattern, and pandas asserts are the data-side equivalent. The design decision below pushes this further: hints where module boundaries meet, explicit checks where untrusted data enters.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Explain Copy-on-Write and the chained-assignment change in pandas 3. A teammate says their flag column 'just stopped working'.</summary><div class="answer">
+<p>It did not stop working; it never worked, and pandas 3 now tells you. The old tutorial line <code>df[df["minutes"] > 240]["urgent"] = True</code> is two indexing operations: the inner one returns a <em>copy</em> under Copy-on-Write, and writing to a copy cannot change the frame. Under pandas 3 it raises a <code>ChainedAssignmentError</code> warning and changes nothing - the module captured exactly that, with the flag column unchanged after the chained form and correct after the single-operation form <code>df.loc[mask, "urgent"] = True</code>. The fix is one indexing operation that selects rows and column together; the prevention is treating that warning as a failed write, not noise. The debugging scenario on this page runs the broken line for real.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Design a retry decorator for a flaky HTTP call. What are the non-negotiables, and how do you test it without making the test slow?</summary><div class="answer">
+<p>The module's design: a decorator factory with <code>attempts</code>, exponential backoff (base times factor to the k-1) capped at a ceiling, jitter seeded so callers do not retry in lockstep, and give-up that raises <code>RuntimeError ... from</code> the last underlying exception so the traceback keeps the cause. Testability is the design point: inject a fake clock and a seeded <code>random.Random</code>, and the test runs instantly and prints the same sleeps on every machine - the lesson's fake clock recorded 0.065, 0.060 and 0.521 s of jittered wait totalling 0.646 s without sleeping a millisecond. Retry only what can change (5xx, a broken body), never 4xx, and honour <code>Retry-After</code> when the server sends it. The second exercise on this page is exactly this test.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Your project works on your machine but imports the wrong copy of a package in production. What is the most likely layout bug?</summary><div class="answer">
+<p>A flat layout: the package sits at the project root, and <code>sys.path[0]</code> - the script's own folder - is searched first, so the local source tree shadows the installed package with no error and no warning. The lesson demonstrated it: the same one-line import answered with the source-tree copy when run from the project root and with the installed copy from anywhere else, and the same mechanism lets a stray <code>json.py</code> shadow the standard library. The src layout makes the accident impossible: the package lives under <code>src/</code>, which is never on the path by accident, so there is exactly one copy, imported explicitly or installed with <code>pip install -e .</code>. Diagnose with the module's <code>__file__</code>: if it points into your project folder, you are running the source tree.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>You gather 50 API calls with a semaphore of 5 and measure 4.9x over sequential. Why not 5.0x - and what must concurrency never change?</summary><div class="answer">
+<p>The arithmetic sets the ceiling: 50 calls at 5 in flight is 10 rounds of one call's latency, so the limit is 50/5 rounds times the per-call time - the lesson measured 0.46 s against a computed ceiling of 0.40 s, and the gap is retries (four lookups hit a seeded 500 and retried) plus loop overhead. That is why the speedup was 4.9x, and why a bigger semaphore stops helping once waits stop overlapping. What concurrency must not change: the results. The finale checked the same 50 tickets in the same order both ways, and the total minutes were 2,675 sequential and 2,675 concurrent - because <code>gather</code> returns results in argument order even when calls finish in another order. If your concurrent version returns different <em>data</em>, that is not a performance bug, it is a correctness bug.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>An evaluation script reports a mean squared error that fails a hand spot-check. You find predictions shaped (n,) subtracted from targets shaped (n, 1). Explain the failure and how you would have caught it in code review.</summary><div class="answer">
+<p>Broadcasting right-aligned the shapes and silently compared every prediction with every target: an (n,) minus an (n, 1) is an (n, n) matrix of differences, and the mean over n-squared comparisons mixes the n real errors with n-squared-minus-n arbitrary ones - the reported number moves, in whatever direction the data happens to push it (the module's captured run: 3.125 reported where 1.125 was honest). No exception, no warning - the worst kind of bug, because the pipeline stays green. The code-review habit: after any reshape or file read, print the shape once; and in review, look at the operands of any numeric reduction between two arrays whose provenance differs (a model output versus a file column). <code>np.broadcast_shapes(a.shape, b.shape)</code> asks the shape question without doing the arithmetic - the module's broadcasting exercise drills predicting it, and debugging scenario 1 runs this exact bug.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>You found a satisfaction value of 9 on a 1-to-5 scale, on 90 rows of the raw tickets. Walk me through the decision to make them missing.</summary><div class="answer">
+<p>First, evidence that it is a sentinel, not a typo: the scale is 1 to 5 in our system, 9 appears 90 times against real scores spread across 1-5, and 1,232 rows were already missing - a "declined to answer" marker fits all three observations. Second, the decision is a decision: I convert to NaN and I say so, because removing 90 values changes every satisfaction average downstream and someone will ask. Third, order matters: after the 60 exact duplicates and 20 repeated-id rows are dropped, the count is 88, not 90 - the cleaning lesson made that point explicitly, and the raw count double-counts duplicated rows. Fourth, prevention: a range check at the boundary (assert or <code>__post_init__</code>) would have caught it on the day the data arrived. The Meridian checkpoint below verifies none survive.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Async cancellation: why is CancelledError not an Exception, and what does asyncio.timeout change?</summary><div class="answer">
+<p><code>CancelledError</code> inherits from <code>BaseException</code> so that a routine <code>except Exception:</code> in library code cannot swallow cancellation - the module printed its MRO to prove it. Cancellation is cooperative: the task stops at its next <code>await</code>, so a coroutine with no await points cannot be cancelled at all. <code>asyncio.timeout</code> (3.11+) cancels the block's tasks on expiry and converts the cancellation to a <code>TimeoutError</code> you can catch - but only outside the <code>with</code>, and the lesson showed the older <code>wait_for</code> spelling doing the same. The failure mode to warn about in review: a <code>finally</code> or <code>except Exception</code> that does cleanup work after cancellation and blocks the loop again; cleanup after cancellation must itself be awaitable and short.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Your chart convinced the meeting. How do you know it is not lying, and what did the plotting lesson measure about that?</summary><div class="answer">
+<p>Because I checked the three things that make charts lie, each with a number. Truncated axis: with the axis starting at 50, the free plan's bar showed 188 of its 238 minutes = 79% of its true height, and the enterprise bar (19 minutes) fell below the axis start entirely and was drawn as nothing. Tuned dual axis: weekly tickets and weekly median resolution correlate at r = -0.13 - essentially no relationship - yet twin axes can be scaled to make any two lines look coupled; the honest version is stacked panels with one scale each. Log-scaled bars: the free-to-enterprise gap of 12.2x compressed to 1.09 decades, one visually small step, so log axes get points, not bars. And every hiding option gets stated in the caption: the box plots say <code>showfliers=False</code>, because an option that removes data silently is the same lie with less ink.</p></div></details>
+
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Tell me about rebuilding the cleaned ticket data. Where did the order of operations matter, and how do you know the result is right?</summary><div class="answer">
+<p>Two places order mattered. The sentinel count: 90 satisfaction-9 rows in the raw file, 88 after deduplication - dedup first and you stop double-counting duplicate rows; fix the sentinel first and you lose 2 rows' worth of information to the dedup step's report. The unit errors: the "more than 10x the priority median" rule needs the medians computed on data whose duplicates are already dropped, or duplicated slow tickets drag the median up. And I know the result is right because the verification is asserts, not prints: 2,000 rows out, every ticket id unique, exactly three plan values, no negative response times, 12 unit errors fixed - the checkpoint below runs them, then compares the rebuilt frame with <code>tickets_pipeline.clean()</code> and finds them identical. Two readers of the same lessons, same data.</p></div></details>
+</section>
+
+<section class="step" data-step="internals" id="sec-exercises"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Coding exercises</span></div><h2 data-toc="3. Coding exercises">Coding exercises (reference solutions run and captured)</h2>
+<p>Six short exercises, all offline and deterministic, all from material the module taught. Run them from <code>examples/m03</code> with the venv's <code>python</code> (outside a venv on Windows, <code>py</code>). Do the prediction parts <em>before</em> running - the point of each exercise is the moment the output differs from your prediction. Each reference solution is in <code>examples/m03/solutions/m03review_*.py</code>; the captured output is the honest answer key.</p>
+
+<h3 class="page-h3" id="ex-gen">Exercise 1: a generator pipeline over the raw tickets</h3>
+<p>Count <strong>closed</strong> tickets by plan in <code>datasets/tickets_raw.csv</code> without loading the file into memory: chain <code>csv.DictReader</code>, a normalise step (strip and lower the plan) and a filter step, then consume the chain with a <code>Counter</code>. Prove the pipeline is lazy: pull two rows out with <code>itertools.islice</code> and show the count continues where the preview stopped. Predict the plan counts first - you have seen the raw file's totals in the first lesson (1,129 free, 694 pro, 257 enterprise): which of those numbers should change once the filter is applied, and why?</p>
+<details class="hint"><summary>Reference solution: solutions/m03review_generator_pipeline.py, then compare</summary><div class="hint-body">
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>the pipeline yields its first two closed rows the moment islice pulls;
+the file is still open, and nothing else has been read:
+    T-00001 pro
+    T-00002 pro
+
+closed tickets by plan (raw spellings normalised on the way through):
+    enterprise  217
+    free        987
+    pro         599
+    total closed: 1803
+
+all rows by plan (no filter): {'enterprise': 257, 'free': 1129, 'pro': 694}
+open tickets (not in the count above): 277
+
+note: the raw file counts every row as it stands - duplicated rows and
+repeated ids are still in there. Counting and cleaning are different jobs
+(the Meridian checkpoint below is the cleaning one).</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+</div></details>
+
+<h3 class="page-h3" id="ex-retry">Exercise 2: a retry decorator, tested with a fake clock</h3>
+<p>Write <code>retry(attempts, base, factor, cap, clock, rng)</code> as a decorator factory: exponential backoff with seeded jitter, <code>functools.wraps</code>, and give-up that chains <code>from</code> the last failure. Then test it: a service that fails twice and succeeds on the third call, one that never recovers, and an assertion that the recorded sleeps obeyed the limits - all without sleeping a real second. This is the module's own testability lesson turned into code you own.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">The retry factory you are asked to write (reference solution)</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def retry(*, attempts, base, factor, cap, clock, rng):
+    """Decorator factory: run the function up to `attempts` times.
+
+    The wait before retry k is a random fraction of base * factor**(k-1),
+    capped at `cap` (jitter stops many callers retrying in lockstep).
+    clock and rng are injected, so tests are instant and deterministic.
+    Gives up with RuntimeError, chained `from` the last underlying exception.
+    """
+    def decorate(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            last = None
+            for k in range(1, attempts + 1):
+                try:
+                    return func(*args, **kwargs)
+                except TicketServiceError as exc:
+                    last = exc
+                    if k == attempts:
+                        break
+                    limit = min(cap, base * factor ** (k - 1))
+                    delay = rng() * limit
+                    print(f"    attempt {k} failed: {exc} -&gt; sleep {delay:.3f} s (limit {limit:.2f})")
+                    clock.sleep(delay)
+            raise RuntimeError(f"gave up after {attempts} attempts") from last
+        return wrapper
+    return decorate</code></pre></div>
+<details class="hint"><summary>Reference solution output: solutions/m03review_retry_clock.py</summary><div class="hint-body">
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>case 1: recovers on the third attempt (fake clock, seeded jitter)
+    attempt 1 failed: simulated outage on call 1 -&gt; sleep 0.090 s (limit 0.20)
+    attempt 2 failed: simulated outage on call 2 -&gt; sleep 0.224 s (limit 0.40)
+    result: {'ticket_id': 'T-00105', 'priority': 'high'}
+    calls made: 3
+    sleeps recorded: [0.09, 0.224]
+    fake total wait: 0.314 s
+    asserts on the recorded waits: PASS (no real sleep happened)
+
+case 2: never recovers -&gt; RuntimeError chained from the last failure
+    attempt 1 failed: simulated outage -&gt; sleep 0.090 s (limit 0.20)
+    attempt 2 failed: simulated outage -&gt; sleep 0.224 s (limit 0.40)
+    caught: gave up after 3 attempts
+    direct cause: TicketServiceError: simulated outage
+    sleeps recorded: [0.09, 0.224]
+
+case 3: the decorator did not eat the function's identity
+    fetch_ticket.__name__ = 'fetch_ticket' (tracebacks, loggers and help() print this name)</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+</div></details>
+
+<h3 class="page-h3" id="ex-broadcast">Exercise 3: a broadcasting shape puzzle</h3>
+<p>Predict, in writing, the result of six shape pairs - including which raise - plus an outer-add and a centring operation on a square matrix. Only then run the solution and score yourself. The rule set you need is one sentence long (right-align, pad with 1, stretch the 1s); the exercise is checking that you can <em>apply</em> it, especially to the silent cases.</p>
+<details class="hint"><summary>Reference solution output: solutions/m03review_broadcast_puzzle.py</summary><div class="hint-body">
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Part 1: predict the shape, then compare with the line below.
+(right-align, pad with 1, stretch the 1s)
+
+  1. (2, 3) + (3,)        -&gt; (2, 3)
+  2. (3,) + (3, 1)        -&gt; (3, 3)
+  3. (2, 3) + (2,)        -&gt; FAIL: shape mismatch: objects cannot be broadcast to a single shape.  Mismatch is between arg 0 with shape (2, 3) and arg 1 with shape (2,).
+  4. (2, 3) + (4, 1)      -&gt; FAIL: shape mismatch: objects cannot be broadcast to a single shape.  Mismatch is between arg 0 with shape (2, 3) and arg 1 with shape (4, 1).
+  5. (1, 3) + (3, 1)      -&gt; (3, 3)
+  6. (2, 1, 3) + (4, 1)   -&gt; (2, 4, 3)
+
+case 3 and 4 fail for different reasons: (2,) has 2 entries where the rows
+have 3, and (4, 1) has 4 rows where the matrix has 2 - a right-aligned 4
+never meets a 2.
+
+Part 2: the silent outer-product trap, by hand.
+  row [10, 20, 30] shape (3,) + col [1, 2, 3] shape (3,)
+  -&gt; result shape (3, 3):
+     [[11, 21, 31], [12, 22, 32], [13, 23, 33]]
+  the reshape(3, 1) turned a same-shape add into an OUTER add; if both sides
+  are (3,) you get [11, 22, 33], not a 3x3 grid.
+
+Part 3: the applied one - centre a SQUARE matrix (where the trap is silent).
+  matrix shape (4, 4); row means shape (4,)
+  matrix - means -&gt; shape (4, 4)  &lt;- NO ERROR, but it subtracts each row's mean from the COLUMNS
+  row means of the 'centred' matrix: [-6.0, -2.0, 2.0, 6.0]  &lt;- none of them is 0
+  with keepdims=True: means shape (4, 1); centered shape (4, 4)
+  row means of the properly centred matrix: all 0 (asserted)
+
+  first row by hand: [0, 1, 2, 3] - mean 1.5 -&gt; [-1.5, -0.5, 0.5, 1.5]
+  numpy's first row : [-1.5, -0.5, 0.5, 1.5]
+
+the takeaway: shapes are part of the arithmetic. Predict the shape first,
+then let NumPy run - a silent (n, n) is worse than a loud ValueError.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, numpy 2.5.5, macOS (Apple silicon).</div></div>
+</div></details>
+
+<h3 class="page-h3" id="ex-pandas">Exercise 4: a pandas clean-up with an assert-based data check</h3>
+<p>Clean the small synthetic frame in the solution's <code>RAW_ROWS</code> (plan spellings, one exact duplicate, one repeated id, a negative response time, a satisfaction sentinel) using only the module's five decisions, then verify with asserts - unique ids, three plan values, no negatives, no sentinel, and the expected row count in the expected order. Then prove the check has teeth: run it on the raw frame and let it raise. A <code>print</code> can be ignored; an <code>assert</code> cannot.</p>
+<details class="hint"><summary>Reference solution output: solutions/m03review_pandas_check.py</summary><div class="hint-body">
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>rows in: 12 | distinct plans: 8 | distinct ids: 9
+rows out: 9 | distinct plans: 3 | distinct ids: 9
+plan counts: {'free': 3, 'pro': 3, 'enterprise': 3}
+
+check(clean_df): all asserts passed on 9 rows
+  1. 9 rows out, order preserved            PASS
+  2. ticket_id unique                       PASS
+  3. exactly three plan values              PASS
+  4. no negative first_response_min         PASS
+  5. no satisfaction == 9 left              PASS
+  6. impossible values became NaN: 2       PASS
+
+check(raw) raises AssertionError as it should:
+    AssertionError: expected 9 rows (12 in, 1 exact duplicate, 2 repeated ids dropped), got 12
+
+a print can be ignored; an assert cannot. That is why the data check is
+assert-based: the pipeline stops the moment its claim about the data is false.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, numpy 2.5.5, pandas 3.1.2, macOS (Apple silicon).</div></div>
+</div></details>
+
+<h3 class="page-h3" id="ex-traps">Exercise 5: "what does this print?" - six traps</h3>
+<p>Write down what each of the six snippets prints <em>before</em> running anything: a loop of lambdas, a mutable default, floor division and modulo on negatives, a variable assigned inside an <code>if</code>, two names for one list, and a settings dict full of falsy and truthy values. The capture is the answer key; the one-line reason after each answer is the part worth memorising, because it is the sentence you will say in the interview.</p>
+<details class="hint"><summary>The answer key (run solutions/m03review_trap_quiz.py after predicting)</summary><div class="hint-body">
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Predict every line BEFORE running. Then compare.
+
+1. late binding
+funcs = []
+for i in range(3):
+    funcs.append(lambda: i)
+return [f() for f in funcs]
+prints: [2, 2, 2]
+why: closures look the name up when CALLED; all three lambdas see i's final value 2. Bind it as a default: lambda n=i: n.
+
+2. mutable default
+def add_tag(ticket, tags=[]):
+    tags.append(ticket)
+    return tags
+first = add_tag("T-1")
+second = add_tag("T-2")
+return first, second, first is second
+prints: (['T-1', 'T-2'], ['T-1', 'T-2'], True)
+why: the default list is created ONCE at function definition; both calls append to the same list. Use None and build a fresh list inside.
+
+3. division
+return -7 // 2, -7 % 2, 7 // 2
+prints: (-4, 1, 3)
+why: Python's // floors toward negative infinity (-7 // 2 is -4, not -3), and % follows it: -7 % 2 is 1, not -1. Java's % truncates instead.
+
+4. block scope
+if True:
+    leaked = "set inside the if"
+return leaked
+prints: set inside the if
+why: Python has no block scope: an assignment inside if/for lives in the function. Java would refuse to compile the read of a variable declared inside the if.
+
+5. aliasing
+a = [1, 2, 3]
+b = a
+b.append(4)
+return a, a is b
+prints: ([1, 2, 3, 4], True)
+why: assignment does not copy: b and a are two names for ONE list, so appending through b is visible through a. a is b is True proves it.
+
+6. truthiness
+settings = {"retry_limit": 0, "env": "", "note": "0"}
+return bool(settings["retry_limit"]), bool(settings["env"]), bool(settings["note"])
+prints: (False, False, True)
+why: 0, "" and [] are falsy, but the STRING "0" is truthy. Using `value or default` silently replaces the number 0 even when 0 is a real setting.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+</div></details>
+
+<h3 class="page-h3" id="ex-async">Exercise 6: async gather with a semaphore, no network</h3>
+<p>Look up 8 tickets concurrently with at most 3 requests in flight: one task per path, an <code>asyncio.Semaphore(3)</code> holding the line, results handed back in input order, and seeded 500s retried by the lesson's robust client. The server is an <code>httpx.MockTransport</code> handler - no network, no keys, nothing measured in seconds. Before running: which paths will need a retry, and what number will "max simultaneously in flight" print?</p>
+<details class="hint"><summary>Reference solution output: solutions/m03review_async_semaphore.py</summary><div class="hint-body">
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>8 lookups, limit=3, seeded faults: value and attempt trace per path
+  /ticket/T-00007  attempt 1: 200, valid JSON
+                   value=7
+  /ticket/T-00013  attempt 1: 200, valid JSON
+                   value=13
+  /ticket/T-00021  attempt 1: 500; attempt 2: 200, valid JSON
+                   value=21
+  /ticket/T-00033  attempt 1: 200, valid JSON
+                   value=33
+  /ticket/T-00042  attempt 1: 200, valid JSON
+                   value=42
+  /ticket/T-00054  attempt 1: 500; attempt 2: 500; attempt 3: 200, valid JSON
+                   value=54
+  /ticket/T-00068  attempt 1: 200, valid JSON
+                   value=68
+  /ticket/T-00099  attempt 1: 200, valid JSON
+                   value=99
+
+max simultaneously in flight: 3 (the semaphore held the line)
+input order kept: True
+paths that needed a retry: /ticket/T-00021, /ticket/T-00054
+
+what to notice: the semaphore is a concurrency LIMIT, not a speedup -
+it exists because the server decides how much is abuse; the results come
+back in the order you asked for, because gather promises that; and the
+retried paths were served by the same in-process handler, no network touched.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, httpx 0.29.0, macOS (Apple silicon).</div></div>
+</div></details>
+</section>
+
+<section class="step" data-step="lifecycle" id="sec-debug"><div class="step-head"><span class="step-chip">4</span><span class="step-label">Debugging</span></div><h2 data-toc="4. Debugging scenarios">Debugging scenarios: real symptoms, real causes</h2>
+<p>Seven failures the module taught you to recognise. In each one, the symptom is the <em>actual output of the broken code</em>, captured by running it - not a reconstruction. Read the symptom first and diagnose it yourself before reading on; that is the drill. Each scenario ends with the fix and the habit that prevents the next one.</p>
+
+<h3 class="page-h3" id="db-shape">1. A shape mismatch that does not error (NumPy broadcasting)</h3>
+<p><strong>Symptom.</strong> The evaluation script's mean squared error fails a hand spot-check: 3.125 reported where the honest arithmetic gives 1.125, with no error and no warning - the subtraction quietly produced a 4x4 matrix from two "4-row" arrays. A second script fails loudly instead.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>the setup: predictions shape (4,), targets read from a file as shape (4, 1)
+the broken line:   mse = ((preds - targets) ** 2).mean()
+    preds - targets has shape (4, 4)   &lt;- (4, 4), not (4,): every
+    prediction was compared with EVERY target, and the mean of 16 mostly-zero
+    squares diluted the 4 real errors
+    broken mse: 3.125
+
+the diagnosis: predict the shape BEFORE the values - right-align (4,) and
+(4, 1): 4 meets 1 -&gt; stretch, 1 meets 4 -&gt; stretch: (4, 4). The (n,) vector
+and the (n, 1) column are 'the same data' to you and DIFFERENT shapes to NumPy.
+
+the fix: put both sides in the same shape before subtracting (ravel the column):
+    targets.ravel() has shape (4,); mse: 1.125
+
+the loud version (the same habit, catching it earlier):
+a (5, 3) feature matrix plus a (5,) per-row scale:
+    the broken line: _ = features + scale
+    ValueError: operands could not be broadcast together with shapes (5,3) (5,) 
+    -&gt; NumPy right-aligns (5,) against (5, 3): 5 meets 3 -&gt; no rule matches,
+       ValueError. Read the two shapes in the message back-to-front and ask
+       'which side did I mean to be the 5?' (here: scale.reshape(5, 1)).
+
+prevention: after every reshape or file read, print .shape once. Shapes are
+part of the arithmetic: a silent (n, n) is worse than a loud ValueError, which
+is why np.broadcast_shapes exists (it asks the shape question without the math).</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, numpy 2.5.5, macOS (Apple silicon).</div></div>
+<p><strong>Diagnosis, fix, prevention.</strong> Right-align <code>(4,)</code> and <code>(4, 1)</code>: each dimension is 1-or-equal, so both stretch and every prediction meets every target. Fix: one shape on both sides (<code>targets.ravel()</code>). Prevention: print <code>.shape</code> after every reshape or file read, and predict shapes in review - the silent (n, n) is worse than the loud <code>ValueError</code>, because the pipeline stays green while the number is wrong.</p>
+
+<h3 class="page-h3" id="db-chained">2. A flag column that "stopped working" (pandas 3, Copy-on-Write)</h3>
+<p><strong>Symptom.</strong> The code runs to the end, a <code>ChainedAssignmentError</code> appears in the log, and every urgent flag is still <code>False</code> - the report below the flag read the column as if it had been set.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>the setup: response times for four tickets, and an 'urgent' flag to fill in
+  ticket_id  minutes  urgent
+0       T-1    240.0   False
+1       T-2    310.5   False
+2       T-3     90.0   False
+3       T-4    620.0   False
+
+the broken line:   df[df['minutes'] &gt; 240]['urgent'] = True
+what Python does: raises a ChainedAssignmentError
+    A value is being set on a copy of a DataFrame or Series through chained assignment.
+the data after the broken line: urgent = [False, False, False, False]
+    &lt;- every flag is still False: the assignment wrote into a temporary
+       copy that was thrown away; the code below never notices
+
+the diagnosis: the two square brackets are two separate __getitem__ calls;
+the second one returns a COPY under pandas 3's Copy-on-Write, and writing to
+a copy cannot change the frame. The rule from pandas 3: chained assignment
+never works - it warns (ChainedAssignmentError) and does nothing.
+
+the fix: ONE indexing operation that selects rows and column together:
+    df.loc[df['minutes'] &gt; 240, 'urgent'] = True
+the data after the fix: urgent = [False, True, False, True]
+
+prevention: never write df[...][...] = on the left of an assignment; use
+.loc[rows, columns] (or .iloc by position). If you get this warning, treat
+it as a failed write, not noise - the value you think you set is not there.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, pandas 3.1.2, macOS (Apple silicon).</div></div>
+<p><strong>Diagnosis, fix, prevention.</strong> <code>df[mask][col] = value</code> is two indexing operations; the second returns a copy under Copy-on-Write, and a write to a copy changes nothing. Fix: one operation, <code>df.loc[mask, col] = value</code>. Prevention: never put two indexing brackets on the left of an assignment, and treat the warning as a failed write - the value you think you set is not there.</p>
+
+<h3 class="page-h3" id="db-shadow">3. The fix is installed but nothing changed (flat-layout shadow import)</h3>
+<p><strong>Symptom.</strong> Version 0.2.0 with the bug fix is installed; the bug report says it is still broken, and there is no error anywhere.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>the symptom: 0.2.0 is installed, the bug report says it is still broken
+
+A. flat layout - run the import from the project root:
+   cwd = project root, installed 0.2.0 also importable
+       meridian_core 0.1.0 -&gt; local source-tree copy, FLAT layout (stale: bug 12 still here)
+       &lt;- sys.path[0] is the script's folder and it is searched FIRST:
+          the local stale 0.1.0 shadowed the installed 0.2.0. No error,
+          no warning - just the wrong copy answering.
+
+B. the same import from an unrelated folder:
+   cwd = unrelated folder, installed 0.2.0 importable
+       meridian_core 0.2.0 -&gt; installed-copy, as pip puts in site-packages (bug 12 fixed)
+       &lt;- from anywhere else the import is honest: 0.2.0 answers.
+          One project, two behaviours - the flat layout did it.
+
+the diagnosis: check WHICH copy answered before doubting the fix:
+   python -c "import meridian_core, inspect; print(inspect.getfile(meridian_core))"
+   if the printed path is your project folder, you are running the
+   source tree, not the installed package.
+
+the fix: a src layout - the package sits under src/, which is NOT on the
+path by accident, so only one copy can ever answer:
+   cwd = project root, PYTHONPATH=src (or a real pip install)
+       meridian_core 0.2.0 -&gt; source-dir copy, SRC layout (one copy, imported explicitly)
+
+prevention: use a src layout in every project (pyproject.toml with the
+package under src/), install it with pip install -e ., and never name a
+module after a stdlib module (a stray json.py next to your script wins
+against the standard library for the same reason).</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p><strong>Diagnosis, fix, prevention.</strong> <code>sys.path[0]</code> is the script's folder and it is searched first, so the local stale copy wins over site-packages - silently, and only when you run from the project root, which is exactly how tests run. Diagnose with the module's <code>__file__</code>: if it points into your project folder, you are running the source tree. Fix: a src layout, so the source tree is never on the path by accident. Prevention: src layout in every new project, install with <code>pip install -e .</code>, and never name a module after a stdlib module - the same mechanism lets a stray <code>json.py</code> beat the standard library.</p>
+
+<h3 class="page-h3" id="db-mutable">4. Callers see each other's data (mutable default argument)</h3>
+<p><strong>Symptom.</strong> The second call to a "harmless" annotation helper returns the first caller's note as well - and in a server, that means one request's data appears in another's response.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>the broken version: def add_note(ticket_id, note, notes=[]):
+    first  = add_note('T-1', 'billing')   -&gt; [('T-1', 'billing')]
+    second = add_note('T-2', 'network')  -&gt; [('T-1', 'billing'), ('T-2', 'network')]
+    third  = add_note('T-3', 'login')     -&gt; [('T-1', 'billing'), ('T-2', 'network'), ('T-3', 'login')]
+
+the symptoms, in order of how they usually get noticed:
+  1. the SECOND call's result contains the FIRST call's note;
+  2. results grow call by call (call 3 shows all three notes);
+  3. in a server, each request sees notes left by previous requests -
+     customer A's data leaks into customer B's response.
+
+the diagnosis: a default value is evaluated once, at function definition.
+The [] in the signature is ONE list, created when the module loaded, shared
+by every call that did not pass notes explicitly. This is not a threading
+bug or a framework bug - it is name binding, and it is visible in the
+function's own source line.
+
+the fix (what the lesson teaches): default to None and build a fresh list:
+    first  = add_note_fixed('T-1', 'billing')   -&gt; [('T-1', 'billing')]
+    second = add_note_fixed('T-2', 'network')  -&gt; [('T-2', 'network')]
+
+prevention: never use [] , {} or set() as a default. Use None (or, in a
+dataclass, field(default_factory=list), which creates a new list per object).
+A code review that greps for '=\[\]' and '={}' in def lines finds them all.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p><strong>Diagnosis, fix, prevention.</strong> The default <code>[]</code> was evaluated once, when the module loaded; every call without an explicit argument appends into the same list. Fix: default to <code>None</code>, build a fresh list inside (or <code>field(default_factory=list)</code> in a dataclass). Prevention: a review that greps <code>= []</code> and <code>= {}</code> in def lines finds every instance of this bug in a codebase.</p>
+
+<h3 class="page-h3" id="db-async">5. Gathered coroutines run back to back (blocking call in async code)</h3>
+<p><strong>Symptom.</strong> Four 0.25 s waits gathered together take about a second instead of a quarter of one, and every health check on the service freezes while they run. The seconds below are real but machine-specific - read the ratio, not the digits.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>four 0.25 s waits gathered, time.sleep version:   1.02 s
+    results: ['T-101', 'T-102', 'T-103', 'T-104']
+four 0.25 s waits gathered, asyncio.sleep version: 0.25 s
+    results: ['T-101', 'T-102', 'T-103', 'T-104']
+
+the symptom: the 'concurrent' version took about 4x longer than the fixed one.
+    four waits of 0.25 s should overlap to about 0.25 s total; instead they
+    ran back to back, about 1 s total - and while each sleep ran, every
+    other coroutine, health check and heartbeat on the loop was frozen.
+
+the diagnosis: async def does NOT create a thread. Everything runs on one
+thread, and the loop can only switch at an await. time.sleep never yields,
+so the loop cannot run anyone else: 'async' bought nothing. The same applies
+to a slow CPU-bound loop, requests/httpx sync calls, or any blocking I/O
+inside async code.
+
+the fix: await asyncio.sleep(...) for waits; an async client (httpx.AsyncClient)
+for HTTP. A CPU-bound or blocking library call belongs in a separate process
+or thread, never inline in the loop.
+
+prevention: when a gathered batch takes roughly the SUM of its waits instead
+of the longest one, look for a blocking call in the coroutine. The lesson's
+measured capture (m03/pycore2_async_basics) shows this exact bug: the four
+gathered time.sleep waits ran serialised, the asyncio.sleep waits overlapped.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon). The timings are specific to that machine; yours will differ, and the pattern is what matters.</div></div>
+<p><strong>Diagnosis, fix, prevention.</strong> <code>time.sleep</code> never yields, and the loop can only switch at an <code>await</code> - so async bought nothing and every other coroutine froze too. Fix: <code>await asyncio.sleep(...)</code> for waits, an async client for HTTP, and a separate process or thread for genuinely blocking or CPU-bound work. Prevention: when a gathered batch takes roughly the <em>sum</em> of its waits instead of the longest one, look for a blocking call in the coroutine.</p>
+
+<h3 class="page-h3" id="db-encoding">6. A file that reads differently on each machine (encoding)</h3>
+<p><strong>Symptom.</strong> A CSV written as UTF-8 reads back corrupted on one service and crashes another. The author's Mac cannot reproduce the Windows locale failure naturally, so this scenario names <code>cp1252</code> and <code>ascii</code> explicitly to produce the same failures on any machine - the mechanism is the one the lesson taught.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>written with encoding='utf-8'; the subject is: 'Caf\xe9 Men\xfa does not load'
+
+A. the healthy reader names the same encoding the writer used:
+   read with encoding='utf-8' -&gt; subject: 'Caf\xe9 Men\xfa does not load'
+
+B. the broken reader: a Windows program using the cp1252 code page
+   (open() without encoding used the locale encoding before Python 3.15):
+   read with encoding='cp1252' -&gt; subject: 'Caf\xc3\xa9 Men\xc3\xba does not load'
+   &lt;- no error: every byte mapped to SOME character, so the subject is
+      quietly corrupted ('Cafe Menu' with two mangled accents). The CSV is
+      still 'valid' - the damage is invisible until a person looks at it.
+
+C. a reader under an ASCII locale, or a parser that insists on ASCII:
+   read with encoding='ascii' -&gt; UnicodeDecodeError: 'ascii' codec can't decode byte 0xc3 in position 36: ordinal not in range(128)
+   &lt;- the other direction: a crash on a file that is perfectly valid UTF-8.
+
+the diagnosis: bytes on disk are not text; an encoding is the AGREEMENT
+between writer and reader. Name it on both ends: encoding='utf-8' on every
+open(), and newline='' with the csv module. If a read fails or garbles,
+ask what encoding the file was written with before changing anything else.
+
+the fixes, in order of preference:
+   1. always name encoding='utf-8' (or the file's real encoding) explicitly;
+   2. keep data interchange in UTF-8, and reject anything else at the boundary;
+   3. on Python 3.15+ the default became UTF-8, but naming it costs nothing
+      and still documents the intent.
+
+prevention: grep the codebase for open( calls without encoding= - each one is
+a file whose meaning depends on which machine runs the code.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p><strong>Diagnosis, fix, prevention.</strong> Bytes on disk are not text; an encoding is the agreement between writer and reader, and before Python 3.15 an unnamed <code>open()</code> used the machine's locale (cp1252 on a typical Windows box). Fix: name <code>encoding="utf-8"</code> at both ends, <code>newline=""</code> with <code>csv</code>. Prevention: grep for <code>open(</code> without an encoding - each one is a file whose meaning depends on which machine runs the code. (On Python 3.15+ the default became UTF-8, but naming it still documents the intent.)</p>
+
+<h3 class="page-h3" id="db-nan">7. The dashboard prints NaN (a missing value through a mean)</h3>
+<p><strong>Symptom.</strong> One blank response time, filled honestly with <code>np.nan</code>, turns the whole average into NaN - and the sibling bug is worse: pandas' own <code>.mean()</code> silently skips NaN, so two tools answer the same question differently.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>the data: first-response minutes, one blank filled with np.nan
+    [240.0, 180.0, nan, 90.0, 620.0]
+
+the symptom: the dashboard prints
+    np.mean(responses)      -&gt; nan
+    &lt;- not an error, not a warning: the whole average is NaN because ordinary
+       floating-point operations PROPAGATE NaN - a single blank poisoned the
+       summary for 4 real measurements (see m03/numpy-arrays: 'nan propagates
+       through mean').
+
+the diagnosis: ask two questions. First, WHERE did the NaN come from - is it a
+real blank (keep it NaN) or a sentinel that leaked in (like the satisfaction 9)?
+Second, WHICH mean did the code promise: NumPy's ordinary mean (propagates NaN)
+or pandas' skip-NaN mean? Same word, two contracts:
+    df['col'].mean() (pandas) -&gt; 282.5   &lt;- skips NaN: the mean of 4 values
+       (pandas .sum() and .mean() skip NaN; == never matches NaN; isna() is the
+        only honest test for missing - all taught in m03/pandas-basics)
+
+the fixes, and what each one COSTS:
+    np.nanmean(responses)    -&gt; 282.5   &lt;- excludes NaN deliberately
+       the cost: the summary now hides how much was missing. Report it next to the
+       number: 1 of 5 values were missing.
+       (If the blank is 'not yet' - an open ticket - a plain average of what exists
+        answers a different question than the one asked; say so.)
+
+prevention: after any fillna or NaN-fill step, print isnan(arr).sum() and put the
+missing-count on the dashboard next to the average. A mean that quietly changed
+denominator is the pandas trap from m03/pandas-basics: df['body_mass_g'].mean()
+averages 342 of 344 values - a defensible number only while it is stated.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, numpy 2.5.5, pandas 3.1.2, macOS (Apple silicon).</div></div>
+<p><strong>Diagnosis, fix, prevention.</strong> Ordinary floating-point operations propagate NaN, so <code>np.mean</code> over one NaN is NaN. The fix is a decision, not a function call: <code>np.nanmean</code> excludes missing values deliberately - and then you must report how many were excluded, because the summary now hides it (here, 1 of 5). Prevention: after any fill step, print the missing count and put it next to the number; never let a mean change its denominator silently.</p>
+</section>
+
+<section class="step" data-step="visual" id="sec-design"><div class="step-head"><span class="step-chip">5</span><span class="step-label">Design decisions</span></div><h2 data-toc="5. Design decisions">Design decisions: which would you choose?</h2>
+<p>Interview design questions are answered with trade-offs, not winners. Each scenario below gives a recommendation, the cost you pay for it, and the situation in which you would choose the other thing - the academy's rule, applied to choices this module actually exercised.</p>
+
+<h3 class="page-h3" id="dz-stream">List or generator for a 10 GB file?</h3>
+<p><strong>Choose:</strong> a generator pipeline - read a line, yield a cleaned record, aggregate as you go. The module measured the gap at small scale (100,000 items: 800,984 shallow bytes for the list against 192 for the generator; traced peaks 3,992,744 against 392) and the arithmetic scales it: a 1 GB file of 138-byte lines holds about 7,780,737 records, roughly 1.4 GB of <code>readlines()</code> peak against about 8 MB for iteration. At 10 GB the list is not slow, it is impossible in 16 GB of RAM. The cost: one pass only, no random access, and a bug in a middle stage can hide the end of the file until production. <strong>When I would choose the other:</strong> the data is small enough to fit (then a list is simpler, indexable and reusable), or I need two passes (deduplicate against a seen-set, then aggregate) - then I load it, and I say what it cost in memory. For truly repeated passes, a database is the honest answer, and that is outside this module.</p>
+
+<h3 class="page-h3" id="dz-boundary">dataclass, TypedDict or plain dict at a trust boundary?</h3>
+<p><strong>Choose:</strong> a dataclass with <code>__post_init__</code> validation where untrusted data enters - a parser for an API response or a CSV row. The module's reasons: the dataclass generates <code>__init__</code>/<code>__repr__</code>/<code>__eq__</code> for free, <code>__post_init__</code> raises <code>ValueError</code> at the boundary where the bad value arrives (not three functions later), and mypy checks the declared types statically. The cost: a class per shape, and validation code someone must keep in step with the source. <strong>TypedDict</strong> when the shape is external and documentation is the goal - it is static-only, so it costs nothing at runtime and protects nothing at runtime. <strong>Plain dict</strong> inside trusted code where the shape is obvious and local. <strong>When I would choose the other:</strong> hot internal code that passes known-good data - validation there is latency for nothing; and runtime schema validation with retries-on-repair (pydantic) is the pattern taught later in structured outputs, so I would name it rather than hand-roll a worse one here.</p>
+
+<h3 class="page-h3" id="dz-stack">pandas, NumPy or the standard library for a data task?</h3>
+<p><strong>Choose by the shape of the job.</strong> Labelled, mixed-type tables with group-by, joins and missing values: pandas - the cleaning lesson did in a few lines (group medians, resample weeks, merge with <code>validate=</code>) what loops would take pages to write and pages more to trust. Uniform numeric blocks where shapes and speed matter (feature matrices, distance matrices): NumPy - the broadcasting lesson's five-ticket pairwise distances ran a loop version against a broadcast version and they agreed, with the broadcast form shorter (the lesson's timing capture showed it faster too, though those seconds are machine-specific). Small or streaming jobs with no analysis (counting, filtering, writing): the standard library - the first lesson counted the raw plans with <code>csv.DictReader</code> and no framework, and the generator exercise on this page does the same; adding pandas to that costs an install, memory and a dependency for nothing. <strong>When I would choose the other:</strong> NumPy when a pandas dependency is unacceptable (a tiny CLI tool); pandas when ad-hoc NumPy indexing is quietly re-implementing group-by; stdlib when the file is bigger than RAM and the job is a single pass (pandas' <code>chunksize</code> works, but a generator says what it does).</p>
+
+<h3 class="page-h3" id="dz-concurrent">Sequential or bounded-concurrent API calls?</h3>
+<p><strong>Choose:</strong> bounded concurrency with a semaphore when the job is many independent I/O calls and the service tolerates it. The module's finale is the evidence: 50 ticket lookups, 2.26 s sequential, 0.46 s at a limit of 5 in flight - a 4.9x speedup on an I/O-bound job, with the results proven identical (2,675 minutes both ways, input order kept). The bound is politeness and protection: the server decides what abuse is, and a semaphore is how you promise a number. The cost: retries and ordering must be handled explicitly, and a bug in shared state becomes a bug that appears only under overlap. <strong>When I would choose the other:</strong> sequential when there are few calls (the speedup ceiling is calls/limit, so 4 calls at limit 5 buys nothing), when each call depends on the previous one, when the endpoint is rate-limited to the point where retries thrash, or when debugging a first version - a sequential run that works is worth more than a concurrent one you cannot reason about.</p>
+
+<h3 class="page-h3" id="dz-validation">Where does validation belong?</h3>
+<p><strong>Choose:</strong> at every trust boundary, once, and nowhere else. Data enters at a parse (CSV, JSON, HTTP response): validate there - the module's patterns are the dataclass <code>__post_init__</code> raising <code>ValueError</code>, the robust client checking status <em>and</em> body, and the pandas checkpoint's asserts (2,000 unique ids, three plan values, no negatives, 12 unit errors fixed). Between trusted modules: type hints and mypy, no runtime checks - the demo caught an <code>int + str</code> and a missing TypedDict key statically, which is where shape mistakes between your own functions belong. The cost of validating twice is drift: two validators disagree, and one of them is wrong. <strong>When I would choose the other:</strong> validation also belongs in a <em>pipeline's</em> output check even when the input was clean, because the pipeline itself is code that can be wrong - the cleaning lesson's verification step is exactly that, and the exercise on this page makes the check fail loudly to prove it is real. The rule I actually follow: validate where data changes hands, assert where a claim about data is load-bearing.</p>
+</section>
+
+<section class="step" data-step="analogy" id="sec-senior"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Senior follow-ups</span></div><h2 data-toc="6. Senior follow-ups">Follow-ups a senior interviewer asks next</h2>
+<p>The second-round questions. Each one starts from a first answer this module taught you to give, and probes whether you ran the thing or read about it. Answer aloud, then compare with the model answer - short on purpose, because a senior follow-up is testing the shape of your thinking, not your notes.</p>
+
+<h3 class="page-h3" id="sf-clock">"Your retry test uses a fake clock. What does that prove, and what does it not?"</h3>
+<details class="deep"><summary>Model answer</summary><div class="deep-body">
+<p>It proves the decision logic: how many attempts, what delays the jitter schedule produced, that give-up chains the cause. It does not prove real waiting behaviour - clock skew, timer resolution, or that the production sleep actually sleeps. That is the right trade: the logic is where the bugs live, and the fake clock makes the test instant and byte-stable, so it runs on every commit. The real-clock path gets one smoke test, not a unit test.</p>
+</div></details>
+
+<h3 class="page-h3" id="sf-rows">"Your cleaning dropped 80 rows. Prove to me they were duplicates, not customers."</h3>
+<details class="deep"><summary>Model answer</summary><div class="deep-body">
+<p>The report is the proof, not my memory: 60 rows were exact copies of an earlier row - every field identical, which no real customer produces - and 20 were second rows for a ticket id that already appeared, which I resolved keep-first and recorded as a policy choice, because which channel is right is a business question I cannot answer from the data. Then I diff keys, not totals: their 2,080 against my 2,000 is exactly those 80 rows, and every dropped id still exists once in my output. If it did not, I would be the bug.</p>
+</div></details>
+
+<h3 class="page-h3" id="sf-limit">"Why a semaphore of 5? What breaks if it is 5,000?"</h3>
+<details class="deep"><summary>Model answer</summary><div class="deep-body">
+<p>5 is a politeness number, not a magic one: it matches what the provider documents as acceptable and what the measured run showed pays off - 50 calls at limit 5 hit 0.46 s against a 0.40 s ceiling, so more in flight mostly buys retry collisions. At 5,000 three things break: I trip rate limits and spend my time in 429-and-Retry-After, the server may throttle or ban, and I hold 5,000 responses in memory at once - the memory, not the limit, is usually the first wall. The limit comes from the server's documented tolerance, measured, not chosen.</p>
+</div></details>
+
+<h3 class="page-h3" id="sf-nan">"nanmean gave you a number. Is it the right number?"</h3>
+<details class="deep"><summary>Model answer</summary><div class="deep-body">
+<p>It is the mean of the present values, and whether that is the right number depends on why the rest are missing. If blanks are "not recorded", reporting the mean of what exists with the excluded count beside it is defensible. If they are "not yet" - open tickets with no resolution time - then the present values are a biased sample and the honest summary is two numbers, not one. The module's own example: 106 of 2,000 first-response values were missing, and every average over that column is an average of 1,894 answers whether or not the label says so.</p>
+</div></details>
+
+<h3 class="page-h3" id="sf-seeds">"Someone reruns your notebook in two years. What breaks first?"</h3>
+<details class="deep"><summary>Model answer</summary><div class="deep-body">
+<p>Hash-order assumptions first - anything that iterates a set or dict and prints it unsorted varies with the hash seed, so I sort before printing; then unseeded randomness - every generator gets a seed in this module's code; then encodings and paths - every open names an encoding and every path is built with pathlib, because a hard-coded separator or a locale-dependent read fails on the first Windows machine it meets. The academy captures outputs byte-for-byte and re-checks them for exactly this reason; my notebook should survive the same treatment.</p>
+</div></details>
+
+<h3 class="page-h3" id="sf-hints">"Type hints everywhere, or where they matter? Defend your line."</h3>
+<details class="deep"><summary>Model answer</summary><div class="deep-body">
+<p>Where contracts are: public function signatures, module boundaries, data shapes entering from outside - because mypy's value there is catching shape mistakes before runtime, as it did with the int-plus-str and the missing TypedDict key. Everywhere-else hinting costs update friction and lies when it drifts from the code. What hints never do is validate runtime data - a hint does not stop bad JSON - so the line I defend is: hints between my code and my code, explicit checks where data I did not write crosses in.</p>
+</div></details>
+
+<h3 class="page-h3" id="sf-plot">"Your plot convinced the room. What did you check before you believed it yourself?"</h3>
+<details class="deep"><summary>Model answer</summary><div class="deep-body">
+<p>The axis, the denominator and the hidden options. The axis: a bar chart starting at 50 showed only 79% of the free plan's bar, so bars start at zero; a log axis gets points, not bars. The denominator: every rate and mean states what it averages over. The hidden options: anything that removes data from view - dropped outliers, filtered rows - gets said in the caption. The lesson's dual-axis example is my internal alarm bell: two weakly related series (r = -0.13) can be scaled to look coupled, so one scale per panel.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="numeric" id="sec-checkpoint"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Meridian checkpoint</span></div><h2 data-toc="7. Meridian checkpoint">Meridian checkpoint: rebuild the clean tickets</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stage 1, closed: you rebuild the project's clean dataset without the answer key</header>
+<p>Close <code>examples/m03/tickets_pipeline.py</code> - you may not look at it, and you may not open <code>datasets/tickets_raw_truth.json</code> (it is a spoiler, as the cleaning lesson warned). From <code>datasets/tickets_raw.csv</code> alone, rebuild the cleaned ticket table using the decisions the lessons taught: normalise the plan spellings, strip the subjects, parse both date formats by separator, drop the exact duplicates, keep the first row per repeated id, make the impossible negative response times missing, make the satisfaction 9 sentinel missing, and divide the minute-entered-as-hours outliers by 60. Then verify with asserts, and only then import <code>tickets_pipeline</code> to compare: two independent readers of the same lessons should land on the same data.</p>
+</div>
+<p>The checks your script must pass, from the task the cleaning lesson left you:</p>
+<ul>
+<li><strong>2,000 rows out</strong>, with <code>ticket_id</code> unique on every row (from 2,080 raw rows: 60 exact duplicates and 20 repeated-id rows dropped).</li>
+<li><strong>No negative first-response minutes</strong> left (the raw file had 7 such rows on 6 distinct tickets; they become missing, not clamped).</li>
+<li><strong>Exactly three plan values</strong> - free, pro, enterprise - from the 12 raw spellings.</li>
+<li><strong>12 unit errors found and fixed</strong> by the "more than 10x the priority median" rule.</li>
+</ul>
+<p>The reference solution below is written from the lessons only; it imports the pipeline at the end, for the comparison, and nothing else. Note where its numbers come from: the sentinel count is 88, not 90, because the duplicates were dropped first - the order the cleaning lesson insisted on.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">The checkpoint solution: rebuild from the lessons, verify with asserts, then compare</span><span class="level production">Production-style</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def clean_tickets(raw):
+    """The seven decisions, each one taught in m03/pandas-cleaning."""
+    df = raw.copy()
+    df["plan"] = df["plan"].str.strip().str.lower()          # 12 spellings -&gt; 3 plans
+    df["subject"] = df["subject"].str.strip()                # stray spaces (the cleaning
+                                                              # lesson's exercise pointed here)
+    df["created_at"] = parse_created_at(df["created_at"])    # by separator
+    df = df.drop_duplicates()                                # double-submitted forms
+    df = df.drop_duplicates(subset="ticket_id", keep="first")  # keep the first
+    neg = df["first_response_min"] &lt; 0
+    df.loc[neg, "first_response_min"] = np.nan               # impossible -&gt; missing
+    declined = df["satisfaction"] == 9
+    df.loc[declined, "satisfaction"] = np.nan                # sentinel -&gt; missing
+    typical = df.groupby("priority")["resolution_hours"].transform("median")
+    unit_error = df["resolution_hours"] &gt; UNIT_ERROR_RATIO * typical
+    unit_ids = sorted(df.loc[unit_error, "ticket_id"])
+    df.loc[unit_error, "resolution_hours"] = df.loc[unit_error, "resolution_hours"] / 60
+    df = df.sort_values("created_at").reset_index(drop=True)
+    return df, unit_ids
+
+def check(df, unit_ids):
+    """The four checkpoint checks plus the invariants the lessons established.
+    Asserts: a false claim about the data stops the script."""
+    assert len(df) == 2000, f"expected 2000 rows, got {len(df)}"
+    assert df["ticket_id"].nunique() == 2000 and df["ticket_id"].is_unique
+    assert set(df["plan"].unique()) == {"free", "pro", "enterprise"}
+    assert not (df["first_response_min"] &lt; 0).any()
+    assert df["created_at"].notna().all()                    # every date parsed
+    assert len(unit_ids) == 12                               # the unit errors
+    assert df.loc[df["status"] == "open", "resolution_hours"].isna().all()
+    return True</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>rows in: 2080
+decisions taken (all from m03/pandas-cleaning):
+  exact duplicate rows dropped: 60
+  repeated ticket_id rows dropped: 20
+  negative first-response rows -&gt; missing: 6
+  satisfaction == 9 rows -&gt; missing (after dedup): 88
+  unit errors divided by 60: 12 tickets
+  unit-error ticket ids: T-00086, T-00345, T-00404, T-00842, T-01156, T-01183, T-01296, T-01550, T-01560, T-01760, T-01785, T-01974
+rows out: 2000
+plan counts: {'free': 1080, 'pro': 673, 'enterprise': 247}
+created_at runs from 2026-01-05 08:14:00 to 2026-05-04 17:58:00
+
+checkpoint checks:
+  PASS 2,000 rows out, ticket_id unique on every row
+  PASS no negative first_response_min left
+  PASS exactly three plan values
+  PASS 12 unit errors found and divided by 60
+  PASS every created_at parsed, open tickets have no resolution time
+
+compared with tickets_pipeline.clean(): IDENTICAL frames
+(two independent readers of the same lessons landed on the same data)</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, numpy 2.5.5, pandas 3.1.2, macOS (Apple silicon).</div></div>
+<p>The final line is the point of a checkpoint: the rebuilt frame is <strong>identical</strong> to <code>tickets_pipeline.clean()</code>'s output - not "close", the same values in the same cells. If yours differs, the verification section above is the list of places to look, and the difference itself is the finding worth more than a passing run.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="sec-next"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Where this goes next</span></div><h2 data-toc="8. Where this goes next">Where this goes next</h2>
+<p>Everything in this module is load-bearing for what follows on the build-first path. Where each piece is <em>used</em> next:</p>
+<ul>
+<li><strong>Async HTTP, timeouts, retries and semaphores</strong> come back in <a href="../10-generative-ai/provider-apis.html">the provider APIs lesson</a> and throughout the backend module - <a href="../16-ai-backend-engineering/fastapi-llm.html">FastAPI for LLM applications</a> is the async lesson with a service wrapped around it, and <a href="../16-ai-backend-engineering/caching-rate-limits.html">caching, rate limits and retries</a> is where 429s and backoff become policy. Every request Meridian makes to a model is the robust client from <a href="async-and-apis.html">Async and HTTP APIs</a>.</li>
+<li><strong>JSON handling and typed records</strong> become structured output in <a href="../10-generative-ai/structured-outputs.html">structured outputs and JSON mode</a> - where "the model must return valid JSON with these keys" meets validation at the boundary, and where pydantic arrives (see the honest list below).</li>
+<li><strong>NumPy shapes, broadcasting and the (n,) versus (n, 1) trap</strong> are the vocabulary of every vector from here on: <a href="../02-mathematics/scalars-vectors-matrices.html">scalars, vectors, matrices and tensors</a>, <a href="../02-mathematics/dot-product-matmul.html">the dot product and matrix multiplication</a>, embeddings in <a href="../11-embeddings-and-rag/embeddings.html">the embeddings lesson</a>, and similarity search in <a href="../11-embeddings-and-rag/similarity-search.html">cosine similarity and vector dimensions</a> - an embedding is a vector you will <code>np.linalg.norm</code> exactly as this module drilled.</li>
+<li><strong>Generators and streaming</strong> are how large document sets are ingested in <a href="../16-ai-backend-engineering/background-ingestion.html">background jobs and document ingestion pipelines</a> - chunking with <code>itertools.batched</code> over files that do not fit in memory.</li>
+<li><strong>pandas cleaning decisions</strong> are the habits that keep evaluation honest later: honest splits in <a href="../04-data-engineering/splits-leakage.html">training, validation and test sets, and data leakage</a>, metrics in <a href="../05-machine-learning/evaluation-metrics.html">evaluation metrics</a>, and drift monitoring in <a href="../17-mlops-and-llmops/monitoring-drift.html">model drift, data drift and performance</a>.</li>
+<li><strong>dtype sizes and memory arithmetic</strong> connect back to <a href="../00-setup/memory-arithmetic.html">bytes, number formats and model size</a>: the int8-overflow and float16-precision traps you ran here are why quantisation in <a href="../09-transformers-and-llms/quantization.html">quantisation and model sizes</a> is not magic.</li>
+</ul>
+<p>And the honest list - what this module deliberately did <strong>not</strong> cover, so you know it when you meet it:</p>
+<ul>
+<li><strong>SciPy and scikit-learn.</strong> The module summary promises them, but they are backfill: the SciPy/scikit-learn tour is a later lesson on the backfill path, not on the build-first path. When you need optimisers, statistics helpers or a first tabular model, that is where to go.</li>
+<li><strong>pydantic and runtime schema validation.</strong> The dataclass <code>__post_init__</code> pattern is the hand-made version; the library version - schemas with automatic validation and clear error messages - is taught in <a href="../10-generative-ai/structured-outputs.html">structured outputs</a>, where it earns its place.</li>
+<li><strong>Polars, DuckDB, and SQL databases.</strong> The pandas lesson quotes Polars' own marketing sentence - attributed, with the warning that the only benchmark that matters is yours - and discusses when a lazy optimiser pays; but no lesson on this path teaches these tools. A database is the honest answer to repeated multi-pass analytics, and it is not taught in this module.</li>
+<li><strong>Threads and processes for CPU-bound work.</strong> The async lesson names the problem - a blocking call must get off the event loop - but the tool (a thread or process pool) is not taught here. When a lesson needs it, it will say so and link back.</li>
+<li><strong>Profiling beyond <code>tracemalloc</code>.</strong> This module measured memory and time with the standard library; a real profiler (and performance tuning generally) is not on this path.</li>
+<li><strong>PyTorch tensors.</strong> NumPy arrays are the on-ramp: <a href="../06-deep-learning/pytorch-training-loop.html">the PyTorch training loop</a> shows what carries over (shape, dtype, broadcasting) and what is new (autograd, devices).</li>
+</ul>
+<p>That is the whole picture: the Python, NumPy, pandas and plotting you now own are the tools every later module picks up. Tick this review off only when the checkpoint's asserts passed <em>your</em> implementation - and the six exercises before it.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m03/interview" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="matplotlib-seaborn.html"><span class="dir">Previous</span><span class="ttl">Matplotlib and Seaborn: seeing your data</span></a><a class="next" href="../09-transformers-and-llms/language-models.html"><span class="dir">Next</span><span class="ttl">What a language model is: predicting the next token</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

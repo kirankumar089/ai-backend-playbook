@@ -1,0 +1,19 @@
+part 1: package tree created (all inside a temp folder):
+    pyproject.toml
+    src/demo_stats/__init__.py
+    src/demo_stats/stats.py
+    tests/test_stats.py
+
+part 2: from the project root, before any install:
+    import demo_stats -> exit 1: ModuleNotFoundError: No module named 'demo_stats'
+    same import with PYTHONPATH=src -> exit 0: imported 0.1.0
+
+part 3: pytest, with the import made to work:
+    without PYTHONPATH -> exit 2: 1 error
+    with PYTHONPATH=src -> exit 0: 3 passed
+
+part 4: nothing was installed and nothing left the temp folder:
+    PYTHONPATH=src is the zero-install shortcut; the durable version
+    is `pip install -e .` (the editable install shown in the lesson),
+    which puts a .pth file into site-packages that points at src/,
+    so the import works everywhere with no PYTHONPATH at all.

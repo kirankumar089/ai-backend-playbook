@@ -1,0 +1,6 @@
+stand-in model sleeps 0.2s per call; every number below is measured on this machine
+blocking call inside async def : n=2  total 0.430s  (requests take turns)
+blocking call inside async def : n=8  total 1.679s  (requests take turns)
+blocking call in a plain def route: n=8  total 0.264s  (threadpool, loop free)
+awaited async client call         : n=8  total 0.244s  (calls overlap)
+8 requests x 0.2s each: serialized would be about 1.6s, overlapped about 0.2s

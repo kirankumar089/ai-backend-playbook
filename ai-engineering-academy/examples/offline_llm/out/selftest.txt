@@ -1,0 +1,14 @@
+PASS  next-token probabilities sum to 1
+PASS  temperature 0 always picks the likeliest token
+PASS  high temperature flattens, low temperature sharpens
+PASS  top-k keeps exactly k tokens and renormalises
+PASS  top-p keeps the smallest set reaching p
+PASS  same seed, same text
+PASS  BPE learns the paper's first merge on the paper's dictionary
+PASS  BPE encodes an unseen word as known pieces
+PASS  a ticket id triggers a tool_use block
+PASS  a tool_result is answered with end_turn
+PASS  the OpenAI-style reshaping has the documented field names
+PASS  the Ollama-style reshaping has message and done
+PASS  an over-long prompt is refused with an error object
+all checks passed

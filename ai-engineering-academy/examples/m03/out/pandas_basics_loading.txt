@@ -1,0 +1,36 @@
+== the demo file, as it is on disk (four lines of text) ==
+ticket,opened,channel,notes
+T1,2026-03-14 09:12:00,email,ok
+T2,2026-04-28 08:42:00,phone,
+T3,2026-05-01 10:00:00,chat,N/A
+T4,2026-05-02 11:30:00,email,ok
+
+== read_csv without the four parameters ==
+ticket     str
+opened     str
+channel    str
+notes      str
+opened is still a string; notes has one NaN (the empty field)
+
+== read_csv with encoding, dtype, parse_dates and na_values ==
+ticket                str
+opened     datetime64[us]
+channel               str
+notes                 str
+ticket              opened channel notes
+    T1 2026-03-14 09:12:00   email    ok
+    T2 2026-04-28 08:42:00   phone   NaN
+    T3 2026-05-01 10:00:00    chat   NaN
+    T4 2026-05-02 11:30:00   email    ok
+opened values are datetime64; N/A and the empty field are both NaN: 2 missing
+
+== vectorised string ops: one expression, every row (.str) ==
+species.str.len(): [6, 9]
+species.str.startswith('G').sum(): 124 rows (Gentoo)
+island.str.upper().value_counts().to_dict(): {'BISCOE': 168, 'DREAM': 124, 'TORGERSEN': 52}
+
+== vectorised date ops: one expression, every row (.dt) ==
+opened.dt.month: [3, 4, 5, 5]
+opened.dt.day_name(): ['Saturday', 'Tuesday', 'Friday', 'Saturday']
+days since the first ticket: [0, 44, 48, 49]
+older than 2026-04-30: 2 rows

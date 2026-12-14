@@ -1,0 +1,152 @@
+<lede>Reasoning models spend computation on thinking before they answer, and you pay for every token of it. This lesson reads the two research papers behind the idea and the vendor documentation that shipped it, then does the cost arithmetic by hand.</lede>
+<objectives><li>Define test-time compute and chain-of-thought prompting in the words of their own primary sources</li><li>Explain what a reasoning model's effort setting controls and how thinking tokens are billed</li><li>Compute cost and latency differences by hand on invented numbers</li><li>Say when more thinking helps and when it only costs, as a labelled heuristic</li></objectives>
+<prereq><a href="lesson:m10/prompting">Prompting</a>, <a href="lesson:m09/inference-sampling">Inference and sampling</a>, <a href="lesson:m18/why-evaluation-hard">Why evaluation is hard</a>, <a href="lesson:m19/evaluating-ai-news">How to judge AI news</a>.</prereq>
+
+<step id="what" title="What reasoning models and test-time compute are, per the sources read today">
+<callout type="warn" title="This lesson ages fastest">Every product statement here was read from Anthropic's documentation and every research claim from an arXiv abstract page on 14 December 2026. Model names, parameters and pricing change frequently; the research claims are dated to their papers. Re-check the vendor's thinking documentation and the papers' abstract pages before relying on any of this, and treat the arithmetic as method, not measurement.</callout>
+Two ideas, one old and one newer, both quoted today. Chain-of-thought prompting, from the paper "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models" (Wei et al., arXiv 2201.11903), is prompting the model to produce "a series of intermediate reasoning steps" before its answer; the abstract claims it "achieves state of the art accuracy on the GSM8K benchmark" (a school-math word-problems benchmark). Test-time compute is the generalization: spend more computation at answer time, not just at training time. The paper "Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters" (Snell et al., arXiv 2408.03314) frames it as "using more test-time computation", including "searching against dense, process-based verifier reward models" and "updating the model's distribution over a response adaptively, given the prompt at test time", and claims test-time compute "can be used to outperform a 14x larger model" in FLOPs-matched evaluation. In product form, both show up as the reasoning features you can switch on per request.
+</step>
+
+<step id="why" title="Why it works: the prefill loop becomes a search">
+Why would extra tokens at answer time help at all? Recall from <a href="lesson:m09/inference-sampling">inference and sampling</a> that a model generates one token at a time, each conditioned on everything before it. Thinking tokens are ordinary generated tokens - the model is simply allowed to write its scratch work into the context before committing to an answer, so later tokens can condition on earlier ones. That turns a single forward pass per answer token into a shallow search: the model can draft, check, backtrack and re-derive inside its own output. The test-time compute paper pushes the same lever in more structured ways - generating several candidates and scoring them with a verifier, or revising an initial answer - and its headline claim is an economic one: answer-time search versus a permanently larger model. A model that thinks 2,000 tokens on the 5% of requests that are hard pays for thinking only there; a 14x larger model pays for its parameters on 100% of requests. That asymmetry, more than any benchmark, is why vendors shipped this.
+</step>
+
+<step id="relevance" title="How this lesson reads the sources, and what was not run">
+This is a study-guide lesson: nothing was run, installed or called on any machine, and the arithmetic later in the lesson is done by hand on invented numbers, labelled invented. The product facts come from two Anthropic documentation pages read 14 December 2026: the "Steering thinking" page, which describes how thinking is triggered and billed, and the "Extended thinking" page, which documents the *older* fixed-budget mechanism - and, usefully for your claim-table habit, carries a deprecation warning stating that the fixed `budget_tokens` configuration is deprecated, that "Claude 4.7 and later models do not support it and reject requests that use it, returning a 400 error", and that the recommended alternative is adaptive thinking. The research claims come from the two arXiv abstract pages named above, read the same day. The lesson labels: chain-of-thought and the test-time compute paper are **research** claims (papers read at abstract level, no independent replication read today); the adaptive thinking feature is **production** (documented, configurable, priced, with a deprecation trail on its predecessor).
+</step>
+
+<step id="internals" title="Internals: adaptive thinking, effort levels, and what gets billed">
+The vendor documentation, read 14 December 2026, describes the shipped mechanism: thinking is adaptive - "the model evaluates each request and determines whether to think and how much" - and the developer steers it with an **effort** parameter at levels `low`, `medium`, `high`, `xhigh` and `max`, where higher levels mean thinking "more readily and at greater depth". No thinking is guaranteed: "a turn where Claude skips thinking contains no thinking block", so application logic must not assume one. Two internals matter for a backend engineer. First, cost: thinking tokens are billed as output tokens, and the page is explicit that the billed count "does not match the visible token count" - you are billed for "the full thinking process, not the thinking content visible in the response"; the response carries a `usage` field breaking out how many output tokens were thinking. Second, cache interaction: the effort value is rendered into the prompt, so "changing it between requests can invalidate cache breakpoints" - an innocent-looking per-request effort change can silently cost you every cached prefix, the same failure mode taught in <a href="lesson:m16/caching-rate-limits">caching and rate limits</a>.
+</step>
+
+<step id="lifecycle" title="Lifecycle: from prompt trick to parameter to deprecation notice">
+The idea's lifecycle is the fastest you will see in this field, and each stage has a primary page. Stage one, research (2021-2022): the chain-of-thought paper's abstract shows prompting as the mechanism - few-shot examples with intermediate steps. Stage two, prompt-level product usage: developers wrote "think step by step" into prompts, and models that could be talked into reasoning were reasoning models in practice. Stage three, product feature: thinking became a documented, configurable part of the API - with the fixed `budget_tokens` budget as the first control. Stage four, where the documentation sits today: the budget is deprecated in favour of adaptive thinking and an effort scale, with the docs stating 4.7-and-later models reject the old shape outright. Read that as the general pattern: in this field the mechanism gets abstracted every year or two - from prompt, to parameter, to policy - and code written against the mechanism (a fixed budget number, or a parser expecting thinking blocks on every turn) rots faster than code written against the intent (spend more compute when it helps). Pin mechanisms loosely.
+<diagram title="The idea's lifecycle as source pages" caption="Each stage has a different primary page - and the mechanism changed at every hop.">
+flowchart TD
+    A["Abstract page: prompting with reasoning steps"] -->|"idea popularised"| B["Prompt level: think step by step in prompts"]
+    B -->|"becomes a product feature"| C["API parameter: fixed budget_tokens"]
+    C -->|"deprecated, and newer models reject it"| D["Policy: adaptive thinking plus an effort setting"]
+</diagram>
+</step>
+
+<step id="visual" title="The request shape, and where thinking tokens go">
+The first diagram shows one request with thinking on; the second shows why the cost lever moves.
+<diagram title="One request with adaptive thinking" caption="Thinking is generated output that conditions the answer - and is billed as output.">
+flowchart TD
+    Q["User request"] --> A["Model decides: think or answer directly"]
+    A -->|"thinking tokens: billed as output"| T["Internal reasoning, hidden or summarized"]
+    A -->|"no thinking on easy requests"| F["Direct answer tokens"]
+    T -->|"conditions"| F
+    T -->|"counted in usage.thinking_tokens"| B["Your bill: input + output incl. thinking"]
+    F --> B
+</diagram>
+<diagram title="Where the compute is spent" caption="Training-time scale pays on every request; test-time compute pays only where it is triggered.">
+flowchart TD
+    E["Effort setting: low to max"] -->|"how often and how deeply to think"| M["Thinking tokens at answer time"]
+    M -->|"only on requests that need it"| C["Cost concentrated on hard inputs"]
+    B["Bigger model: more parameters"] -->|"charged on every single request"| C2["Cost spread over all inputs"]
+    M <-->|"trade: answer-time search vs permanent scale"| B
+</diagram>
+In the request diagram, **User request** flows to the model's decision point: a simple request can take the direct-answer branch, while a request judged to benefit from deeper reasoning takes the thinking branch. Thinking tokens condition the answer, so they are part of generated output and appear in the usage breakdown; both paths eventually reach the bill. The second diagram compares two ways to buy capability. **Effort setting** influences how readily and deeply thinking is used; that compute is concentrated on requests that need it. **Bigger model** means more parameters paid for on every request, whether easy or hard. The two-way arrow marks the paper's tradeoff: answer-time search can substitute for permanent model scale under some evaluation conditions, but that research result is not a production guarantee. The third diagram shows the idea's lifecycle. A research abstract describes reasoning steps; prompting makes the idea a practice; a fixed budget becomes an API parameter; and the current docs describe adaptive thinking plus effort. The return arrow highlights the maintenance cost: changing effort can invalidate cached history. Notice how each diagram distinguishes mechanism, spending choice, and changing API surface - the three things an engineer should not conflate.
+</step>
+
+<step id="analogy" title="Analogy: thinking tokens are lazy evaluation, not magic">
+The Spring-flavoured analogy: a reasoning model is a service that, on each request, decides whether to hydrate its caches and run the planner or return the cached answer directly. Thinking is deferred computation, evaluated only when the request looks hard - the effort setting is your hint about how often to pay for it, exactly like a cache-warming policy. And the failure modes are the ones you already know from deferred work: unpredictable latency (a request that triggers deep thinking runs long, so your client timeouts must accommodate the worst case, not the average), unpredictable cost (billed output "does not match the visible token count", per the docs - the invoice reflects the work, not the response), and cache-invalidation surprises (changing effort between requests invalidates cached prefixes, per the same page). The one thing with no analogy in ordinary backend work: you cannot read the intermediate state. The documentation says the visible thinking is a summary, and the full reasoning is never exposed - your observability is the token count, not the trace. Plan on that, as in <a href="lesson:m13/agent-eval-observability">agent evaluation and observability</a>.
+</step>
+
+<step id="numeric" title="Cost and latency arithmetic, by hand, invented numbers">
+<callout type="warn" title="Not run here">Nothing was run or measured. All numbers below are invented for the arithmetic; the mechanisms (thinking billed as output, per-request effort) are from the documentation read 14 December 2026.</callout>
+Hand arithmetic on one request. Inputs: a question of 500 input tokens; a direct answer of 300 output tokens; invented price of $5 per million output tokens and $1 per million input tokens; invented generation speed of 40 tokens per second.
+*Direct answer:* input 500 x $1/1,000,000 = $0.0005. Output 300 x $5/1,000,000 = $0.0015. Total **$0.002**. Latency: 300 / 40 = 7.5 seconds.
+*With thinking, hard instance:* thinking tokens 2,500, so output becomes 2,500 + 300 = 2,800. Input unchanged: $0.0005. Output: 2,800 x $5/1,000,000 = $0.014. Total **$0.0145**. Latency: 2,800 / 40 = 70 seconds.
+*The ratio:* 0.0145 / 0.002 = 7.25x the cost of the direct answer - driven almost entirely by output tokens.
+<callout type="key" title="The load-bearing idea">Thinking tokens are ordinary generated tokens, billed as output: more thinking means more cost and more latency, linearly. The effort setting is therefore a direct cost dial, and per-request adaptivity is what keeps the fleet average low.</callout>
+*Deliberate variation - lower the effort so thinking drops to 400 tokens:* output 400 + 300 = 700; cost 700 x $5/1,000,000 = $0.0035, total $0.004; latency 700 / 40 = 17.5 seconds. The lesson: thinking scales the output side linearly, so the effort knob is a direct cost knob, and per-request adaptivity is what keeps the average down - if only 1 request in 20 thinks 2,500 tokens, the fleet average output is (19 x 300 + 1 x 2,800) / 20 = (5,700 + 2,800) / 20 = 425 tokens, barely above the direct-answer case.
+</step>
+
+<step id="python" title="Read the real configuration (nothing run here)">
+Nothing was run, installed or called. The configuration shapes below are quoted from the documentation pages fetched on 14 December 2026, shown so you can recognise them. Adaptive thinking with effort, per the "Steering thinking" page:
+<codeblock lang="text" level="conceptual" title="Not run here: adaptive thinking with effort, from Anthropic's steering-thinking docs, read 14 Dec 2026">
+{
+  "model": "claude-opus-5-5",
+  "max_tokens": 4096,
+  "output_config": { "effort": "medium" },
+  "messages": [{ "role": "user", "content": "..." }]
+}
+</codeblock>
+And the deprecated fixed-budget shape the migration section shows being replaced, from the "Extended thinking" page:
+<codeblock lang="text" level="conceptual" title="Not run here: the deprecating migration from Anthropic's extended-thinking docs, read 14 Dec 2026">
+{
+  "model": "claude-sonnet-4-6",
+  "thinking": { "type": "enabled", "budget_tokens": 10000 }
+}
+becomes:
+{
+  "model": "claude-sonnet-4-6",
+  "thinking": { "type": "adaptive" },
+  "output_config": { "effort": "high" }
+}
+And the deprecated fixed-budget shape the migration section shows being replaced, from the "Extended thinking" page:
+<codeblock lang="text" level="conceptual" title="Not run here: the deprecating migration from Anthropic's extended-thinking docs, read 14 Dec 2026">
+{
+  "model": "claude-sonnet-4-6",
+  "thinking": { "type": "enabled", "budget_tokens": 10000 }
+}
+becomes:
+{
+  "model": "claude-sonnet-4-6",
+  "thinking": { "type": "adaptive" },
+  "output_config": { "effort": "high" }
+}
+</codeblock> When you read other people's code, the presence of `budget_tokens` is now a staleness signal: the docs say 4.7-and-later models reject it with a 400 error, so such code paths are either pinned to old models or broken. In the first block, `output_config.effort` is the vendor's steering control; the old block below it illustrates the migration warning, not a recommended configuration. Check which model the application actually calls before applying that migration, because the page says some older models still require the fixed-budget form. This is a code-reading exercise only: no request, SDK, or local program was run here.
+</step>
+
+<step id="realworld" title="Claim table for this lesson's headline claims">
+The claim-table habit from <a href="lesson:m19/evaluating-ai-news">how to judge AI news</a>, applied to everything above.
+
+| Claim | Primary source (read 14 Dec 2026) | What it shows | Label, why | Not shown |
+|---|---|---|---|---|
+| Chain-of-thought elicits reasoning; "state of the art accuracy on the GSM8K benchmark" | Wei et al., arXiv 2201.11903 abstract | A prompting method and one benchmark claim | **Research**: paper, no replication read today | Generalization beyond word-problem maths; contamination status today |
+| Test-time compute "can be used to outperform a 14x larger model"; "more than 4x compared to a best-of-N baseline" | Snell et al., arXiv 2408.03314 abstract | The claim with a FLOPs-matched comparison stated | **Research**: paper result only | Your workload; the paper's experimental setup (abstract only read) |
+| Thinking is adaptive; effort levels steer it; thinking billed as output | Anthropic "Steering thinking" docs | Configuration, levels, billing and cache rules | **Production**: documented with limits and cost | Whether thinking helps your task - measure it |
+| Fixed `budget_tokens` is deprecated; 4.7-and-later models reject it | Anthropic "Extended thinking" docs | A deprecation and migration warning | **Production (lifecycle fact)**: docs track reality | Nothing - this is the claim-table habit working |
+
+The two research rows are the claims to be careful with; the two production rows are safe to design against, with the caveat that the deprecation warning itself proves the surface changes.
+</step>
+
+<step id="enterprise" title="Enterprise concerns: routing, budgets and contracts">
+Enterprises do not adopt "reasoning"; they adopt a routing policy, and the arithmetic above is its raw material. The design pattern: classify requests (hard ones, per your own error-rate data) to high effort, and route the easy majority to low effort or a smaller model - the same routing economics as <a href="lesson:m16/routing-cost">routing and cost</a>, with thinking as another dial. Four enterprise specifics follow from the docs read today. Budgets: `max_tokens` is the hard cap that includes thinking, so a cap sized for thinking-free answers will truncate hard requests; set caps per route, not per product. Caching: hold effort stable per conversation, because effort changes invalidate cache breakpoints - in a fleet this is a silent cost multiplier. Contracts: because billed tokens exceed visible tokens, any client-facing token accounting must use the `usage` breakdown, not a character count of the response. And evaluation: never adopt higher effort globally on a vendor claim - run your own paired comparison, the discipline of <a href="lesson:m18/model-llm-evaluation">model evaluation</a>, with the confidence-interval thinking of <a href="lesson:m02/hypothesis-testing">hypothesis testing</a>.
+</step>
+
+<step id="mistakes" title="Mistakes to avoid">
+Labelled from the sources, not from memory: (1) assuming every turn thinks - the docs say a skipped turn "contains no thinking block", so harness code that expects one breaks; (2) parsing the visible thinking summary as the model's reasoning - you are shown a summary and billed for the full process, so any logic built on the summary is built on an abridgement; (3) changing effort mid-conversation casually - it invalidates cached prefixes, turning a quality experiment into a cost event; (4) sizing `max_tokens` for the answer alone - thinking counts toward the same cap, and truncation at the cap loses the answer entirely; (5) writing code against the deprecated `budget_tokens` shape, which the docs say newer models reject with a 400 - a migration debt you can see coming; (6) believing the "outperform a 14x larger model" line as a product fact: it is a research claim about a specific FLOPs-matched comparison, not a promise about your traffic; (7) using thinking where the task does not need it - latency and cost scale with the thinking, and for classification or extraction they buy nothing.
+</step>
+
+<step id="proscons" title="What test-time compute buys, and what it costs">
+Buys: quality on genuinely hard, multi-step inputs (the mechanism - conditioning later tokens on earlier scratch work - is real and shipped); the ability to pay for capability only where it triggers instead of permanently, which is the economic argument of the test-time compute paper; and a per-request dial (effort) where you used to have only a per-product choice. Costs: latency variance - the same endpoint can answer in seconds or in minutes, which wrecks naive SLAs and front-end timeout budgets; cost opacity - billed tokens exceed visible tokens; unpredictability - the model decides when to think, so you cannot promise a per-request token count, only bounds; and energy/money for nothing on easy tasks if your effort default is set high. The honest summary: test-time compute converts a capital decision (a bigger model) into an operating decision (how much to think), and operating decisions need monitoring - the lesson of <a href="lesson:m17/monitoring-drift">monitoring</a>, applied to token spend.
+</step>
+
+<step id="alternatives" title="Alternatives to thinking your way out of a problem">
+Before reaching for higher effort, name the alternative. For *knowledge* problems, retrieval beats thinking: the model cannot reason facts into existence, and <a href="lesson:m11/rag-architecture">RAG</a> supplies what reasoning cannot. For *format* problems, structured output constraints beat thinking: no amount of scratch work is as reliable as a schema. For *decomposition* problems, explicit orchestration beats implicit thinking: a pipeline of smaller calls (the design of <a href="lesson:m13/agent-loop">the agent loop</a>) is observable, cacheable and retryable where a single long think is a black box. For *certainty* problems, verification beats elaboration: run the code, check the assertion, execute the test - tools return ground truth, thinking only returns more tokens. Thinking earns its cost on problems where the *search itself* is the hard part - planning, multi-step mathematics, tricky debugging - which is precisely what the chain-of-thought paper studied (maths word problems) and what the shipped feature is for. The rest of the time, the cheaper alternative wins.
+</step>
+
+<step id="interview" title="Interview questions on reasoning and test-time compute">
+<qa level="fundamental" q="What is chain-of-thought prompting, in the words of its paper?">Prompting a model to produce "a series of intermediate reasoning steps" before answering (Wei et al., arXiv 2201.11903, abstract read 14 December 2026). The mechanism: later answer tokens condition on the model's own earlier scratch work. The paper claimed "state of the art accuracy on the GSM8K benchmark".</qa>
+<qa level="fundamental" q="What does "test-time compute" mean?">Spending more computation at answer time rather than only at training time - extra generated reasoning, or generating and scoring multiple candidates with a verifier. The Snell et al. abstract (arXiv 2408.03314, read 14 December 2026) claims it "can be used to outperform a 14x larger model" in a FLOPs-matched comparison.</qa>
+<qa level="intermediate" q="You are billed for thinking even though the API shows you only a summary. Why is that design not just a billing trap?">The visible text is an abridged rendering of a longer internal process; the computation happened regardless of whether you can read it. The docs state you are billed for "the full thinking process, not the thinking content visible in the response", and the response's usage breakdown separates thinking tokens so the cost is observable - the trap would be hiding the count, not the content.</qa>
+<qa level="intermediate" q="Why can changing the effort setting between requests in one conversation be expensive?">Because the effort value is rendered into the prompt, changing it invalidates prompt-cache breakpoints (per the steering docs read 14 December 2026): the next request pays to re-process the whole prefix that was previously cached. The mitigation is per-message steering or keeping effort stable per conversation.</qa>
+<qa level="advanced" q="Design the routing policy for a support assistant where 5% of questions are hard, using invented numbers from this lesson's arithmetic.">Route the 95% easy traffic to low effort or a smaller model; route flagged hard traffic (retry patterns, multi-step questions) to high effort. With the lesson's invented numbers: easy requests stay near 300 output tokens ($0.0015 at $5/M), hard ones 2,800 tokens ($0.014). Fleet average output = (95 x 300 + 5 x 2,800)/100 = (28,500 + 14,000)/100 = 425 tokens - versus 2,800 if every request thought hard, an ~6.6x saving - and latency SLAs can be set per route.</qa>
+<qa level="advanced" q="A colleague proposes adopting max effort everywhere because "reasoning is better". What is your evidence-based response?">Ask what claim that generalizes from: the research rows are FLOPs-matched paper results, not fleet measurements, and production docs make no quality promise - they document mechanism and cost. Propose a paired evaluation on your traffic (same questions, two effort levels, compare answer quality and token cost, per m18's model-evaluation lesson), then set effort per route from that data. Also flag the operational effects: latency variance, max_tokens truncation, and cache invalidation if effort varies mid-conversation.</qa>
+</step>
+
+<step id="exercise" title="Paper exercise: cost three support tiers by hand">
+No tools; arithmetic on paper. A support product handles three traffic classes: 10,000 easy questions per day, 500 hard questions per day, 50 escalation questions per day. Invented numbers (same price as the numeric step: $1/M input, $5/M output): every request carries 800 input tokens. Easy answers: 250 output tokens, no thinking. Hard answers: 300 output plus 2,000 thinking tokens. Escalations: 300 output plus 6,000 thinking tokens.
+Worked answer: input per day = 10,550 requests x 800 = 8,440,000 tokens x $1/M = $8.44. Easy output: 10,000 x 250 = 2,500,000 x $5/M = $12.50. Hard output: 500 x 2,300 = 1,150,000 x $5/M = $5.75. Escalation output: 50 x 6,300 = 315,000 x $5/M = $1.575, about $1.58. Total output cost = 12.50 + 5.75 + 1.58 = $19.83; total = 8.44 + 19.83 = **$28.27** per day. Variation: if escalations were routed to a plain answer (no thinking), output drops to 50 x 300 = 15,000 tokens = $0.075, saving $1.50 - small in this instance, but check the ratio: thinking multiplies that tier's output cost by 21 (6,300 / 300). The general lesson the numbers teach: thinking cost is dominated by whichever tier you allow to think, and class boundaries - not the price per token - are the real budget decision.
+</step>
+
+<step id="senior" title="The senior view: reasoning is a routing decision, not a feature flag">
+The senior framing: adaptive thinking is the first mainstream example of a model exposing an *effort* axis, and effort axes turn model choice into a continuous control. The decisions that follow are backend decisions: per-route effort profiles owned like capacity plans, budgets enforced through `max_tokens` and monitored through the usage breakdown, latency SLAs specified per route rather than per endpoint because a thinking request is a different animal from a direct one, and cache policy coordinated with effort policy because the docs say they interact. And the institutional caution: the research rows of your claim table (the 14x claim above all) are about *mechanisms*, not products; the vendor page is the product, the changelog is the maintenance contract, and the deprecation notice on `budget_tokens` is your reminder that the API you code against today will be the migration debt you review in a year.
+What would change my mind about the heuristics here: measurement on real workloads showing high effort helps short, easy tasks (contradicting the "think only when the search is the hard part" heuristic); vendors exposing the actual reasoning trace instead of summaries, which would change the observability story entirely; and pricing that decouples thinking tokens from output tokens, which would change every number in this lesson's arithmetic.
+</step>
+
+<meridian title="Where this meets Meridian">Meridian's chat and RAG routes should not use a single global effort setting: define an easy route (low effort or a smaller model), a hard route for multi-step questions, and measure the boundary with the evaluation suite from m18 before committing either. All numbers in any Meridian design doc must come from that measurement, not from this lesson's invented arithmetic - nothing here was run.</meridian>

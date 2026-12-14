@@ -1,0 +1,8 @@
+bad stop list makes positive and negative identical: True
+bad-filtered positive: ['service', 'working']
+bad-filtered negative: ['service', 'working']
+literal 'thanks' hits: 182
+stemmed 'thanks' hits: 312
+extra tickets from merging thank/thanks: 130
+extra example: 100 'good morning, how do I reset my password thank you'
+extra example: 104 'no rush, please add a dark mode option thank you'

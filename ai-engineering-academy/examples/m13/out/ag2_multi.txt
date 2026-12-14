@@ -1,0 +1,16 @@
+AGENT ticket-worker allowed lookup_ticket calls 2 tool_calls 1 input_tokens 206
+ticket-worker |  1 model  step 1: lookup_ticket({"ticket_id": "T-00001"})  | says: I will look the ticket up.
+ticket-worker |  2 tool   lookup_ticket -> '{"plan": "pro", "priority": "high", "resolution_hours": 12.24, "status'
+ticket-worker |  3 model  step 2: no tool call  | says: Ticket T-00001 is closed (priority high).
+ticket-worker |  4 final  'Ticket T-00001 is closed (priority high).'
+AGENT policy-worker allowed search_kb calls 2 tool_calls 1 input_tokens 250
+policy-worker |  1 model  step 1: search_kb({"query": "refund request deadline"})  | says: I will search the knowledge base.
+policy-worker |  2 tool   search_kb -> 'MKB-001 | Refunds and account credits (updated 2026-08-20): Refund req'
+policy-worker |  3 model  step 2: no tool call  | says: Policy: Refund requests must be opened within 30 calendar da
+policy-worker |  4 final  'Policy: Refund requests must be opened within 30 calendar days of the original charge. [MK'
+SUPERVISOR handoff ticket: Ticket T-00001 is closed (priority ...
+SUPERVISOR handoff policy: Policy: Refund requests must be ope...
+HANDOFF LOSS: ticket detail omitted: high).
+SINGLE agent calls: 3
+MULTI arithmetic: 2 workers x 2 calls = 4 model calls
+COST SHAPE: multi 4 vs single 3 calls; not a quality comparison

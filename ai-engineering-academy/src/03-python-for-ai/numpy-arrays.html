@@ -1,0 +1,171 @@
+<lede>NumPy arrays make repeated numeric work compact and explicit: one shape tells you how values are arranged, and one expression can operate on them together. Start with the storage and arithmetic, then connect them to the response-time data in Meridian.</lede>
+<objectives>
+<li>Explain what a NumPy array stores and read its dtype, shape, strides and byte count.</li>
+<li>Create, reshape and flatten arrays, checking when a result shares memory.</li>
+<li>Use array expressions, universal functions, reductions, masks and missing-value operations.</li>
+<li>Compare a loop with a NumPy expression without treating one machine's timing as a universal benchmark.</li>
+</objectives>
+<prereq>Use the course Python 3.13 environment with NumPy 2.5.5. Know Python lists, loops and functions; no artificial intelligence or advanced mathematics is needed. Run commands from <code>examples/m03</code>. With the course virtual environment activated, use <code>python</code>; outside a virtual environment on Windows use <code>py</code>.</prereq>
+
+<step id="what" title="A list of numbers is not yet a numeric workspace">
+<p>Suppose a service records response times for many support tickets. A Python list can hold these values, but arithmetic such as adding ten minutes to every value needs a loop. NumPy's central object, an <strong>array</strong> (also called an <code>ndarray</code>), stores values as a regular rectangular sequence and lets one operation apply to the whole sequence.</p>
+<p>An array has a <strong>shape</strong> (the number of entries along each direction), a <strong>dtype</strong> (the kind of value each entry uses), and a fixed number of dimensions. A shape like <code>(2, 3)</code> means two rows and three columns, or six values arranged as a grid. This is enough to read the grids used later in AI; the formal mathematics is taught in <a href="lesson:m02/scalars-vectors-matrices">Scalars, vectors, matrices and tensors</a>.</p>
+<p>In Java terms, an array is more like a primitive numeric buffer than a <code>List&lt;Double&gt;</code> of references: the values share a numeric type. Python lists remain useful for mixed values and growing collections; arrays are useful when the data is numeric and regular.</p>
+</step>
+
+<step id="why" title="The array exists to make numeric work regular">
+<p>A Python list is flexible: each slot points to a Python object, and its entries can have different types. That flexibility is helpful for application data, but every arithmetic loop has to visit the entries and ask Python to do the operation. A NumPy array commits to a numeric representation and can apply a compiled operation to the sequence.</p>
+<p>This does not mean the array always uses less total memory than a short list. A list owns its pointer slots and references separate objects; <code>sys.getsizeof</code> reports only the list container, not all referenced objects. An array's <code>nbytes</code> reports the element buffer, while <code>sys.getsizeof</code> also includes array-object overhead. Compare like with like and do not turn one small example into a general memory ratio.</p>
+<callout type="note" title="Storage evidence, not a universal benchmark"><p>The following run measures one short Python list and one NumPy array on the author's machine. It shows the array's contiguous numeric buffer, not a fair total-memory comparison for every possible input.</p></callout>
+<output id="m03/numpy_arrays_demo"/>
+</step>
+
+<step id="relevance" title="AI code passes numbers around in arrays">
+<p>Before a model can use ticket measurements or image pixels, an engineer must load the values into a consistent numeric layout. An array gives the code a practical contract: the dtype says which kind of values are present, while the shape says how they are grouped. Shape mistakes are among the most visible early errors in machine-learning code.</p>
+<p>In this course, arrays are the small, concrete bridge from ordinary Python into AI: NumPy can summarize data, and later systems accept arrays or similarly shaped numeric blocks. You do not need to know why those later systems use grids yet. In <a href="lesson:m02/dot-product-matmul">dot product and matrix multiplication</a>, the multiply-and-add operations used throughout AI are explained properly.</p>
+</step>
+
+<step id="internals" title="One dtype, a shape and steps through memory">
+<p>For a one-dimensional <code>int64</code> array in the captured run, each element takes eight bytes, and four entries occupy a 32-byte element buffer. The array reports C-contiguous storage and a stride of eight bytes: advancing one element advances eight bytes in memory. For a two-dimensional array, a stride is the number of bytes needed to move one step along a given dimension; it need not be a guess about layout.</p>
+<p>Unlike a list, one ordinary numeric array has one dtype. Integer addition can wrap within a small integer dtype, as the <code>int8</code> example demonstrates. Floating point stores approximations: converting the nearby <code>float32</code> value to <code>float16</code> loses its small difference from 1.0. Choose precision based on the job, not just the shortest dtype name.</p>
+<svgdiagram title="List references and an array's numeric buffer" caption="The list owns pointer slots that lead to separate Python integer objects. The array object describes one dtype and shape and points to a contiguous element buffer. Arrows name what each connection represents; the picture is conceptual rather than an exact address map.">
+<svg viewBox="0 0 900 310" role="img" aria-label="At left, a Python list pointer box with three slots points by arrows labelled reference to separate integer objects. At right, an ndarray object with dtype int64 and shape 3 points by an arrow labelled element buffer to three adjacent numeric cells." fill="currentColor" font-size="14" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="arrN1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text x="40" y="34" font-weight="700">Python list: object references</text>
+<rect x="40" y="60" width="235" height="65" rx="8" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/>
+<text x="157" y="84" text-anchor="middle">List container</text><text x="157" y="106" text-anchor="middle" font-size="12">three reference slots</text>
+<rect x="420" y="55" width="115" height="48" rx="7" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/><text x="477" y="84" text-anchor="middle">Integer 1</text>
+<rect x="420" y="128" width="115" height="48" rx="7" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/><text x="477" y="157" text-anchor="middle">Integer 2</text>
+<rect x="420" y="201" width="115" height="48" rx="7" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/><text x="477" y="230" text-anchor="middle">Integer 3</text>
+<line x1="275" y1="78" x2="418" y2="78" stroke="currentColor" marker-end="url(#arrN1)"/><text x="344" y="68" text-anchor="middle" font-size="12">reference</text>
+<line x1="275" y1="91" x2="418" y2="151" stroke="currentColor" marker-end="url(#arrN1)"/><text x="372" y="128" text-anchor="middle" font-size="12">reference</text>
+<line x1="275" y1="108" x2="418" y2="224" stroke="currentColor" marker-end="url(#arrN1)"/><text x="300" y="206" text-anchor="middle" font-size="12">reference</text>
+<line x1="585" y1="42" x2="585" y2="270" stroke="currentColor" stroke-opacity=".25"/>
+<text x="620" y="34" font-weight="700">NumPy array: typed contiguous values</text>
+<rect x="610" y="60" width="245" height="65" rx="8" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6"/><text x="732" y="84" text-anchor="middle">ndarray descriptor</text><text x="732" y="106" text-anchor="middle" font-size="12">dtype int64, shape (3,)</text>
+<line x1="732" y1="125" x2="732" y2="170" stroke="currentColor" marker-end="url(#arrN1)"/><text x="775" y="151" font-size="12">element buffer</text>
+<rect x="620" y="181" width="210" height="60" rx="7" fill="none" stroke="var(--accent)" stroke-width="2"/><line x1="690" y1="181" x2="690" y2="241" stroke="currentColor" stroke-opacity=".5"/><line x1="760" y1="181" x2="760" y2="241" stroke="currentColor" stroke-opacity=".5"/><text x="655" y="217" text-anchor="middle">4</text><text x="725" y="217" text-anchor="middle">8</text><text x="795" y="217" text-anchor="middle">12</text><text x="725" y="266" text-anchor="middle" font-size="12">adjacent slots, one dtype</text>
+</svg>
+</svgdiagram>
+</step>
+
+<step id="lifecycle" title="From values to a measured result">
+<p>Using an array in a data task has a repeatable sequence. First choose numeric columns and decide what missing values mean. Then make an array with an intentional dtype, inspect its shape, perform operations, and check the result against a small hand-computable case. Only after those checks should a measurement feed a decision.</p>
+<diagram title="A small numeric-array workflow" caption="Each arrow names the transformation; inspect the shape and missing-value policy before computing a summary.">
+flowchart TB
+  CSV["Ticket CSV<br/>text fields"] -->|"select response column"| PARSE["Parse numbers<br/>blank becomes NaN"]
+  PARSE -->|"construct float array"| ARR["ndarray<br/>shape (rows,)"]
+  ARR -->|"mask or nan-aware reduction"| STAT["summary values"]
+  STAT -->|"check units and interpretation"| DECIDE["engineering decision"]
+</diagram>
+<p>The arrows are not automatic guarantees. Parsing can fail, missingness can be meaningful, and a summary can hide a long tail. Arrays make numeric operations convenient; they do not make input quality decisions for you.</p>
+</step>
+
+<step id="visual" title="The array's shape is a map of its entries">
+<p>Read a shape from left to right. In <code>(2, 3)</code>, the first dimension selects one of two rows and the second selects one of three values within that row. The <code>axis</code> argument names the dimension an operation works along or removes. Summing axis 0 combines rows and leaves one total per column; summing axis 1 combines columns and leaves one total per row.</p>
+<svgdiagram title="A 2 by 3 array and what each axis sum keeps" caption="The labelled axis-0 arrows combine values vertically and leave three column totals. The labelled axis-1 arrows combine values horizontally and leave two row totals. These are the captured sums for the example grid.">
+<svg viewBox="0 0 850 300" role="img" aria-label="A two-row, three-column grid with entries 1 2 3 and 4 5 6. Vertical arrows labelled reduce axis 0 lead to column totals 5 7 9. Horizontal arrows labelled reduce axis 1 lead to row totals 6 and 15." fill="currentColor" font-size="14" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:850px">
+<defs><marker id="arrN2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text x="50" y="28" font-weight="700">Array, shape (2, 3)</text>
+<rect x="50" y="58" width="270" height="118" rx="6" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="140" y1="58" x2="140" y2="176" stroke="currentColor" stroke-opacity=".5"/><line x1="230" y1="58" x2="230" y2="176" stroke="currentColor" stroke-opacity=".5"/><line x1="50" y1="117" x2="320" y2="117" stroke="currentColor" stroke-opacity=".5"/>
+<text x="95" y="94" text-anchor="middle">1</text><text x="185" y="94" text-anchor="middle">2</text><text x="275" y="94" text-anchor="middle">3</text><text x="95" y="153" text-anchor="middle">4</text><text x="185" y="153" text-anchor="middle">5</text><text x="275" y="153" text-anchor="middle">6</text>
+<text x="185" y="50" text-anchor="middle" font-size="12">axis 1 runs across the columns</text><text x="28" y="122" text-anchor="middle" font-size="12" transform="rotate(-90 28 122)">axis 0 runs down the rows</text>
+<line x1="95" y1="178" x2="95" y2="230" stroke="currentColor" marker-end="url(#arrN2)"/><line x1="185" y1="178" x2="185" y2="230" stroke="currentColor" marker-end="url(#arrN2)"/><line x1="275" y1="178" x2="275" y2="230" stroke="currentColor" marker-end="url(#arrN2)"/><text x="185" y="258" text-anchor="middle" font-size="12">sum over axis 0 (down each column) gives [5, 7, 9]</text>
+<line x1="325" y1="87" x2="400" y2="87" stroke="currentColor" marker-end="url(#arrN2)"/><line x1="325" y1="147" x2="400" y2="147" stroke="currentColor" marker-end="url(#arrN2)"/><text x="415" y="94">6</text><text x="415" y="154">15</text><text x="470" y="124" font-size="12">sum over axis 1 (across each row)</text><text x="470" y="142" font-size="12">gives [6, 15]</text>
+</svg>
+</svgdiagram>
+<p>Look at the printed reductions before trusting your intuition: axis 0 gives <code>[5.0, 7.0, 9.0]</code>; axis 1 gives <code>[6.0, 15.0]</code>. If you keep mixing these up, label your dimensions with words such as rows and features while learning.</p>
+</step>
+
+<step id="analogy" title="A spreadsheet with a strict column contract">
+<p>Think of an array as a spreadsheet column that has to obey one contract. Every cell has the same type, and shape tells you how many cells lie in each direction. Adding a number to the column applies the same instruction to all its cells, rather than asking you to write a row-by-row formula.</p>
+<p>The analogy ends where the storage matters: an array can be a view onto another array's buffer, and a slice may therefore change when its source changes. A spreadsheet normally hides that sharing. Check <code>np.shares_memory</code> when copy-versus-view behaviour matters.</p>
+</step>
+
+<step id="numeric" title="Work one reduction and one array size by hand">
+<p>Take the grid <code>[[1, 2, 3], [4, 5, 6]]</code>. Its total is <code>1+2+3+4+5+6 = 21</code>. The mean is <code>21 / 6 = 3.5</code>. For axis 0, add down columns: <code>1+4=5</code>, <code>2+5=7</code>, <code>3+6=9</code>. For axis 1, add across rows: <code>1+2+3=6</code> and <code>4+5+6=15</code>.</p>
+<p>For the four-element <code>int64</code> example, <code>4 elements * 8 bytes per element = 32 bytes</code> of array element storage. This arithmetic says nothing by itself about process memory: the array object has overhead, and the list's integer objects are not included by the list container's reported size.</p>
+<p>Floating point also has finite precision. The exact binary representation of decimal tenths is not generally available, so the captured run gets <code>0.1 + 0.2 = 0.30000000000000004</code>. Compare approximate results with <code>np.isclose</code> when the tolerance is appropriate. The setup lesson's fp16/fp32 measurements give another concrete reminder that a dtype's range and precision are finite; see <a href="lesson:m00/memory-arithmetic">memory and arithmetic</a>.</p>
+</step>
+
+<step id="python" title="Create, inspect and operate on arrays">
+<p>Use an explicit dtype when it communicates intent. <code>zeros</code> and <code>ones</code> make filled arrays; <code>arange</code> steps through values; <code>linspace</code> makes a requested count including endpoints. For repeatable random data, use a local generator from <code>np.random.default_rng(seed)</code>, not shared global random state.</p>
+<codeblock lang="python" level="learning" title="Construct and inspect" nonumbers="true">
+import numpy as np
+
+values = np.array([1, 2, 3, 4], dtype=np.float64)
+grid = np.arange(6).reshape(2, 3)
+print(values.shape, values.ndim, values.size, values.dtype)
+print(grid.sum(axis=0))
+</codeblock>
+<p><code>reshape</code> changes the shape without changing the element count. <code>ravel</code> returns a flattened result that may share memory when the layout permits; it may need a copy otherwise. The captured run proves both cases with <code>np.shares_memory</code>, rather than guessing from the method name. A <code>.base</code> reference can give a clue about ownership, but the direct memory-sharing check answers the question of interest.</p>
+<p>Array operators and universal functions apply elementwise. <code>a + b</code>, <code>np.sqrt(a)</code>, and <code>np.isnan(a)</code> create results by applying an operation across entries. A reduction such as <code>sum</code>, <code>mean</code>, <code>std</code>, <code>min</code> or <code>argmax</code> summarizes values, optionally along an axis. A Boolean mask selects entries; <code>np.where(condition, yes, no)</code> selects between values element by element.</p>
+<codeblock lang="python" level="learning" title="A mask and a missing-aware mean" nonumbers="true">
+import numpy as np
+
+responses = np.array([12.0, np.nan, 30.0])
+slow = responses[responses >= 20]
+print(slow)
+print(np.nanmean(responses))
+</codeblock>
+<p>Ordinary arithmetic with <code>NaN</code> (a marker for a missing or invalid numeric value) often propagates it. <code>np.isnan</code> finds those entries; <code>np.nanmean</code> ignores them for this mean. Ignoring missing values is a policy, not a universal truth: record what was missing and why.</p>
+</step>
+
+<step id="realworld" title="The loop is clear; the array expression is compact">
+<p>Vectorisation means expressing work over a collection as array operations instead of writing an explicit Python loop over each item. NumPy can execute the elementwise work in compiled code. This can reduce Python-level overhead, but it is not a promise that every tiny operation runs faster: allocation, data size and the amount of work all matter.</p>
+<p>The timing figure uses the same seeded values for a Python loop and an array expression at several sizes. The measured times are machine-specific, the plotted axes are logarithmic, and the array path includes creation of an intermediate expression. The capture prints its seconds; do not carry the values to a different laptop as a speed promise.</p>
+<figimg src="assets/img/m03/numpy_loop_vector_time.png" alt="Log-log line chart comparing measured seconds per call for a Python loop and a NumPy expression over several input sizes; points use different markers and line styles." title="Loop and vectorised expression timing" caption="Measured by the script on the author's machine; the NumPy expression includes allocation. Treat the curve as a local observation, not a Windows laptop benchmark."/>
+<output id="m03/numpy_arrays_timing_figure"/>
+<p>The built-in reductions and elementwise operations are often called universal functions (ufuncs), where available: compiled operations that accept arrays and produce array results. They are convenient for numeric workloads, not a reason to convert arbitrary mixed application objects into arrays.</p>
+</step>
+
+<step id="enterprise" title="Meridian: response-time statistics without hiding missingness">
+<meridian title="Stage 1: measure response times honestly"><p>Meridian's cleaned synthetic ticket file stores first-response minutes as text in a comma-separated values (CSV) file. The example uses Python's built-in CSV reader to avoid teaching Pandas before its module, then converts present entries to a float array and blanks to <code>NaN</code>. It reports the missing count and uses NaN-aware statistics; the ordinary mean becomes NaN because missing values propagate. This is a demonstration on the supplied synthetic project data, not a service-performance claim.</p></meridian>
+<codeblock src="examples/m03/numpy_arrays_demo.py" fn="main" level="learning"/>
+<output id="m03/numpy_arrays_demo"/>
+<p>Read the captured output as a connected argument: the ordinary mean is not usable as a summary in the presence of NaN, but <code>nanmean</code> gives a mean over present values. That does not mean missing responses are random or irrelevant. The statistic excludes them; use the missing count and the ticket lifecycle to explain the limitation.</p>
+</step>
+
+<step id="mistakes" title="Common array mistakes are often shape or policy mistakes">
+<ul>
+<li><strong>Assuming a list and an array have comparable memory numbers.</strong> <code>sys.getsizeof(list)</code> omits the referenced objects. <code>array.nbytes</code> is the element buffer, not process memory.</li>
+<li><strong>Assuming integer arithmetic cannot overflow.</strong> Small integer dtypes have bounded ranges; inspect dtype and choose a suitable representation.</li>
+<li><strong>Assuming reshape or flatten always copies.</strong> Inspect memory sharing if mutation or memory use matters.</li>
+<li><strong>Summing the wrong axis.</strong> State which dimension should disappear and check the output shape before interpreting the totals.</li>
+<li><strong>Letting NaN disappear silently.</strong> A missing value is not zero. Count it and choose an explicit statistic or filter.</li>
+<li><strong>Comparing floating-point values with exact equality.</strong> Use a tolerance-based comparison when approximate numeric answers are expected.</li>
+</ul>
+<callout type="warn" title="Casting can discard information"><p><code>astype</code> converts values to a requested dtype. It can round or overflow, so retain the source if you need to compare the converted values or choose a lower-precision representation deliberately.</p></callout>
+</step>
+
+<step id="proscons" title="A fast numeric tool has a contract to maintain">
+<div class="cols-2"><div class="card"><h4>Advantages</h4><ul><li>One array expression describes work over many numeric values.</li><li>Shape and dtype make important input assumptions visible.</li><li>Reductions and masks make common summaries and filters concise.</li><li>Array operations connect naturally to later numeric AI tools.</li></ul></div><div class="card"><h4>Costs and limitations</h4><ul><li>Arrays require a regular dtype and shape; mixed records need another representation.</li><li>Array buffers consume memory, and intermediate expressions may allocate additional buffers.</li><li>Conversions can copy data or lose precision; views can share mutations.</li><li>Missing-value meaning and units remain the engineer's responsibility.</li></ul></div></div>
+<p>For a handful of values, a Python list and loop may be easier to read and need no extra library. NumPy becomes valuable when the numeric data is regular or operations apply repeatedly over it.</p>
+</step>
+
+<step id="alternatives" title="Choose a representation for the work">
+<p>Use a Python list when entries are heterogeneous, the collection changes shape often, or the task is ordinary application control flow. Use a NumPy array when numeric entries share a dtype and regular layout and you want array operations or reductions. A Pandas table is more useful when columns have names and mixed types; it is taught later, not used as a shortcut here.</p>
+<p>The follow-on <a href="lesson:m03/numpy-broadcasting">NumPy II</a> covers how differently shaped arrays can combine, and the later mathematics lessons explain the meaning of vector and matrix products. If the data fits comfortably in plain Python and the loop is clearer, there is no prize for introducing NumPy.</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="What does an array's shape tell you?"><p>It gives the size along each dimension. A shape of <code>(2, 3)</code> has two rows and three columns, so it contains six entries. Shape tells you arrangement, not the meaning or units of those entries.</p></qa>
+<qa level="fundamental" q="Why does a NumPy array have one dtype?"><p>The array is a regular numeric buffer whose entries use the same representation. This makes numeric operations and storage regular, but it means mixed values are not a good fit. Convert deliberately and check whether the chosen dtype can represent the needed range and precision.</p></qa>
+<qa level="intermediate" q="What is the difference between <code>nbytes</code> and <code>sys.getsizeof(array)</code>?"><p><code>nbytes</code> reports the bytes occupied by the elements' data buffer. <code>sys.getsizeof</code> measures the array object as Python reports it, including its own overhead. Neither should be compared with a list's shallow size as though that included every referenced Python object.</p></qa>
+<qa level="intermediate" q="How do you know whether a reshaped or flattened result shares memory?"><p>Use <code>np.shares_memory(source, result)</code> for the direct test. Some layouts permit a view and some require a copy. Do not infer the answer only from the method name or the <code>.base</code> attribute.</p></qa>
+<qa level="advanced" q="Why can <code>np.mean(values)</code> return NaN when only one entry is missing, and what does <code>np.nanmean</code> change?"><p>Ordinary floating-point operations propagate NaN, so the missing entry makes an ordinary mean NaN. <code>np.nanmean</code> excludes NaN entries from the mean. That is a deliberate choice to summarize present observations, not proof that missingness is harmless; report how much was excluded and why.</p></qa>
+<qa level="advanced" q="A NumPy expression ran faster than a loop on one measurement. What can you conclude?"><p>Only that the measured implementations took those times on that machine, input and run. Repetition and timing methods matter, as do allocation and data size. Run the same comparison in the target environment before making a performance claim, and do not describe a synthetic microbenchmark as application throughput.</p></qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: summarize ticket responses">
+<p>Before running the reference solution, inspect <code>datasets/tickets_clean.csv</code> and predict how a blank first-response value should affect an ordinary mean. Write a script that reads the column with the CSV module, uses <code>encoding="utf-8"</code> and <code>newline=""</code>, converts blanks to <code>np.nan</code>, and reports the row count, missing count, mean and median among present values, and the number at least 60 minutes. Explain in a comment why zero is not a suitable replacement for a blank.</p>
+<p>Run the reference with <code>python solutions/numpy_arrays_exercise.py</code> from <code>examples/m03</code>. The captured result is a check of this synthetic file, not an expected property of real support operations.</p>
+<codeblock src="examples/m03/solutions/numpy_arrays_exercise.py" fn="main" level="learning"/>
+<output id="m03/numpy_arrays_exercise"/>
+</step>
+
+<step id="senior" title="Senior perspective: make the numeric contract explicit">
+<p>Before allowing array summaries into a production decision, write down the unit, expected shape, dtype range, and missing-value policy. Validate the input at the boundary; otherwise a malformed row can become a plausible-looking float or an unexpected shape.</p>
+<p>NumPy vectorisation can reduce Python loop overhead, but intermediate arrays can raise peak memory and a microbenchmark can misrepresent the end-to-end pipeline. Profile the real workload and include parsing, conversion and allocation. In Meridian, the missing count belongs beside the summary because a statistic without its coverage can imply more certainty than the data supports.</p>
+<p>Next, learn to combine shapes without accidental outer operations in <a href="lesson:m03/numpy-broadcasting">NumPy II</a>. The multiply-and-add interpretation of <code>@</code> is deferred to <a href="lesson:m02/dot-product-matmul">the later dot-product lesson</a>.</p>
+</step>

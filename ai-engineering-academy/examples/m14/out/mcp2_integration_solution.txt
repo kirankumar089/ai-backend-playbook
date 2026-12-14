@@ -1,0 +1,5 @@
+local checks passed (injection string returns 0 rows, limit clamped, containment works)
+through MCP: search isError=False; bad status isError=True text=Error executing tool search_tickets: status must be one of ('open', 'closed'), got 'deleted'
+
+[stderr]
+Tool 'search_tickets' failed: "Error executing tool search_tickets: status must be one of ('open', 'closed'), got 'deleted'"

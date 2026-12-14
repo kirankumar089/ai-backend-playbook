@@ -1,0 +1,6 @@
+t=     0s ask: cache_hit=False served-from-TTL-store=False | endpoint log 1
+t=  1800s ask: cache_hit=True  served-from-TTL-store=True  | endpoint log 1
+t=  4000s ask: cache_hit=False served-from-TTL-store=False | endpoint log 2
+t=  4000s ask: cache_hit=True  served-from-TTL-store=True  | endpoint log 2
+at t=4000s the entry was an hour old: expired, the model was called, the entry refreshed
+three hours passed in zero real seconds: the injected clock made the expiry test deterministic

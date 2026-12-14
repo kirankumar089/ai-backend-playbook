@@ -1,0 +1,12 @@
+Algorithm 1 as printed, on its own dictionary: the first merges are
+   1. e + s  ->  es
+   2. es + t  ->  est
+   3. est + </w>  ->  est</w>
+   4. l + o  ->  lo
+   5. lo + w  ->  low
+   6. n + e  ->  ne
+   7. ne + w  ->  new
+   8. new + est</w>  ->  newest</w>
+   9. low + </w>  ->  low</w>
+  10. w + i  ->  wi
+final vocabulary: ['low</w>', 'low e r </w>', 'newest</w>', 'wi d est</w>']

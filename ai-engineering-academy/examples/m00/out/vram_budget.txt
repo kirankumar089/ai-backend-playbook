@@ -1,0 +1,18 @@
+Weights in GB.  Usable VRAM assumed: 6 GB - 0.8 GB reserved = 5.2 GB
+  params     fp32     fp16     bf16     int8     4bit   room left at 4bit   room left at fp16
+    0.1B     0.40     0.20     0.20     0.10     0.05             5.15 GB             5.00 GB
+    0.5B     2.00     1.00     1.00     0.50     0.25             4.95 GB             4.20 GB
+      1B     4.00     2.00     2.00     1.00     0.50             4.70 GB             3.20 GB
+      3B    12.00     6.00     6.00     3.00     1.50             3.70 GB        no (too big)
+      7B    28.00    14.00    14.00     7.00     3.50             1.70 GB        no (too big)
+      8B    32.00    16.00    16.00     8.00     4.00             1.20 GB        no (too big)
+     13B    52.00    26.00    26.00    13.00     6.50        no (too big)        no (too big)
+     70B   280.00   140.00   140.00    70.00    35.00        no (too big)        no (too big)
+
+'Room left' must hold the KV cache, which grows with the length of the conversation. A small number means short contexts only.
+
+Training needs far more than inference. A rule of thumb for plain fp32 training with the Adam optimiser:
+  weights (4 B) + gradients (4 B) + two optimiser values per weight (8 B) = 16 bytes per parameter, before activations
+    0.1B parameters ->    1.6 GB just for those three
+      1B parameters ->   16.0 GB just for those three
+      7B parameters ->  112.0 GB just for those three

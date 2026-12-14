@@ -1,0 +1,5 @@
+unit-error tickets: 12
+  ratio to the median for their priority: min 22.7, median 49.7, max 121.1
+all other closed tickets: 1721
+  largest ratio among them: 8.5
+the smallest unit-error ratio is 2.7 times the largest ordinary ratio, so a cut-off between them separates the two groups

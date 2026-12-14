@@ -1,0 +1,2 @@
+billing: 10.0 minutes across 2 tickets
+search: 20.0 minutes across 2 tickets

@@ -1,0 +1,4 @@
+support-api given the weather-api's token : REJECT: this token was issued for 'weather-api', not for 'support-api'
+support-api given its own token            : ACCEPT (audience matches: 'support-api')
+a real server also verifies the signature, issuer and expiry - see the auth lesson;
+the audience comparison is the one check this toy demonstrates

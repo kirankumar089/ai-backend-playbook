@@ -1,0 +1,1 @@
+liveness and readiness both pass with indexed corpus and healthy stand-in

@@ -1,0 +1,203 @@
+<lede>A model can propose a function call, but it cannot run your database query, read a ticket, or change company state by itself. This lesson builds the boundary: your application treats the proposal as untrusted input, checks it, runs only an approved function, and sends the result back for the model to continue.</lede>
+
+<objectives>
+<li>Trace an Anthropic Messages tool round trip from declaration to final answer, including the matching tool-use identifier.</li>
+<li>Write a bounded tool loop and a registry that validates arguments before dispatch.</li>
+<li>Handle unknown tools, invalid input, function errors, long output, repeated calls, and multiple calls in one response.</li>
+<li>Apply least privilege, confirmation and logging to a tool as a security-sensitive capability.</li>
+<li>Describe only the tool-call field names supported by the documented Anthropic, Gemini-library and other API shapes.</li>
+</objectives>
+<prereq>Complete <a href="lesson:m10/prompting">Prompting</a> and <a href="lesson:m10/structured-outputs">Structured outputs</a>, and the Module 9 lessons on tokens and sampling. Those pages introduce messages, roles, schemas and generation. We use an offline scripted assistant, the real Anthropic Python client, and Pydantic for validation; no key, network, GPU or spend is needed.</prereq>
+
+<step id="what" title="A function call is a request, not an execution">
+<p>Suppose a customer asks, "What is the status of T-00003?" A language model may return a structured request to call <code>lookup_ticket</code> with a ticket identifier. The model does not directly execute Python, inspect a database, or receive permission to call every function in your process. Your application receives the request and decides what happens next.</p>
+<p><strong>Function calling</strong> (also called <strong>tool calling</strong>) is the protocol pattern that lets a model ask an application to invoke a named capability. A tool declaration describes the name, purpose and input shape. Your program validates the proposal, runs an implementation only if allowed, and returns the result to the conversation. The model can then produce a user-facing response.</p>
+<callout type="key" title="Keep the boundary visible"><p>The model emits data. Your application owns execution and authorization. The description and schema help the model shape a request; neither is a security control that makes the request safe.</p></callout>
+<p>In this lesson, every runnable call goes through the real Anthropic SDK to <code>FakeServer</code>, a local server that returns the hand-written <code>ticket_assistant()</code> scenario. Its response shape is based on the Anthropic Messages fields recorded in the academy's phase-2 fact sheet. This proves that the SDK can parse that stand-in shape; it does not prove how a real model chooses tools.</p>
+</step>
+
+<step id="why" title="Why make a round trip instead of generating an answer directly">
+<p>A model cannot look up facts that live only in your service. If it guesses a ticket's status, its fluent answer is not a database read. The tool round trip lets the application retrieve authoritative state and put that result back into the conversation before asking for the final response.</p>
+<p>Separating proposal from execution also creates a place for policy. The application can reject a tool name outside an allow-list, validate argument types and ranges, ask a person before a side effect, and record the call. Without that boundary, a model-generated string could be mistaken for trusted instructions.</p>
+<p>The engineering objective is not to make a model infallible. It is to constrain the capabilities it can request and ensure every request is checked by ordinary code. Tool choice and argument quality still require evaluation on real models.</p>
+<callout type="warn" title="What the stand-in does not show"><p><code>ticket_assistant()</code> is hand-written and matches a ticket-ID regular expression. It does not demonstrate a real model's tool-selection quality, argument reliability, prompt sensitivity, reasoning, hallucinations or refusal behaviour. It demonstrates a protocol-shaped request and the application code around it.</p></callout>
+</step>
+
+<step id="relevance" title="A backend engineer owns the execution path">
+<p>For a backend engineer, tool calling resembles accepting a command from a remote client: parse it, authenticate its caller, authorize the operation, validate the request, invoke a controlled service, and produce a response. The model is another source of input, not a trusted principal.</p>
+<p>That distinction matters in Meridian. A read-only lookup of a support ticket is not equivalent to sending a customer email or changing a ticket's priority. A model can propose both, but your application should give them different policies, and a state-changing action may require explicit human approval.</p>
+<p>The first tool should be as narrow as possible. A purpose-built <code>lookup_ticket(ticket_id)</code> exposes less authority than a generic SQL console, shell, or unrestricted HTTP client. A small capability is easier to test, log and revoke.</p>
+</step>
+
+<step id="internals" title="The Anthropic Messages shape and the manual control loop">
+<p>For Anthropic Messages, the tool declaration in the request uses <code>name</code>, <code>description</code> and <code>input_schema</code>. The response carries a list of content blocks; a request block is <code>tool_use</code> with <code>id</code>, <code>name</code> and <code>input</code>. A tool result is sent back in a USER message as a <code>tool_result</code> block with the matching <code>tool_use_id</code>; a failed result can set <code>is_error: true</code>. The turn's <code>stop_reason</code> distinguishes <code>tool_use</code> from <code>end_turn</code>. These field names are from the Anthropic Messages shape documented in the phase-2 fact sheet; the local scenario follows that shape.</p>
+<p>The minimal loop asks for a response, exits when it is a final turn, and otherwise executes every tool-use block and appends one user message containing the results. The lesson's runnable helper adds a finite cap and safe dispatch. This compact shape follows the Anthropic Messages flow documented in the bundled API material (read 13 December 2026), and is run only against the local fake server.</p>
+<codeblock lang="python" level="learning" title="Manual loop: request, execute, return results, continue">
+def tool_loop(client, messages, tools, dispatch, max_turns=4):
+    for _ in range(max_turns):
+        response = client.messages.create(
+            model="fake-ticket-assistant", max_tokens=128,
+            system="You may request a ticket lookup.",
+            messages=messages, tools=tools,
+        )
+        if response.stop_reason != "tool_use":
+            return response
+
+        # Preserve the assistant response, including its tool_use block.
+        messages.append({"role": "assistant", "content": response.content})
+        results = []
+        for block in response.content:
+            if block.type != "tool_use":
+                continue
+            result = dispatch(block.name, block.input)
+            results.append({
+                "type": "tool_result",
+                "tool_use_id": block.id,
+                "content": result["content"],
+                **({"is_error": True} if result["is_error"] else {}),
+            })
+        if not results:
+            raise RuntimeError("tool_use stop without tool-use blocks")
+        # All parallel tool results go in this one USER message.
+        messages.append({"role": "user", "content": results})
+    raise RuntimeError("tool iteration cap reached")
+</codeblock>
+<p>Think of the loop as a state transition: <code>end_turn</code> returns to the caller; <code>tool_use</code> hands control to application code. Preserve the assistant's complete response so the result identifiers correspond to the requests. A result whose ID does not match the tool request cannot reliably close that round trip.</p>
+<callout type="note" title="Where the field names come from"><p>The request and response names in this example are the Anthropic Messages shape documented in the Anthropic API documentation (see the sources page). We use the real <code>anthropic</code> client library, but point it to a local server. This is real client code with a stand-in model, not a real provider response.</p></callout>
+</step>
+
+<step id="lifecycle" title="From declared capability to final answer">
+<p>Each iteration hands a request to the model client. A normal final response ends the loop. A tool request passes into a local dispatch boundary where the name is checked, arguments are validated, output is bounded, and errors are converted to a tool result. The application appends that result and asks the model client to continue.</p>
+<diagram title="Anthropic Messages tool-call round trip" caption="Read downward from the application: it declares a tool, receives a proposal, validates and executes locally, then sends a matching result in one USER message. Every arrow names the request or response carried across the boundary.">
+sequenceDiagram
+    participant App as Your application
+    participant Model as Messages API / stand-in
+    participant Tool as Local tool function
+    App->>Model: POST request: model, max_tokens, system, messages, tools
+    Model-->>App: response content tool_use id name input, stop_reason tool_use
+    App->>App: allow-list name, validate input, apply policy
+    App->>Tool: call approved function with validated arguments
+    Tool-->>App: return bounded data or caught error
+    App->>Model: POST next request with assistant blocks and USER tool_result keyed by tool_use_id, optional is_error
+    Model-->>App: response content text, stop_reason end_turn
+</diagram>
+<p>The protocol is a loop, not a single request-response pair: one provider turn can ask for more than one tool, and an application must decide whether to run them sequentially or concurrently. This lesson bundles all results into one USER message and does not invent concurrent execution semantics. Separate service-level concurrency controls are still your responsibility.</p>
+</step>
+
+<step id="visual" title="Three places to enforce the contract">
+<p>The first boundary is the schema. The second is dispatch: unknown names must not fall through to arbitrary code. The third is policy: a valid call can still be forbidden, too large, or require confirmation. The diagram labels these checks as separate gates because they answer different questions.</p>
+<diagram title="Tool request validation gates" caption="A request reaches a function only after its name, arguments and application policy have each passed; every arrow identifies the data or decision passed to the next gate.">
+flowchart TB
+    A["Model proposal: name + input"] -->|"untrusted request"| B{"Name in allow-list?"}
+    B -->|"no: reject as error result"| E["Return tool_result with is_error"]
+    B -->|"yes: approved name"| C{"Pydantic schema accepts input?"}
+    C -->|"no: reject; do not execute"| E
+    C -->|"yes: typed arguments"| D{"Policy permits this action?"}
+    D -->|"no: deny or request approval"| E
+    D -->|"yes: authorized arguments"| F["Call exactly one registered function"]
+    F -->|"bounded result or caught exception"| G["Append result with matching tool_use_id"]
+</diagram>
+<p>Schema validation is not business authorization: a syntactically valid ticket ID may still belong to another tenant. Dispatch policy should also enforce tenant scope, user authorization, and any limits on the operation. Errors sent to the model should be useful but not disclose secrets or internal exception details.</p>
+</step>
+
+<step id="analogy" title="A dispatcher receiving a typed work order">
+<p>Imagine a service desk where an operator sends a work order: "look up ticket T-00003." The operator does not query the database. A dispatcher checks whether the requested job is on the approved list, checks that the ticket identifier has the expected shape, and gives the typed request to the ticket service. The service's answer comes back on the same work order so the operator knows which request it answers.</p>
+<p>The analogy breaks if it makes the model sound like a person. The model emits a structured sequence; it has no human understanding of your access-control rules. The application must not trust a tool name or argument because it looks sensible, nor should a tool's description be confused with the dispatcher enforcing policy.</p>
+</step>
+
+<step id="numeric" title="Count calls and budget the loop by hand">
+<p>Suppose an initial request returns one <code>tool_use</code> block. The application performs one local lookup and sends one result message; if the next response has <code>end_turn</code>, the round trip has used two model requests and one local tool execution. The local execution is not a model request and should be logged as a distinct event. This is a hand-counted example of the loop structure, not a measured latency or cost claim.</p>
+<p>The code also uses an iteration cap of four. If every model response asks for another tool, at most four model requests are made before the helper raises its cap error; it does not silently loop forever. The cap bounds work, but does not guarantee that a useful answer has been reached. The user-facing service needs a controlled fallback for that case.</p>
+<p>In a multiple-tool response, count one result block per requested tool. Send all result blocks together in the one USER message shown by the Anthropic shape. A tool result with a matching identifier is the join key between proposal and result; mixing identifiers is a correctness defect even when each function ran successfully.</p>
+<callout type="tip" title="Try the arithmetic before running"><p>For a response with two tool-use blocks, the application performs two dispatch checks and builds two result blocks, then appends one result message. If the model then ends, that is still one follow-up model request, not two. The saved output checks the result count; the request accounting here is a hand-traced control-flow example.</p></callout>
+</step>
+
+<step id="python" title="Run the real Anthropic SDK against a local stand-in">
+<p>The example uses the SDK method <code>client.messages.create(...)</code> and the provided <code>FakeServer</code>. The SDK's <code>base_url</code> points to loopback, and the key argument is a literal offline placeholder, not a secret. The tool registry uses Pydantic to reject malformed arguments before calling <code>lookup_ticket</code>. Function output is serialized deterministically and truncated; an exception returns a generic error rather than exposing its message.</p>
+<p>The full runnable script also checks an unknown function, invalid arguments, a function exception, bounded output and multiple tool requests. Its outputs are captured from this stand-in. Do not interpret a scripted final sentence as a model-generated response.</p>
+<codeblock src="examples/m10/apis_tool_loop.py" fn="TicketArgs,safe_dispatch,results_for,run_loop" level="learning" title="Pydantic schema and bounded registry dispatch"/>
+<codeblock lang="bash" title="Run the local lesson example">
+cd examples/m10
+python apis_tool_loop.py
+</codeblock>
+<output id="m10/apis_tool_loop"/>
+<p>These lines come from the real installed Anthropic client library talking to the academy's local fake server. The SDK turns the returned response into typed content blocks; FakeServer supplies the bytes and scripted behavior. It shows the request/response shape and application control flow only.</p>
+<callout type="warn" title="The offline stand-in is not a model evaluation"><p>The scripted scenario recognizes a ticket-ID pattern; it cannot demonstrate real tool-choice quality or whether real arguments are correct. It also does not reproduce real hallucinations, instruction following, refusal behaviour, prompt sensitivity, security attacks or provider error behavior. Test those separately with an approved evaluation setup; this offline exercise does not make those claims.</p></callout>
+</step>
+
+<step id="realworld" title="Tool calling moves authority into application code">
+<p>A tool boundary is useful whenever a generated answer needs current or private state: a ticket lookup, order status, inventory read, or internal document search. The model can frame a request; an application service should enforce identity and authorization before returning data. The same pattern applies to actions, but a write action needs stronger controls than a read.</p>
+<p>Use a narrowly scoped allow-list and the authenticated user's tenant context. Do not accept a tenant identifier merely because the model supplied one. Avoid executing a SQL or shell string constructed from model output: translate validated fields into a parameterized database operation or a fixed application function instead. A valid schema limits shape, not intent.</p>
+<p>Log each proposal, decision, execution outcome and correlation identifier. Redact credentials and sensitive payload fields; set retention and access policy for traces. Never allow a model-proposed result to become a secret, permission or confirmation on its own.</p>
+</step>
+
+<step id="enterprise" title="Meridian: read-only lookup first, side effects behind approval">
+<p>Meridian's stage 11 adds tools for looking up tickets, querying an approved data source and drafting replies. Start with the read-only ticket lookup. The demonstration's <code>T-00003</code> record is a local fixture, not live customer data. Its result is returned to the model as a tool result, after which the application receives a final response.</p>
+<meridian title="Meridian stages 6 and 11: chatbot and tool calling"><p>Stage 6 is the chatbot integration; stage 11 adds typed tools. A production design keeps the service—not the model—in charge of tenant checks, tool permissions, bounded results and trace logging. Drafting a reply is not the same permission as sending it: a person approves a customer-facing side effect before the service executes it. Later <a href="lesson:m13/agent-loop">agent-loop</a> and <a href="lesson:m13/tools-in-agents">agent-tool</a> lessons expand the loop; <a href="lesson:m14/why-mcp">MCP</a> standardizes tool integration, and <a href="lesson:m18/prompt-injection-red-teaming">prompt-injection security</a> examines malicious inputs.</p></meridian>
+<diagram title="Meridian tool authority and human approval" caption="Read-only requests go through authorization before data access; a state-changing action requires an explicit human decision. Each arrow states the request, result or approval being carried.">
+flowchart TB
+    U["Support user"] -->|"question + authenticated identity"| A["Meridian application"]
+    A -->|"tool proposal"| P{"Name, schema, tenant policy"}
+    P -->|"approved read request"| R["Read-only ticket service"]
+    R -->|"bounded ticket result"| A
+    P -->|"proposed state change"| H{"Human approval required"}
+    H -->|"rejected: no write"| A
+    H -->|"approved action"| W["Narrow write service"]
+    W -->|"action result"| A
+    A -->|"record proposal, decision and result"| L["Protected audit log"]
+</diagram>
+</step>
+
+<step id="mistakes" title="Failure modes that look like successful calls">
+<ul>
+<li><strong>Trusting the tool name.</strong> A model can emit an unregistered name. Reject it; never dispatch by looking up arbitrary globals, imports or attributes.</li>
+<li><strong>Trusting valid JSON.</strong> JSON is only syntax. Parse into a strict schema, reject unexpected fields and check semantic constraints and authorization separately.</li>
+<li><strong>Returning an exception string.</strong> It can leak paths, query text, credentials or private data. Catch exceptions, log details in a protected channel and return a safe error.</li>
+<li><strong>Returning unbounded output.</strong> Huge results can consume context and disclose more data than needed. Bound record count and bytes; return only fields the task requires.</li>
+<li><strong>Ignoring the stop reason.</strong> Treating <code>tool_use</code> as a final answer may tell the user a lookup occurred when it did not. Continue only through a bounded, validated loop.</li>
+<li><strong>Running a write just because it was requested.</strong> Tool descriptions are not permission grants. Require the same authorization and human confirmation your service requires for a direct request.</li>
+<li><strong>Forgetting that a retry can repeat an action.</strong> A read is often safe to repeat; a write may not be. Use idempotent operation design or an application-level deduplication key before retrying side effects.</li>
+</ul>
+<p>Parallel tool requests need special thought too. This lesson demonstrates bundling two results into a single result message, not concurrency. If you later run them concurrently, define per-tool timeouts, cancellation, output caps, and failure handling explicitly.</p>
+</step>
+
+<step id="proscons" title="Useful integration, additional authority and operational work">
+<div class="cols-2">
+<div class="card"><h4>What it enables</h4><ul><li>Fresh or private facts can come from controlled application services instead of model memory.</li><li>Typed inputs make a request inspectable and testable before execution.</li><li>A deliberate boundary lets the application authorize, redact, bound and log operations.</li><li>Multiple narrow capabilities can be composed into a larger user workflow.</li></ul></div>
+<div class="card"><h4>What it adds</h4><ul><li>More model round trips and more application states to test.</li><li>New failure paths: invalid arguments, unknown names, denied access, tool errors and loops.</li><li>Security and privacy responsibility sits with the tool host.</li><li>Tool schemas and descriptions must be kept consistent with implementations.</li></ul></div>
+</div>
+<p>The offline version costs only local CPU time and has no API bill; the actual model call is a small scripted local computation. A real hosted call has provider-specific pricing and limits that must be checked on the provider's current page. If a fixed deterministic workflow can answer the question directly, a model tool loop is unnecessary: call the service from ordinary code.</p>
+</step>
+
+<step id="alternatives" title="Choose the smallest mechanism that safely solves the task">
+<p>A fixed API endpoint is preferable when the application already knows which operation to perform. A deterministic workflow is easier to reason about when branching rules are known. A model-mediated tool request is useful when free-form user language has to select among a small set of permitted capabilities, but it needs validation and evaluation.</p>
+<p>The Anthropic Messages tool declaration and result block are documented in the phase-2 fact sheet. OpenAI's request and response shape differs; the field names for its tool-call protocol were not established in the fact sheet, so this lesson does not invent them—read the current OpenAI reference before implementing it. The Ollama API shape is described there as <code>/api/chat</code> request messages and response message/done; that source did not establish detailed tool-call fields, so check the current API documentation rather than assuming Anthropic field names transfer. The installed Gemini library exposes <code>function_call</code> and <code>function_response</code> part names; those names come from the installed library, not a readable Gemini documentation page.</p>
+<p>Do not select a provider protocol because an adapter makes its surface look familiar. Provider-agnostic interfaces can normalize text and usage, but the lowest common denominator may discard tool, streaming or error details. Keep provider-specific capabilities explicit when your application depends on them.</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="Can the model execute a tool function directly?"><p>No. It emits a structured request. The application receives that request, checks that the tool is allowed, validates arguments and invokes a local capability. This separation makes the service—not generated text—the authority over execution.</p></qa>
+<qa level="fundamental" q="What is the difference between a tool declaration and a tool implementation?"><p>The declaration tells the model the tool's name, purpose and input schema. The implementation is ordinary application code that does the work. The declaration helps shape a proposal but is not itself executable code and does not enforce access control.</p></qa>
+<qa level="intermediate" q="Why must a tool result carry the matching tool-use identifier?"><p>The identifier correlates a result with the particular request that produced it. A mismatch can attach the wrong output to a request or leave the conversation inconsistent. Preserve the response and use the ID from that exact tool-use block.</p></qa>
+<qa level="intermediate" q="What is the point of validating tool arguments if the provider supplies a schema?"><p>A schema guides formatting but the model output remains untrusted input. Local validation checks the values at the point of execution, where the application can reject extra fields, wrong types and invalid ranges. Authorization and tenant checks are still separate.</p></qa>
+<qa level="advanced" q="A tool request has valid input, but the current user cannot read that ticket. What should happen?"><p>Reject it at the application authorization boundary, do not call the data service as though the user were permitted, and return a safe error result. The tool name and schema describe capability; they do not override the caller's identity or tenant policy.</p></qa>
+<qa level="advanced" q="How would you safely handle two tool-use blocks in one response?"><p>Validate and authorize each independently, apply bounded execution and timeout policies, and collect one result with the corresponding tool-use identifier for each request. Send the results in the response shape required by the provider. If execution is concurrent, define partial failure and cancellation behavior rather than assuming it.</p></qa>
+<qa level="advanced" q="Why is an iteration cap necessary, and what should happen when it is reached?"><p>A model can keep requesting tools, whether because of a prompt, a failed tool result or a poor choice. A cap bounds work and prevents an unbounded loop. When it is reached, stop and return a controlled failure or handoff; do not pretend the model completed the task.</p></qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: add a second safe tool">
+<p>Work offline in <code>examples/m10</code>. Extend a copy of the small registry pattern with a read-only <code>ticket_priority</code> tool, or adapt <code>lookup_ticket</code> as your only tool if you prefer the starter. Add a strict schema, reject an unknown tool name, return a safe error on invalid input, and demonstrate two tool results collected into one user message. Do not add shell, SQL-string construction or network access.</p>
+<ol><li>Make a local fake implementation returning a fixed, synthetic ticket fact.</li><li>Write a test or assertions for a valid call, a malformed argument and an unknown name.</li><li>Make a deliberately long result and show that the response is bounded.</li><li>Explain in a few sentences where a tenant authorization check and human confirmation would go if the tool changed state.</li></ol>
+<p>Run the reference solution and compare its assertions with your own. It uses the exact local fake-server shape, not a real provider model.</p>
+<codeblock lang="bash" title="Run the reference solution">
+cd examples/m10
+python solutions/apis_tool_loop_exercise.py
+</codeblock>
+<output id="m10/apis_tool_loop_exercise"/>
+</step>
+
+<step id="senior" title="A senior engineer treats a tool as a capability">
+<callout type="senior" title="Model output is a proposed command"><p>Review every tool as though it were an externally reachable endpoint. Ask who can invoke it, what identity it uses, what data it can read or change, how input is bounded, how side effects are confirmed, and how the decision is audited. The model is not a substitute for any of these controls.</p></callout>
+<ul><li><strong>Start read-only and narrow.</strong> A lookup function is easier to constrain than an unrestricted query interface.</li><li><strong>Authorize at the point of action.</strong> Validate tenant and user permissions using trusted application context, never model-supplied claims.</li><li><strong>Separate draft from commit.</strong> A model may draft a reply; a person or explicit business rule decides whether it is sent.</li><li><strong>Design for replay.</strong> Retries and duplicate proposals can repeat side effects. Make writes idempotent or require a deduplication mechanism.</li><li><strong>Observe the whole round trip.</strong> Trace the proposal, policy decision, tool execution, bounded result and final completion, while protecting sensitive information.</li><li><strong>Measure real behavior later.</strong> The stand-in matches a regex; whether a real model chooses the right tool and arguments is not demonstrated here. Evaluate on representative cases and adversarial inputs before granting broader authority.</li></ul>
+<p>Function calling is the application-level capability boundary. The next lessons add agent loops and a standardized way for clients to discover tools; the principle remains: a model proposes, trusted code decides.</p>
+</step>

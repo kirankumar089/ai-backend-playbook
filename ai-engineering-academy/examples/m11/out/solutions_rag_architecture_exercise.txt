@@ -1,0 +1,9 @@
+q19: A bank debit was rejected; what will follow?
+  top-3: [('MKB-001', 0.861), ('MKB-002', 0.854), ('MKB-031', 0.832)]
+  gold MKB-003 score=0.819; rank=4; smallest rescuing k=4
+  hand check: third place 0.832 - gold 0.819 = 0.013
+q42: What is the current Basic seat limit, rather than the 2025 figure?
+  winner on score: MKB-005 (0.908, last_updated 2025-02-14)
+  runner-up on score: MKB-004 (0.906, last_updated 2026-08-20)
+  score gap: 0.002; the later last_updated is 2026-08-20
+  similarity ranks the archived doc first; only last_updated resolves the policy

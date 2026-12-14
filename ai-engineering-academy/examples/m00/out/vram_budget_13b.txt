@@ -1,0 +1,1 @@
+13B parameters at 4bit: weights 6.50 GB, usable 5.2 GB -> the weights alone do not fit

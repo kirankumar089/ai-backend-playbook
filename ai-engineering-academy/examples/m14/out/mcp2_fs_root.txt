@@ -1,0 +1,7 @@
+allowed root : .../<temp>/notes
+outside file : .../<temp>/secret.txt
+honest name  : meeting notes, nothing secret
+attack name  : ../secret.txt
+vulnerable   : salary data for everyone
+safe         : refused (refusing to read '../secret.txt': it resolves outside the allowed root)
+safe, tricky : meeting notes, nothing secret

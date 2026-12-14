@@ -1,0 +1,16 @@
+# Phase 3 (RAG and the AI backend, Modules 2, 8, 11 and 16). Adds to phase 2. Nothing here needs a key, a network connection or a GPU.
+# Versions measured on PyPI on 13 December 2026; each has a Windows wheel for Python 3.13 or is pure Python.
+-r phase2.txt
+fastapi==0.168.0
+uvicorn==0.56.0
+pypdf==7.3.1
+faiss-cpu==1.16.1
+websockets==17.4
+pyjwt==2.15.1
+python-multipart==0.0.34
+scikit-learn==1.10.0
+scipy==1.18.1
+nltk==3.10.4
+
+# Only needed to REGENERATE the sample PDFs (examples/offline_rag/make_kb.py); the finished PDFs are already in the repository.
+# fpdf2==2.9.0

@@ -1,0 +1,55 @@
+scoring 56 answerable questions (whole documents, top-3); the 8 unanswerable questions are scored in eval_generation_metrics.py (refusal correctness)
+
+=== The four metrics, worked by hand on five questions (GloVe ranking) ===
+question gold docs              rank of first gold  hit@3 recall@3 precision@3 1/rank (RR)
+q06    MKB-007                15                  0     0.0      0.0         0.0        
+q15    MKB-016                2                   1     1.0      0.333       0.5        
+q33    MKB-002                8                   0     0.0      0.0         0.0        
+q42    MKB-004,MKB-005        1                   1     1.0      0.667       1.0        
+q64    MKB-030                13                  0     0.0      0.0         0.0        
+means over the five: hit@3 0.40, recall@3 0.40, precision@3 0.20, MRR 0.30
+hand arithmetic, line by line:
+  MRR    = (0 + 1/2 + 0 + 1/1 + 0) / 5 = 0.30
+  recall = (0/1 + 1/1 + 0/1 + 2/2 + 0/1) / 5 = 2 of 5 questions with all golds in top-3 = 0.40
+  precision@3 = (0/3 + 1/3 + 0/3 + 2/3 + 0/3) / 5 = 0.20
+-> q42's golds BOTH sit in the top-3 (precision 2/3); q06's gold sits at rank 15,
+   outside top-3 entirely (hit 0). One number, four different views of the same ranking.
+
+=== The whole set, both retrievers ===
+GloVe    hit@3 46/56 = 0.821  recall@3 0.777  precision@3 0.321  MRR 0.682
+keyword  hit@3 46/56 = 0.821  recall@3 0.786  precision@3 0.339  MRR 0.762
+
+=== The average hides the failures: per-category hit@3 ===
+glove    total 46/56 | buried 0/1  conflict 5/5  exact-value 8/10  lexical 15/16  multi-doc 5/6  negation 3/4  paraphrase 10/14
+keyword  total 46/56 | buried 1/1  conflict 5/5  exact-value 10/10  lexical 15/16  multi-doc 6/6  negation 4/4  paraphrase 5/14
+glove misses (10): q06, q19, q21, q22, q28, q33, q37, q49, q52, q64
+keyword misses (10): q15, q18, q19, q20, q21, q25, q26, q28, q29, q30
+-> SAME total (46/56 each), opposite profiles: keyword aces exact-value, multi-doc
+   and negation but misses 9 of 14 paraphrases; GloVe survives paraphrases but
+   drops lexical, exact-value and negation questions. Quoting only the total hides
+   all of this. (A second scorer, with different tie-break conventions, reported
+   keyword paraphrase 4/14 instead of 5/14 - scorer details move counts; print yours.)
+
+=== What one question is worth, and what a difference means ===
+1 question = 1.8 points of the 56-question score (1.6 of the 64-question score).
+46/56 = 82.1%. Fixing ONE more question moves you to 47/56 = 83.9%.
+So a reported difference of 'one question' between two systems is noise, not news -
+unless you can show it is the SAME question, fixed for a reason you understand.
+
+=== Uncertainty: a seeded bootstrap on the hit rate ===
+GloVe hit@3 82.1%, bootstrap 95% CI [71.4%, 91.1%] (1000 resamples of the 56 questions, seed 0)
+GloVe minus keyword difference CI [-12.5%, +12.5%] - it contains 0.
+-> the two retrievers are statistically indistinguishable on the aggregate. The
+   per-category table above is where the real difference lives.
+
+=== Hybrid retrieval: union of both top-3 lists ===
+running BOTH retrievers and merging their top-3 lists (up to 6 passages in context)
+fixes 7 of GloVe's 10 misses: q06, q22, q33, q37, q49, q52, q64
+still missed by both: q19, q21, q28 -> hybrid hit@3 53/56 = 0.946
+-> +3 questions for roughly double the retrieval work and a bigger context; the
+   three questions BOTH rankers miss (two paraphrases, one multi-hop) need the
+   techniques of lesson advanced-rag, not a better score combination.
+
+All metrics here are computed by the code above, on whole documents, with ties
+broken by document order. Every convention (top-k, tie-break, whole-doc vs chunk)
+changes the numbers - which is exactly why the scorer ships with the score.

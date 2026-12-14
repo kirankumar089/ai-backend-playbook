@@ -1,0 +1,12 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-12",
+ "packages": {
+  "matplotlib": "3.11.2",
+  "pandas": "3.1.2",
+  "seaborn": "0.13.2"
+ },
+ "timing": false,
+ "cmd": "python pandas_fig_lying.py"
+}

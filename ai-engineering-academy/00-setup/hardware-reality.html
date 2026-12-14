@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPU vs GPU, CUDA and VRAM: what your RTX 4050 laptop can and cannot do · AI Engineering Academy</title>
+<meta name="description" content="Your laptop has a capable graphics processor, but a model does not get faster or fit merely because the word GPU appears in a tutorial. This lesson separates what the hardware specifications say from what you must measure locally, and explains the 6 GB memory ceiling without pretending the author tested your Windows machine.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 0 · Setup</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m00/python-environment"><a href="python-environment.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Python, virtual environments, Jupyter and Git on Windows 11<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item current" data-lesson="m00/hardware-reality"><a href="hardware-reality.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>CPU vs GPU, CUDA and VRAM: what your RTX 4050 laptop can and cannot do<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m00/memory-arithmetic"><a href="memory-arithmetic.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Bytes, number formats and the arithmetic of model size<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m00/gpu-check"><a href="gpu-check.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>PyTorch with CUDA, and watching the GPU work<span class="nav-meta">2 h · phase 1</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item current"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 0</a></span><span>Lesson 2 of 4</span></p><h1>CPU vs GPU, CUDA and VRAM: what your RTX 4050 laptop can and cannot do</h1><p class="lede">Your laptop has a capable graphics processor, but a model does not get faster or fit merely because the word GPU appears in a tutorial. This lesson separates what the hardware specifications say from what you must measure locally, and explains the 6 GB memory ceiling without pretending the author tested your Windows machine.</p><div class="meta-row"><span class="pill accent">2.5 h study + practice</span><span class="pill">Module 0 · Setup</span><span class="pill green">Phase 1</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Explain the difference between serial CPU work and a GPU's many parallel arithmetic lanes at a beginner level</li><li>Read the verified RTX 4050 Laptop GPU facts and distinguish them from unknown measurements</li><li>Explain CUDA as NVIDIA's GPU programming platform and why PyTorch needs a CUDA-enabled build plus a working driver</li><li>Estimate what a model's weight storage implies for a 6 GB VRAM budget, and identify what that estimate omits</li><li>Decide when local compute is sensible and when a cloud machine may be necessary</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> Read <a href="python-environment.html">Python, virtual environments, Jupyter and Git</a> and <a href="../01-ai-fundamentals/what-is-ai.html">What is AI?</a>. The GPU experiment is in <a href="gpu-check.html">the next lesson</a>; GPU results and Windows steps here are clearly marked as not tested by the author.</p></header>
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">A GPU is a different engine, not a faster CPU</h2>
+<p>A central processing unit (CPU) is the general-purpose processor that runs the operating system and ordinary program logic. A graphics processing unit (GPU) is designed to carry out many similar arithmetic operations in parallel. A large matrix multiplication is a useful example: its output contains many cells, and each cell can be computed from a row and a column. Those cell calculations offer parallel work.</p>
+<p>A GPU has its own memory, separate from the computer's main memory (RAM). It is called <span class="term">VRAM</span>, short for video RAM, and on your laptop's RTX 4050 it is 6 GB. A model's numbers must be in VRAM for the GPU to compute with them, so VRAM, not speed, is usually what decides whether a model runs on your card at all. <span class="term">CUDA</span> is NVIDIA's platform for programming its GPUs: it is the layer PyTorch uses to send work to the card.</p>
+<p>Parallel hardware does not mean every task runs faster. Small tasks can be dominated by moving data, starting work, or coordinating processors. Branch-heavy application logic may suit the CPU. The practical question is not which device is better in general, but whether the task has enough parallel arithmetic and fits the device's memory.</p>
+<div class="callout warn"><p class="callout-title">Not tested on an NVIDIA GPU</p><p>The author works on a Mac without an NVIDIA GPU. The RTX 4050 specifications below come from the NVIDIA product comparison page checked 12 December 2026; no benchmark or runtime result in this lesson was produced by that card.</p></div>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Why machine learning often benefits from parallel arithmetic</h2>
+<p>Training and inference repeatedly apply numerical operations to lists of numbers and matrices. When one operation has many independent pieces, a GPU can work on many pieces at once. A CPU may still do useful work on the same operation, particularly when the problem is small or data transfer overhead is large.</p>
+<p>In Module 1 you saw that model parameters are numbers. Their count and numeric format shape how much arithmetic and memory a model needs. This lesson is the hardware view of those same parameters; <a href="memory-arithmetic.html">the next memory lesson</a> builds the byte arithmetic in detail.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">The GPU changes the feasible experiment, not the engineering rules</h2>
+<p>For an AI engineer the GPU matters when model operations are a bottleneck or when a model cannot be held in the system's working memory. The backend lessons still matter: input validation, retries, observability, and testing are not replaced by a GPU.</p>
+<p>For the RTX 4050 Laptop GPU, NVIDIA lists 6 GB GDDR6 memory, 2,560 CUDA cores, a 96-bit memory interface and Ada Lovelace architecture. Those product facts do not tell us the actual free memory on your laptop while Windows is running, the speed of a particular PyTorch workload, or how much memory a chosen model and runtime need. Measure those on the target machine.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">CUDA connects PyTorch operations to NVIDIA hardware</h2>
+<p>CUDA is NVIDIA's platform for executing compatible computation on NVIDIA GPUs. In PyTorch, a tensor created on the CPU is not automatically on CUDA; moving it to a CUDA device asks PyTorch to arrange the operation on that device. All participating tensors in a computation generally need to be on compatible devices.</p>
+<p>The PyTorch CUDA wheel selected for Windows contains CUDA runtime libraries; the separate CUDA Toolkit installer is not needed just to run that PyTorch wheel, according to the wheel contents measured 12 December 2026. A suitable NVIDIA driver is still needed for the GPU interface. The driver/CUDA selection is a compatibility question; the exact suitable index for this learner's driver is unknown until they inspect their machine. Check the current PyTorch installation selector before choosing an index.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  A[&quot;Python program&quot;] --&gt;|&quot;selects CUDA device and creates tensors&quot;| B[&quot;CUDA-enabled PyTorch&quot;]
+  B --&gt;|&quot;submits supported operations&quot;| C[&quot;NVIDIA driver interface&quot;]
+  C --&gt;|&quot;dispatches work&quot;| D[&quot;RTX 4050 GPU&quot;]
+  D --&gt;|&quot;writes computed tensor values&quot;| B
+  B --&gt;|&quot;exposes results to program&quot;| A" role="img" aria-label="From Python request to GPU computation"></div><noscript><pre>flowchart TB
+  A["Python program"] --&gt;|"selects CUDA device and creates tensors"| B["CUDA-enabled PyTorch"]
+  B --&gt;|"submits supported operations"| C["NVIDIA driver interface"]
+  C --&gt;|"dispatches work"| D["RTX 4050 GPU"]
+  D --&gt;|"writes computed tensor values"| B
+  B --&gt;|"exposes results to program"| A</pre></noscript></div><figcaption><strong>From Python request to GPU computation.</strong> The application selects a device and creates tensors there; CUDA-enabled PyTorch submits supported operations through the driver to GPU hardware, then returns results to the program.</figcaption></figure>
+<div class="callout note"><p class="callout-title">CUDA toolkit versus runtime</p><p>The measured PyTorch Windows CUDA wheel shipped its own runtime libraries. The CUDA Toolkit is a developer toolchain for building CUDA software, a different task from running this packaged PyTorch wheel. The exact driver index choice is not settled here; verify it against your driver and PyTorch's current installer selector.</p></div>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">A model reaches the GPU in stages</h2>
+<p>Loading a model is not a single magical event. A program reads model data, creates parameter storage, chooses numeric types, and moves data to the selected device. At runtime it also needs memory for intermediate results and other state. A program may fail before any computation if the chosen device cannot allocate the requested storage.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  A[&quot;Model files on disk&quot;] --&gt;|&quot;read checkpoint values&quot;| B[&quot;Model loader&quot;]
+  B --&gt;|&quot;selects storage type&quot;| C[&quot;Create weights&quot;]
+  C --&gt;|&quot;move to chosen device&quot;| D[&quot;GPU VRAM or system RAM&quot;]
+  D --&gt;|&quot;allocate additional runtime state&quot;| E[&quot;Run inference&quot;]
+  E --&gt;|&quot;produce output values&quot;| F[&quot;Application&quot;]" role="img" aria-label="A local model-loading path"></div><noscript><pre>flowchart TB
+  A["Model files on disk"] --&gt;|"read checkpoint values"| B["Model loader"]
+  B --&gt;|"selects storage type"| C["Create weights"]
+  C --&gt;|"move to chosen device"| D["GPU VRAM or system RAM"]
+  D --&gt;|"allocate additional runtime state"| E["Run inference"]
+  E --&gt;|"produce output values"| F["Application"]</pre></noscript></div><figcaption><strong>A local model-loading path.</strong> The model file is only the start: load, choose a device, allocate weights and runtime state, then run the requested computation. Each allocation consumes device memory when placed on the GPU.</figcaption></figure>
+<p>A checkpoint's file size is not necessarily its full runtime footprint. Some formats add metadata, and runtime state and intermediate values need memory too. If your model uses a conversation cache, its memory also grows with the conversation; Module 9 derives that separately in <a href="../09-transformers-and-llms/gpu-memory-kv-cache.html">GPU memory and the KV cache</a>.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">Parallel work only helps if enough work fits</h2>
+<p>This picture compares the <em>shape</em> of a simple matrix multiplication, not the performance of a specific CPU or GPU. The CPU example assigns output cells in sequence; the GPU example assigns independent cells to many workers. A real library makes scheduling and data movement choices that are not shown here.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 900 300" role="img" aria-label="Two panels show matrix multiplication. The CPU panel computes output cells one after another. The GPU panel computes several independent output cells on parallel lanes. Inputs A and B feed output C in both panels." fill="currentColor" font-size="14" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="arrH" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="10" y="10" width="425" height="275" rx="12" fill="currentColor" fill-opacity=".03" stroke="currentColor" stroke-opacity=".4"/>
+<text x="30" y="42" font-weight="700">CPU: one worker, sequential cells</text>
+<rect x="35" y="75" width="85" height="50" rx="5" fill="none" stroke="currentColor"/><text x="77" y="105" text-anchor="middle">A rows</text>
+<rect x="35" y="160" width="85" height="50" rx="5" fill="none" stroke="currentColor"/><text x="77" y="190" text-anchor="middle">B columns</text>
+<rect x="290" y="94" width="105" height="95" rx="5" fill="none" stroke="currentColor"/><text x="342" y="88" text-anchor="middle">C cells</text>
+<path d="M120 100 H205 V117 H287" fill="none" stroke="currentColor" marker-end="url(#arrH)"/><text x="185" y="92" text-anchor="middle" font-size="11">row values</text>
+<path d="M120 185 H230 V157 H287" fill="none" stroke="currentColor" marker-end="url(#arrH)"/><text x="205" y="202" text-anchor="middle" font-size="11">column values</text>
+<text x="342" y="119" text-anchor="middle">c11</text><text x="342" y="140" text-anchor="middle">c12</text><text x="342" y="161" text-anchor="middle">c21</text><text x="342" y="182" text-anchor="middle">c22</text>
+<text x="30" y="255" font-size="12">Order: c11, then c12, then c21, then c22</text>
+<rect x="465" y="10" width="425" height="275" rx="12" fill="currentColor" fill-opacity=".03" stroke="currentColor" stroke-opacity=".4"/>
+<text x="485" y="42" font-weight="700">GPU: independent cells, parallel workers</text>
+<rect x="490" y="75" width="85" height="50" rx="5" fill="none" stroke="currentColor"/><text x="532" y="105" text-anchor="middle">A rows</text>
+<rect x="490" y="160" width="85" height="50" rx="5" fill="none" stroke="currentColor"/><text x="532" y="190" text-anchor="middle">B columns</text>
+<rect x="745" y="94" width="105" height="95" rx="5" fill="none" stroke="currentColor"/><text x="797" y="88" text-anchor="middle">C cells</text>
+<path d="M575 100 H650 V117 H742" fill="none" stroke="currentColor" marker-end="url(#arrH)"/><text x="638" y="92" text-anchor="middle" font-size="11">row values</text>
+<path d="M575 185 H675 V157 H742" fill="none" stroke="currentColor" marker-end="url(#arrH)"/><text x="650" y="202" text-anchor="middle" font-size="11">column values</text>
+<text x="797" y="119" text-anchor="middle">c11</text><text x="797" y="140" text-anchor="middle">c12</text><text x="797" y="161" text-anchor="middle">c21</text><text x="797" y="182" text-anchor="middle">c22</text>
+<text x="485" y="244" font-size="12">Lanes compute independent output cells together</text><text x="485" y="262" font-size="11">Illustrative mapping, not a CUDA-core wiring diagram</text>
+</svg></div><figcaption><strong>Same matrix output, different work arrangement.</strong> Each output cell depends on one row and one column. Labels on each arrow identify which input data produces an output cell; GPU lanes can calculate independent cells concurrently if the work and memory fit.</figcaption></figure>
+<p>The picture is simplified: it is not a map of CUDA cores to individual outputs and says nothing about timing. The measured experiment in the next lesson uses matrix multiplication precisely because it has many independent arithmetic operations.</p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">A restaurant line that can batch similar orders</h2>
+<p>A CPU is like a small team of versatile cooks handling different, changing orders. A GPU is more like a large kitchen line that can prepare many similar portions at once. When a restaurant has many identical orders, parallel stations can help. When there is only one complicated custom order, coordinating the line may cost more than it saves.</p>
+<p>The analogy breaks at hardware details: real GPU programs move data through layered memories and schedule work in groups. It only helps explain why the <em>shape</em> of a computation matters, not predict a benchmark.</p>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Six gigabytes is a budget, not a model-size promise</h2>
+<p>A simple lower-bound estimate is parameters multiplied by bytes per parameter. For an illustrative 3-billion-parameter model at idealized 4-bit storage, 4 bits is half a byte, so the weight-only arithmetic is 3,000,000,000 x 0.5 = 1,500,000,000 bytes = 1.5 decimal GB. This leaves 4.5 GB out of a nominal 6 GB only if all memory were available, which it is not necessarily.</p>
+<p>That 1.5 GB is not a prediction that a real 3B model fits. Quantized files can require metadata; Windows, the display, the runtime, and other allocations take space; and the conversation cache may grow. The provided budget script illustrates an explicit 0.8 GB overhead assumption; that is a teaching assumption, not a measurement of this learner's laptop.</p>
+<div class="code-block" data-lang="python" data-start="14"><div class="code-bar"><span class="code-title">Weight-only estimate and an explicit headroom assumption</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>VRAM_GB = 6.0                       # your RTX 4050 Laptop GPU
+RESERVED_GB = 0.8                   # ASSUMPTION: display, driver and runtime overhead. The next lesson shows how to measure yours.
+BYTES_PER_PARAM = {"fp32": 4.0, "fp16": 2.0, "bf16": 2.0, "int8": 1.0, "4bit": 0.5}
+# "4bit" is a floor: real 4-bit file formats also store scale values, so a real file is somewhat bigger than 0.5 bytes per parameter.
+GB = 1e9                            # decimal gigabytes, the unit GPU vendors use. (1 GiB = 1.074 GB.)
+
+
+def weights_gb(billions, fmt):
+    return billions * 1e9 * BYTES_PER_PARAM[fmt] / GB
+
+
+def headroom_gb(billions, fmt):
+    """Usable VRAM left after the weights. Negative: the weights alone do not fit."""
+    return VRAM_GB - RESERVED_GB - weights_gb(billions, fmt)</code></pre></div>
+<div class="code-block" data-lang="python"><div class="code-bar"><span class="code-title">Reference solution: 3B weight floor</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>"""Calculate a small model's weight storage and show why it is only a floor."""
+
+PARAMETERS = 3_000_000_000
+BYTES_PER_WEIGHT = 0.5  # idealised 4-bit weight only; metadata excluded
+GB = 1_000_000_000
+
+
+def main():
+    weight_bytes = PARAMETERS * BYTES_PER_WEIGHT
+    print("Toy estimate: 3,000,000,000 parameters at 4 bits each")
+    print(f"Weight-only floor: {weight_bytes / GB:.2f} GB")
+    print("This is not a full runtime budget: metadata, cache and runtime need room.")
+
+
+if __name__ == "__main__":
+    main()</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>7B parameters at 4bit: weights 3.50 GB, usable 5.2 GB -&gt; 1.70 GB left for the KV cache and overhead</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>The output is arithmetic from the supplied script, not a benchmark or a guarantee that the model loads. Training needs substantially more memory than inference; the course script's 16 bytes/parameter Adam rule of thumb is specifically a simplified fp32 estimate before activations, not a universal number.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Inspect the GPU from Windows without assuming its result</h2>
+<div class="callout warn"><p class="callout-title">Not tested on Windows or an NVIDIA GPU</p><p>The following command examples were not executed by the author on Windows or NVIDIA hardware. The command-line query syntax and meanings come from the NVIDIA <code>nvidia-smi</code> documentation. Output fields and available values depend on your machine and driver; this lesson intentionally does not provide invented output.</p></div>
+<p>After the next lesson installs the appropriate PyTorch build, run the GPU check from the academy root in the activated environment. It prints device availability and, when CUDA is available, the GPU name, compute capability and total/free memory. Its numbers are measurements of the computer running it. The author-side captured output is MPS on a Mac, not CUDA.</p>
+<div class="code-block" data-lang="powershell"><div class="code-bar"><span class="code-title">Inspect NVIDIA GPU fields on your own machine</span><span class="level learning">Learning implementation</span><span class="code-lang">powershell</span><button class="copy-btn" type="button">Copy</button></div><pre><code>nvidia-smi
+nvidia-smi --query-gpu=name,memory.total,memory.free,utilization.gpu --format=csv
+nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.free --format=csv -l 1</code></pre></div>
+<p>NVIDIA defines utilization as the percent of the sample period during which one or more kernels were executing on the GPU. A low reading at idle is not proof of a broken setup. Watch utilization while a sufficiently large computation runs, and consider memory use separately: a model can be loaded but not compute-heavy at that moment.</p>
+<p>Do not assume that a line called “CUDA Version” tells you which toolkit you installed; NVIDIA documents that this field is deprecated and says to use CUDA UMD Version for the latest CUDA version supported by the driver. The exact package index choice still needs to be confirmed with PyTorch's current installer guidance.</p>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">When local hardware is enough, and when to stop</h2>
+<p>A local GPU is useful for learning device placement, running small experiments, and testing models whose real memory footprint fits. Local work avoids uploading private input to a cloud service, but consumes laptop power, shares memory with other activity, and has a fixed capacity. This card is not a reason to train a foundation model from scratch.</p>
+<p>If a workload exceeds local limits, options include using a smaller model, reducing the workload, running on a remote machine, or using a hosted model service. Each has tradeoffs in data governance, latency, reliability and money. Prices change, so check current prices rather than relying on an old quote.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: choose hardware from a measured request</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Project constraint: local development, not a production capacity promise</header><p>Meridian can use the local machine for Python data work and small model experiments. The hardware report for your machine should record actual device name, available memory, PyTorch's CUDA availability, and the test workload. A successful small matrix multiplication proves that a code path executed; it does not prove that a production model, context length, or concurrent user load fits.</p></div>
+<p>For an enterprise deployment, capacity planning also needs a defined service objective and representative workload. One developer's utilization sample cannot establish fleet capacity or a service-level guarantee.</p>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Common hardware and CUDA misconceptions</h2>
+<div class="table-wrap"><table><thead><tr><th>Misconception</th><th>Correction</th></tr></thead><tbody>
+<tr><td>“The card has 6 GB, so all 6 GB is free for my model.”</td><td>Some memory may already be occupied, and runtime allocations need room.</td></tr>
+<tr><td>“The CUDA build runs because I installed the CUDA Toolkit.”</td><td>The verified PyTorch CUDA wheel ships its runtime; a suitable NVIDIA driver is still required. Toolkit installation is not required just to run that packaged wheel.</td></tr>
+<tr><td>“The plain PyPI torch install will use CUDA.”</td><td>The measured Windows PyPI wheel for torch 2.15.0 was CPU-only. Follow the current official PyTorch selector and verify the chosen wheel.</td></tr>
+<tr><td>“A low utilization percentage proves CUDA is not working.”</td><td>It describes recent kernel activity over a sample period. An idle GPU can show little activity.</td></tr>
+<tr><td>“A GPU is always faster.”</td><td>Small tasks, transfer and launch overhead, and unsuitable workloads can erase the benefit. Measure on the actual device.</td></tr>
+</tbody></table></div>
+<div class="callout note"><p class="callout-title">Possible, unverified failures</p><p>Other errors may come from a stale driver, a mixed environment, incompatible packages, a laptop power mode, or memory occupied by other software. Those are possibilities, not diagnoses verified for this learner. Capture the exact local error and inspect the environment before changing settings.</p></div>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">Local GPU tradeoffs</h2>
+<p><strong>Benefits:</strong> hands-on device access, no per-hour rental bill while the laptop is already owned, and local control over data. <strong>Costs:</strong> a fixed 6 GB capacity, power and heat, limited availability while the laptop is in use, and extra environment setup. Training experiments can also consume substantial time even when they fit in memory.</p>
+<p>Use the GPU when the workload can exploit parallel arithmetic and you can observe what it is doing. It is unnecessary for file parsing, ordinary web requests, and small scripts whose work is not numerical or parallel.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Reduce the workload before renting more hardware</h2>
+<p>Before moving to the cloud, consider a smaller model, shorter input, smaller batches, or a lower-precision representation when the software supports it and quality remains acceptable. These are engineering choices to test, not guaranteed fixes. The number-format lesson follows next, and Module 9 later covers quantization and runtime cache.</p>
+<p>A cloud GPU can provide more capacity but adds cost, provisioning, data-transfer and security concerns. There are no prices here because they have not been fetched; check current prices and your organization's approved providers before renting.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why might a GPU speed up a matrix multiplication?</summary><div class="answer"><p>Many output values depend on separate row/column calculations, so a sufficiently large multiplication exposes parallel work. Actual performance also depends on data movement, operation size and implementation; device specifications alone cannot supply a benchmark.</p></div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does 6 GB VRAM mean for local model use?</summary><div class="answer"><p>It is the nominal capacity of on-board GPU memory, not a promise that all of it is free. Model weights share that budget with runtime state and other allocations, so estimate first and measure while loading.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Does PyTorch need the separate CUDA Toolkit to run a CUDA wheel?</summary><div class="answer"><p>The measured Windows wheel included its CUDA runtime libraries, so the separate Toolkit installer is not needed just to run that packaged build. A suitable NVIDIA driver is still needed. Building custom CUDA extensions is a different requirement.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Why can a model file smaller than VRAM still fail to load?</summary><div class="answer"><p>The file may not equal the in-memory weight representation, and the process needs additional runtime allocations. Some memory is already used, and a conversation cache or intermediate tensors add further demand.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>nvidia-smi reports low GPU utilization. Is the setup broken?</summary><div class="answer"><p>Not from that fact alone. Utilization reports the share of a sample period when kernels were executing. At idle or during a CPU-bound section it may be low. Run a meaningful workload and check PyTorch's CUDA availability, device placement and memory separately.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>What evidence would you require before promising a local model fits?</summary><div class="answer"><p>Use the exact model, format, software build and representative context on the target device. Measure available and allocated memory, confirm output correctness and observe runtime behavior. A parameter-count estimate is only a lower bound for weights, not an operational fit test.</p></div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Exercise: make a hardware report from evidence</h2>
+<p>Use <code>nvidia-smi</code> and the reference report program to record the actual GPU name, memory and PyTorch CUDA status. Then write down one thing the report cannot prove, such as whether a particular model and context fit. Run <code>python examples/m00/solutions/setup_hardware_solution.py</code>. The reference script writes a blank report template: fill it only from your own machine. There is deliberately no claimed reference GPU output. This exercise and all Windows/NVIDIA steps are not tested by the author.</p>
+<div class="code-block" data-lang="python"><div class="code-bar"><span class="code-title">Reference solution: creates a report template without guessing hardware values</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>"""Compare the laptop's CPU and CUDA device report without claiming a benchmark."""
+from pathlib import Path
+
+
+def main():
+    print("Record the actual CPU name and GPU fields from your own Windows run.")
+    print("Do not compare timings from different devices as a universal ranking.")
+    print("Use the report template in setup_hardware_report.txt.")
+    Path("setup_hardware_report.txt").write_text(
+        "CPU model: fill from your Windows system information\n"
+        "GPU name: fill from nvidia-smi\n"
+        "GPU memory total/free: fill from nvidia-smi\n"
+        "CUDA compute capability: fill from the PyTorch CUDA check\n"
+        "What did you measure, and what did you not measure?\n",
+        encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    main()</code></pre></div>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">A senior engineer asks for measurements and scope</h2>
+<div class="callout senior"><p class="callout-title">Do not turn a spec sheet into a service guarantee</p><p>Before choosing local versus cloud, define the actual task and measure the exact model and workload on the target hardware. Separate the product spec (6 GB capacity) from runtime facts (free memory now) and application results (quality and latency). Never present the author's Mac timings as the RTX 4050's performance.</p></div>
+<p>Course slot: 2.5 hours. A beginner may need about 3 hours to understand VRAM, inspect their driver/device and compare the arithmetic with their own measurements. The platform-specific troubleshooting can take longer; the author cannot estimate those machine-dependent issues from this Mac. Next, learn how numeric formats change both precision and the weight-size estimate in <a href="memory-arithmetic.html">Bytes, number formats and model size</a>.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m00/hardware-reality" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="python-environment.html"><span class="dir">Previous</span><span class="ttl">Python, virtual environments, Jupyter and Git on Windows 11</span></a><a class="next" href="memory-arithmetic.html"><span class="dir">Next</span><span class="ttl">Bytes, number formats and the arithmetic of model size</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

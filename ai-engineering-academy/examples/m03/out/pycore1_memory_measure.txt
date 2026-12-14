@@ -1,0 +1,6 @@
+item count: 100000
+list shallow bytes: 800984
+generator shallow bytes: 192
+list traced peak bytes: 3992744
+generator traced peak bytes: 392
+first generator item: 0

@@ -1,0 +1,47 @@
+errors_gameday: break six things on purpose, check the answers against the runbook
+(service: apps/errors_api.py; failures injected as knobs; fixed clock; all offline)
+
+baseline: a healthy service answers first - What is the refund request deadline?
+   200, degraded=False, answer: Refund requests must be opened within 30 calendar days of ...
+
+the six failures, one at a time (each against a fresh, healthy service):
+   failure                          status  code                   retry  Retry-After  request id / what the client does next
+   --------------------------------------------------------------------------------------------------------------------------
+   1 slow model (cannot fit 10 s)      504  deadline_exceeded       True            -  req-0005  retry with backoff; a smaller answer or model may fit
+   2 provider 429                      429  rate_limited            True           30  req-0008  honour the Retry-After; then retry the SAME request
+   3 provider 500                      502  upstream_error          True            -  req-0011  retry with backoff; page if the rate stays high
+   4 malformed provider JSON           502  upstream_malformed      True            -  req-0014  retry with backoff; alarm if it persists
+   5 truncated stream                  502  upstream_truncated      True            -  req-0017  retry with the SAME idempotency key; never show half text
+   6a empty retrieval, fail closed     503  retrieval_unavailable   True            -  req-0020  fail loudly; do not answer without being asked to
+   6b empty retrieval, degrade         200  (200 answered)             -            -  req-0023  answer is marked degraded=true
+
+the invariants a game day exists to check:
+   1. one shape held: 6 error responses, each with code, message,
+      request_id, retryable - one client contract, not one per failure
+   2. /health stayed 200 through all of them - failures failed loudly,
+      they did not crash the service (that is the whole point of the handlers)
+   3. /ready tracked the real break: during the 500s it reported not_ready,
+      failing=['model_responds'] - traffic drains from this pod, not all of them
+   4. the degraded answer did NOT pretend: status 200 with degraded=true and
+      the assistant's own refusal as the answer - no confident nonsense
+   5. the deadline row carries its arithmetic: stage=model,
+      planned=12.0 s vs 9.6 s remaining after retrieval's 0.4 s - checked by hand
+
+the recovery the matrix promises: a retry after a lost response is free
+   first attempt: 200, model_calls_total=1
+   retry (same key, same body): 200 replayed=true, model_calls_total=1 - the model was NOT billed twice
+
+runbook: what to do when the pages start arriving
+   'answers are wrong'  -> grep the logs for event=degraded_answer (retrieval
+      degraded?), event=ask_replayed (stale?), then check citation rate against
+      the eval bar from the routing lesson - wrong-with-citations is a data
+      problem, refusals are a retrieval problem, degraded=true is an outage
+   'everything is slow'  -> grep code=deadline_exceeded (which stage in detail),
+      the provider's latency, retrieval k; /ready stays 200 here because
+      slowness is not unavailability - check the deadline_exceeded rate, not /ready
+   'the bill spiked'    -> the routing lesson's ledger rollup by tenant and model;
+      then look for retries without idempotency keys (model_calls_total vs
+      request count) - a retry storm bills twice for every failure it hides
+
+all assertions passed: the contract held under all six failures, /health never
+died, /ready told the truth, degradation was labelled, and the retry was free

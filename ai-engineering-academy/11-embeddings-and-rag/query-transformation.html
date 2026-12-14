@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Query rewriting and multi-query retrieval · AI Engineering Academy</title>
+<meta name="description" content="Retrieval is only as good as the question it receives. This lesson measures the four transformations that fix what users actually type - conversation-dependent follow-ups, paraphrase fan-outs, decomposed multi-part questions, hypothetical documents - and the fifth case nobody advertises: the rewrite that makes retrieval worse, shown on real data.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 11 · Embeddings &amp; RAG</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m11/embeddings"><a href="embeddings.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>What embeddings are, and why we turn text into vectors<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/similarity-search"><a href="similarity-search.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>Cosine similarity, vector dimensions, dense and sparse embeddings<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/ann-indexes"><a href="ann-indexes.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Vector search and approximate nearest neighbours<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/vector-databases"><a href="vector-databases.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Vector databases: Chroma, FAISS, Qdrant, pgvector, Pinecone and Weaviate<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/rag-architecture"><a href="rag-architecture.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>What RAG is, why it exists, and the complete architecture (diagram F)<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/ingestion-chunking"><a href="ingestion-chunking.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Document ingestion: extraction, chunking and overlap<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/retrieval-reranking"><a href="retrieval-reranking.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>Retrieval, reranking and context construction<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/hybrid-metadata"><a href="hybrid-metadata.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>Hybrid search and metadata filtering<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/generation-citations"><a href="generation-citations.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Grounded generation and citations<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item current" data-lesson="m11/query-transformation"><a href="query-transformation.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Query rewriting and multi-query retrieval<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/advanced-rag"><a href="advanced-rag.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">11</span><span>Advanced RAG: Graph RAG and agentic RAG<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/rag-evaluation-failures"><a href="rag-evaluation-failures.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">12</span><span>RAG evaluation and common failure scenarios<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/project-pdf-assistant"><a href="project-pdf-assistant.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">13</span><span>Project: a document-based AI assistant for PDFs<span class="nav-meta">5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m11/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 3</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item current"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 11</a></span><span>Lesson 10 of 13</span></p><h1>Query rewriting and multi-query retrieval</h1><p class="lede">Retrieval is only as good as the question it receives. This lesson measures the four transformations that fix what users actually type - conversation-dependent follow-ups, paraphrase fan-outs, decomposed multi-part questions, hypothetical documents - and the fifth case nobody advertises: the rewrite that makes retrieval worse, shown on real data.</p><div class="meta-row"><span class="pill accent">2.5 h study + practice</span><span class="pill">Module 11 · Embeddings &amp; RAG</span><span class="pill green">Phase 3</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Rewrite a conversation-dependent follow-up into a standalone query and measure the rank improvement on the corpus.</li><li>Run multi-query retrieval with RRF fusion and account for its cost multiplier.</li><li>Decompose a two-part question and retrieve each part, then merge contexts.</li><li>Explain HyDE's mechanism and its documented failure mode, and name the measured harm case of blind rewriting.</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> The funnel and RRF from <a href="retrieval-reranking.html">m11/retrieval-reranking</a> and <a href="hybrid-metadata.html">m11/hybrid-metadata</a> (fusion is reused, not re-taught: RRF sums 1/(k+rank) over ranking lists). Embeddings from <a href="embeddings.html">m11/embeddings</a>. Everything runs offline on the Meridian corpus; every rewrite in the demo is a scripted rule, labelled as such.</p></header>
+
+
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">Query transformation: change the query, not the corpus</h2>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  Q[&quot;Incoming query&lt;br/&gt;(+ conversation history)&quot;] --&gt; C{&quot;Refers to earlier turns?&lt;br/&gt;(&#x27;what about Basic?&#x27;)&quot;}
+  C -- &quot;yes&quot; --&gt; RW[&quot;Rewrite with history&lt;br/&gt;into a standalone question&quot;]
+  C -- &quot;no&quot; --&gt; M{&quot;Multi-part?&lt;br/&gt;(&#x27;...and what happens after?&#x27;)&quot;}
+  M -- &quot;yes&quot; --&gt; DEC[&quot;Decompose;&lt;br/&gt;retrieve each part&quot;]
+  M -- &quot;no&quot; --&gt; S{&quot;Paraphrase-sensitive&lt;br/&gt;or jargon-heavy?&quot;}
+  S -- &quot;yes&quot; --&gt; FAN[&quot;Fan out variants;&lt;br/&gt;fuse with RRF&quot;]
+  S -- &quot;no&quot; --&gt; RAW[&quot;Use as-is&quot;]
+  RW --&gt; RET[&quot;Retrieval funnel&quot;]
+  DEC --&gt; RET
+  FAN --&gt; RET
+  RAW --&gt; RET" role="img" aria-label="The transformation decision"></div><noscript><pre>flowchart TB
+  Q["Incoming query&lt;br/&gt;(+ conversation history)"] --&gt; C{"Refers to earlier turns?&lt;br/&gt;('what about Basic?')"}
+  C -- "yes" --&gt; RW["Rewrite with history&lt;br/&gt;into a standalone question"]
+  C -- "no" --&gt; M{"Multi-part?&lt;br/&gt;('...and what happens after?')"}
+  M -- "yes" --&gt; DEC["Decompose;&lt;br/&gt;retrieve each part"]
+  M -- "no" --&gt; S{"Paraphrase-sensitive&lt;br/&gt;or jargon-heavy?"}
+  S -- "yes" --&gt; FAN["Fan out variants;&lt;br/&gt;fuse with RRF"]
+  S -- "no" --&gt; RAW["Use as-is"]
+  RW --&gt; RET["Retrieval funnel"]
+  DEC --&gt; RET
+  FAN --&gt; RET
+  RAW --&gt; RET</pre></noscript></div><figcaption><strong>The transformation decision.</strong> Run the cheap checks first: a bare follow-up pronoun needs history, a multi-part question needs decomposition, a paraphrase-sensitive query can be fanned out. Every transformation is optional and measured - the default is the raw query.</figcaption></figure>
+<p>Every branch spends query-time budget (an extra model call for a real rewriter, extra retrievals for fan-outs) to buy rank. The lesson's discipline: each branch carries a measured before/after, and the measured harm case lives alongside the wins.</p>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">The query the user typed is not the query the index needs</h2>
+<p>Two measured failures from the corpus. First, the conversation gap: a user asks "Which plans include SAML single sign-on?" and follows with "what about Basic?". Retrieval sees only the follow-up - four words, no topic - and ranks the Basic plan document (MKB-004, the doc that answers it) 14th:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>all rewrites are deterministic scripted rules so the run stays offline; a real rewriter is an LLM call over question + recent conversation, not run here.
+conversation follow-up: 'Which plans include SAML single sign-on?' then 'what about Basic?' -&gt; 'Does Basic include SAML single sign-on?'
+  ranks of the Basic plan doc MKB-004: follow-up alone=14; rewritten=2
+blind expansion drift: 'How long after issue is an invoice due?' -&gt; 'How long after issue is an invoice due, calendar days?'; gold=MKB-002; original_rank=8; rewrite_rank=15
+rewrite changes query wording, not source facts; the drift case shows an expansion that moved the query toward the wrong neighbourhood, so every rewrite rule must be measured.
+multi-query single='Can we use our own login gateway for teammates?': gold rank=6
+multi-query variant1='bring your own identity provider single sign-on': gold rank=1
+multi-query variant2='SAML single sign-on supported plans': gold rank=15
+multi-query: single recall@3=0; union recall@3=1; RRF fused rank=4
+cost arithmetic: N queries means N retrievals + N query embeddings (and N rewrite calls if an LLM writes them); 3 queries =&gt; 3 retrievals + 3 query embeddings + 3 rewrite-model calls, versus 1 each.
+decomposition (real q52, gold ['MKB-002', 'MKB-003']): combined question ranks gold docs [4, 5]
+  part 'What is the invoice due date?' ranks [1, 6]
+  part 'What happens after a recurring payment is declined?' ranks [9, 1]
+retrieve each part independently, then merge contexts and demand citations from both documents.
+HyDE scripted hypothetical='Customers can get refunds within 30 days by contacting support.'; direct-query top=invoice; hypothetical top=real; target=real
+HyDE risk: false hypothetical='Customers get refunds within 365 days automatically.'; its nearest real doc=real; the stand-in embedder cannot punish the false detail (bag-of-words average), a real sentence encoder might filter it differently.
+These are GloVe-average stand-in similarities over a tiny fixture, not evidence that HyDE works in production.
+Gao et al. describe a generated hypothetical document that captures relevance patterns but is unreal and may contain false details; an encoder embeds it to find a neighbourhood of real documents.</code></pre><div class="code-note">macOS, Python 3.12 venv; GloVe-average stand-in; scripted rewrites. Full run in the capture.</div></div>
+<p>After the rewrite composes the history into "Does Basic include SAML single sign-on?", the same document ranks 2nd. Second, the paraphrase gap: q22 asks "Can we use our own login gateway for teammates?" but the corpus says "SAML single sign-on" - the single query ranks the gold document 6th, outside a top-5 budget. The query is fine English; it is the wrong key for this index.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Meridian's support chat is multi-turn by construction</h2>
+<p>A support conversation naturally produces dependent follow-ups ("and for enterprise?", "what about Basic?"), multi-part asks ("what's the due date, and what if payment fails?"), and jargon switches mid-sentence. The corpus encodes these shapes as categories: six multi-document questions (q50-q55) that need two policy documents to answer. Query transformation is the cheapest lever available at Stage 8 - it touches only the query, requires no re-indexing, and composes with every other lesson in this module.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">Four transformations, one cost rule</h2>
+<p><strong>Conversation-aware rewriting:</strong> compose the follow-up with recent history into a standalone question ("what about Basic?" + "Which plans include SAML single sign-on?" becomes "Does Basic include SAML single sign-on?"). The rewrite must carry the <em>topic</em> forward and drop nothing that changes the ask.</p>
+<p><strong>Multi-query fan-out:</strong> generate variants of the query, retrieve for each, and fuse the rankings with RRF from <a href="hybrid-metadata.html">m11/hybrid-metadata</a>. Measured on q22: the original ranks gold 6th; variant "bring your own identity provider single sign-on" ranks it 1st; a second variant misses entirely (rank 15); the union of top-3s contains the gold (recall@3: 0 to 1) and the fused list puts it 4th.</p>
+<p><strong>Decomposition:</strong> split a genuinely multi-part question and retrieve per part. Real q52 - "What is the invoice due date, and what happens after a recurring payment is declined?" - ranks its two gold documents 4th and 5th as asked; split into the two sub-questions, each sub-question ranks its own gold document 1st.</p>
+<p><strong>HyDE (Hypothetical Document Embeddings)</strong> (Gao et al., arXiv:2212.10496, read 13 December 2026): ask a model to <em>write a fake answer passage</em>, embed that passage, and retrieve neighbours of it - because a paragraph of plausible answer-shaped text can land closer to real policy text than the terse question does. The paper's own caveat is the design's cost: the hypothetical "captures relevance patterns but is unreal and may contain false details" - you retrieve with a document containing invented specifics, so the neighbourhood can inherit the invention's errors.</p>
+<p>Because no model is available offline, the demo's entire "rewriter" is four lookup rules keyed to exact questions. Read them and notice what they cannot do: generalize. Each entry fires only for the one query it was written for:</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">The scripted rewrites, all of them (from examples/m11/qt_transformation_demo.py)</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>FOLLOWUP_REWRITES = {
+    ("Which plans include SAML single sign-on?", "what about Basic?"): "Does Basic include SAML single sign-on?",
+}
+
+MULTI_QUERY_VARIANTS = {
+    "Can we use our own login gateway for teammates?": [
+        "bring your own identity provider single sign-on",
+        "SAML single sign-on supported plans",
+    ],
+}
+
+DECOMPOSITIONS = {
+    "What is the invoice due date, and what happens after a recurring payment is declined?": [
+        "What is the invoice due date?",
+        "What happens after a recurring payment is declined?",
+    ],
+}
+
+BLIND_EXPANSIONS = {
+    "How long after issue is an invoice due?": "How long after issue is an invoice due, calendar days?",
+}</code></pre></div>
+<div class="callout key"><p class="callout-title">The cost rule</p>
+<p>N queries mean N retrievals plus N query embeddings - and N rewrite calls if a model writes the variants. The demo's arithmetic: 3 queries means 3 retrievals + 3 query embeddings + 3 rewrite-model calls, versus 1 each for the plain path. Fan-out multiplies your retrieval bill; measure the rank gain before paying it.</p>
+</div>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">Where transformation sits in the request path</h2>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  H[&quot;Conversation store&lt;br/&gt;(recent turns)&quot;] --&gt; RW[&quot;Rewriter&lt;br/&gt;(rule here; model in production)&quot;]
+  Q[&quot;User query&quot;] --&gt; RW
+  RW --&gt; Q1[&quot;Query 1&quot;] --&gt; F1[&quot;Funnel&quot;]
+  RW --&gt; Q2[&quot;Query 2&quot;] --&gt; F2[&quot;Funnel&quot;]
+  RW --&gt; Q3[&quot;Query 3&quot;] --&gt; F3[&quot;Funnel&quot;]
+  F1 --&gt; MG[&quot;Rank merge (RRF)&lt;br/&gt;or union&quot;]
+  F2 --&gt; MG
+  F3 --&gt; MG
+  MG --&gt; RR[&quot;Reranker + pack&quot;]" role="img" aria-label="Transformation in the request path"></div><noscript><pre>flowchart TB
+  H["Conversation store&lt;br/&gt;(recent turns)"] --&gt; RW["Rewriter&lt;br/&gt;(rule here; model in production)"]
+  Q["User query"] --&gt; RW
+  RW --&gt; Q1["Query 1"] --&gt; F1["Funnel"]
+  RW --&gt; Q2["Query 2"] --&gt; F2["Funnel"]
+  RW --&gt; Q3["Query 3"] --&gt; F3["Funnel"]
+  F1 --&gt; MG["Rank merge (RRF)&lt;br/&gt;or union"]
+  F2 --&gt; MG
+  F3 --&gt; MG
+  MG --&gt; RR["Reranker + pack"]</pre></noscript></div><figcaption><strong>Transformation in the request path.</strong> The index side is untouched; everything here is per-request. The merge point is where N rankings become one candidate list for the reranker.</figcaption></figure>
+<p>Transformation runs <strong>before</strong> the funnel, on the query side only: history comes from the conversation store, the rewriter (rule or model) produces 1..N standalone queries, each runs the normal retrieve-rerank-pack path from <a href="retrieval-reranking.html">m11/retrieval-reranking</a>, and multi-query results merge by rank before (or after) reranking. Nothing at index time changes - which is why transformation is the first lever teams pull when a chat surface starts failing on follow-ups, and why its failures (next) are also query-side and cheap to revert.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">Fan-out and fusion, drawn</h2>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 780 235" role="img" aria-label="One user query fans out into three queries: the original, with the gold document at rank 6, variant 1 with it at rank 1, and variant 2 with it at rank 15. The three rankings are fused with reciprocal rank fusion, which puts the gold document at rank 4. The union of the three top-3 lists contains it." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" style="width:100%;height:auto;max-width:800px"><defs><marker id="qa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><text x="30" y="26" font-size="12">The union of the three top-3 lists contains the gold document: recall@3 = 1 (the single query alone: 0).</text><rect x="30" y="100" width="160" height="56" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><text x="110" y="124" text-anchor="middle" font-size="12">user query</text><text x="110" y="144" text-anchor="middle" font-size="11" font-family="monospace">"own login gateway?"</text><line x1="190" y1="128" x2="250" y2="52" stroke="currentColor" stroke-width="1.5" marker-end="url(#qa)"/><text x="258" y="54" font-size="12" font-family="monospace" fill="var(--accent)">original query</text><text x="258" y="72" font-size="12">gold document at rank 6 (misses top-3)</text><line x1="560" y1="66" x2="596" y2="66" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="596" y1="66" x2="622" y2="112" stroke="currentColor" stroke-width="1.5" marker-end="url(#qa)"/><line x1="190" y1="128" x2="250" y2="118" stroke="currentColor" stroke-width="1.5" marker-end="url(#qa)"/><text x="258" y="120" font-size="12" font-family="monospace" fill="var(--accent)">variant 1: identity provider sso</text><text x="258" y="138" font-size="12">gold at rank 1 (hit)</text><line x1="560" y1="132" x2="596" y2="132" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="596" y1="132" x2="622" y2="124" stroke="currentColor" stroke-width="1.5" marker-end="url(#qa)"/><line x1="190" y1="128" x2="250" y2="188" stroke="currentColor" stroke-width="1.5" marker-end="url(#qa)"/><text x="258" y="190" font-size="12" font-family="monospace" fill="var(--accent)">variant 2: saml supported plans</text><text x="258" y="208" font-size="12">gold at rank 15 (miss)</text><line x1="560" y1="202" x2="596" y2="202" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="596" y1="202" x2="622" y2="136" stroke="currentColor" stroke-width="1.5" marker-end="url(#qa)"/><rect x="624" y="94" width="136" height="60" rx="6" fill="none" stroke="var(--accent)" stroke-width="2"/><text x="692" y="120" text-anchor="middle" font-weight="700">RRF fusion</text><text x="692" y="140" text-anchor="middle" font-size="12">gold at rank 4</text></svg></div><figcaption><strong>Multi-query fan-out with RRF fusion (measured q22 ranks).</strong> The original query misses the top-3; variant 1 hits rank 1; variant 2 misses (rank 15). The union of top-3s contains the gold document - recall@3 goes from 0 to 1 - and the fused list ranks it 4th: the fusion preserves the consensus instead of trusting any single list.</figcaption></figure>
+<p>Note what fusion did and did not do. It promoted a document one list ranked first and two lists ranked 6th/15th to rank 4 - consensus over any single opinion. It did <em>not</em> manufacture a top-3 hit: the fused rank 4 still misses a top-3 cut, which is why the honest summary line pairs the union result (recall@3 = 1) with the fused rank (4). Both numbers, measured, in the same output.</p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">Asking the librarian three ways</h2>
+<p>A vague question to a librarian ("that gateway thing for teammates?") gets a shrug. Rephrasing three ways - "bring your own login", "single sign-on options", "SAML plans" - gets three stacks of books; the article you need may surface in only one stack. Fusing the three result lists by rank is the librarian combining the stacks without pretending any single search was authoritative. Writing a fake summary first and asking for books like <em>that</em> (HyDE) works because summaries sound like the books - and misleads when your summary confidently invents the wrong details.</p>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">The fused ranks, by hand</h2>
+<p>Recompute the demo's fusion for the gold document with k=60. Three rankings give it positions 6, 1 and 15, so its RRF score is 1/66 + 1/61 + 1/75 = 0.01515 + 0.01639 + 0.01333 = <strong>about 0.0449</strong> (0.04488 from the unrounded fractions). The document that tops two of three lists scores, say, 1/61 + 1/61 + 1/66 = 0.04794 (a made-up example, not a measured document) - only slightly higher, because RRF at k=60 compresses differences. That is why the gold document lands at rank 4, not rank 1: one bad list (rank 15) drags the consensus. At k=0 the same three positions would contribute 1/6 + 1/1 + 1/15 = 1.2333, and the single rank-1 position supplies 81 percent of that total: with k=0 one top rank dominates, and k=60 is what flattens it. Run the fusion yourself with the exercise's k sweep and watch the gap move.</p>
+<p>The cost arithmetic is the other half of the numeric story: fan-out of 3 = 3 retrievals + 3 query embeddings (+3 rewrite calls for a model rewriter). On a latency-budgeted support assistant, that triples the retrieval stage's cost to buy, in this corpus's measurement, one category's recall going 0 to 1.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">The measured runs</h2>
+<p>The demo's scripted rewrites (labelled as rules, since no model is available offline) drive four cases; the follow-up and drift lines:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>all rewrites are deterministic scripted rules so the run stays offline; a real rewriter is an LLM call over question + recent conversation, not run here.
+conversation follow-up: 'Which plans include SAML single sign-on?' then 'what about Basic?' -&gt; 'Does Basic include SAML single sign-on?'
+  ranks of the Basic plan doc MKB-004: follow-up alone=14; rewritten=2
+blind expansion drift: 'How long after issue is an invoice due?' -&gt; 'How long after issue is an invoice due, calendar days?'; gold=MKB-002; original_rank=8; rewrite_rank=15
+rewrite changes query wording, not source facts; the drift case shows an expansion that moved the query toward the wrong neighbourhood, so every rewrite rule must be measured.
+multi-query single='Can we use our own login gateway for teammates?': gold rank=6
+multi-query variant1='bring your own identity provider single sign-on': gold rank=1
+multi-query variant2='SAML single sign-on supported plans': gold rank=15
+multi-query: single recall@3=0; union recall@3=1; RRF fused rank=4
+cost arithmetic: N queries means N retrievals + N query embeddings (and N rewrite calls if an LLM writes them); 3 queries =&gt; 3 retrievals + 3 query embeddings + 3 rewrite-model calls, versus 1 each.
+decomposition (real q52, gold ['MKB-002', 'MKB-003']): combined question ranks gold docs [4, 5]
+  part 'What is the invoice due date?' ranks [1, 6]
+  part 'What happens after a recurring payment is declined?' ranks [9, 1]
+retrieve each part independently, then merge contexts and demand citations from both documents.
+HyDE scripted hypothetical='Customers can get refunds within 30 days by contacting support.'; direct-query top=invoice; hypothetical top=real; target=real
+HyDE risk: false hypothetical='Customers get refunds within 365 days automatically.'; its nearest real doc=real; the stand-in embedder cannot punish the false detail (bag-of-words average), a real sentence encoder might filter it differently.
+These are GloVe-average stand-in similarities over a tiny fixture, not evidence that HyDE works in production.
+Gao et al. describe a generated hypothetical document that captures relevance patterns but is unreal and may contain false details; an encoder embeds it to find a neighbourhood of real documents.</code></pre><div class="code-note">Full capture: follow-up, drift, multi-query, decomposition and HyDE blocks.</div></div>
+<p>And the HyDE fixture, where the mechanism is visible in miniature: the direct query "refund period" retrieves the invoice document first (top=invoice), while the scripted hypothetical "Customers can get refunds within 30 days by contacting support." retrieves the real refund policy (top=real) - the answer-shaped text landed closer to answer-shaped policy. The risk line sits right below it: a <em>false</em> hypothetical ("within 365 days automatically") still retrieves the real policy on the stand-in embedder, and the capture is explicit that a bag-of-words average cannot punish the false detail - a real encoder might behave differently, which is exactly why HyDE needs measurement rather than faith.</p>
+<p>The fixture, as run - embed the hypothetical, rank three documents by cosine, then do the same with a deliberately false hypothetical:</p>
+<div class="code-block" data-lang="python" data-start="84"><div class="code-bar"><span class="code-title">The HyDE fixture (from examples/m11/qt_transformation_demo.py)</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>    # Hypothetical document embeddings (HyDE): query embedding vs canned hypothetical, tiny fixture.
+    hypo = "Customers can get refunds within 30 days by contacting support."
+    real = "Refund requests must be opened within 30 calendar days of the original charge."
+    wrong = "Customers get refunds within 365 days automatically."
+    query2 = "refund period"
+    docs3 = [("real", real), ("invoice", "Invoices list the billing period, subtotal, tax amount, total, and status."), ("other", "Password reset uses the account page.")]
+    hvec = emb.embed(hypo)
+    fixture_vecs = emb.embed_many([t for _, t in docs3])
+    hypo_rank = sorted(range(len(docs3)), key=lambda i: (-float(fixture_vecs[i] @ hvec), i))
+    wrong_rank = sorted(range(len(docs3)), key=lambda i: (-float(fixture_vecs[i] @ emb.embed(wrong)), i))
+    qv3 = emb.embed(query2)
+    direct = sorted(range(len(docs3)), key=lambda i: (-float(fixture_vecs[i] @ qv3), i))
+    print(f"HyDE scripted hypothetical={hypo!r}; direct-query top={docs3[direct[0]][0]}; hypothetical top={docs3[hypo_rank[0]][0]}; target=real")
+    print(f"HyDE risk: false hypothetical={wrong!r}; its nearest real doc={docs3[wrong_rank[0]][0]}; the stand-in embedder cannot punish the false detail (bag-of-words average), a real sentence encoder might filter it differently.")
+    print("These are GloVe-average stand-in similarities over a tiny fixture, not evidence that HyDE works in production.")
+    print("Gao et al. describe a generated hypothetical document that captures relevance patterns but is unreal and may contain false details; an encoder embeds it to find a neighbourhood of real documents.")</code></pre></div>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">Where each transformation earns its cost</h2>
+<ul>
+<li><strong>Chat surfaces:</strong> every second user message is a follow-up. The measured 14-to-2 rank change is the difference between an answer and an irrelevant pile; rewriting with history is the first fix to ship.</li>
+<li><strong>Jargon switchers:</strong> users say "gateway", corpora say "SAML". Fan-out with variant phrasings covers the vocabulary gap that no single query closes.</li>
+<li><strong>Multi-part asks:</strong> the q52 decomposition turned ranks 4-and-5 into 1-and-1, and the answer then needs <em>both</em> documents' citations - the grounded contract from <a href="generation-citations.html">m11/generation-citations</a> demands it.</li>
+<li><strong>Long questions:</strong> if the user's question already retrieves at rank 1, transformation can only add cost and risk - the drift case is the proof.</li>
+</ul>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Operating transformation in production</h2>
+<ul>
+<li><strong>Gate every rewrite behind measurement.</strong> The demo's drift case (rank 8 to 15 from one blind expansion) is the shape of an unmeasured "improvement"; per-variant rank deltas belong in the same dashboards as retrieval recall.</li>
+<li><strong>Budget the fan-out.</strong> Cap variants (typically 2-4), cache rewrite results for repeated query prefixes, and skip the fan-out entirely when the raw query already hits (a cheap top-1 check on the first retrieval).</li>
+<li><strong>Log the transformation chain.</strong> Original query, history used, variants, per-variant gold-less ranks - the chain is what makes a "the bot got worse after Tuesday" incident debuggable.</li>
+<li><strong>Conversation store discipline.</strong> Rewrites consume history; cap the turns used and redact per tenant - the history text is user data with the same access rules as the documents (see <a href="../16-ai-backend-engineering/auth-multitenancy.html">m16/auth-multitenancy</a>).</li>
+</ul>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Failure patterns, measured in this lesson</h2>
+<ul>
+<li><strong>Blind expansion drift.</strong> Appending "calendar days" to the invoice-due question moved the gold document from rank 8 to rank 15: the expansion pulled the query toward a different neighbourhood. Every rewrite rule needs a measured no-harm check.</li>
+<li><strong>Rewriting what was fine.</strong> Transformation on an already-good query only adds latency and a chance to drift; gate on measured need.</li>
+<li><strong>Fusion as magic.</strong> The fused rank 4 still misses a top-3 cut; fan-out widened the candidate pool (union recall 0 to 1), not the final cut. Pair the two numbers when reporting.</li>
+<li><strong>Trusting the hypothetical.</strong> HyDE retrieves with invented text; the false-hypothesis fixture shows the stand-in cannot punish false details. Use HyDE where answer-shaped text plausibly helps, and measure.</li>
+<li><strong>Decomposing into dependent parts.</strong> Splitting "compare plan A and plan B" into two independent retrievals loses the comparison; decomposition fits questions whose parts are answerable separately (q52), not every compound sentence.</li>
+</ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">The four transformations compared</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Transformation</th><th>Buys (measured here)</th><th>Costs</th></tr></thead>
+<tbody>
+<tr><td>History-aware rewrite</td><td>Follow-up gold doc: rank 14 to 2</td><td>Needs a rewriter (model call in production) and conversation state</td></tr>
+<tr><td>Multi-query fan-out + RRF</td><td>q22 recall@3: 0 to 1 (union); fused rank 4</td><td>N retrievals + N embeddings + N rewrite calls; fusion can still miss the cut</td></tr>
+<tr><td>Decomposition</td><td>q52 gold ranks 4-and-5 to 1-and-1</td><td>Only fits independently-answerable parts; merged context doubles</td></tr>
+<tr><td>HyDE</td><td>Answer-shaped retrieval when queries are terse</td><td>Generates false details; extra model call; needs a strong embedder to shine</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Other query-side levers</h2>
+<p><strong>Step-back prompting:</strong> rewrite to a more general question ("what about Basic?" becomes "how do plan tiers differ for SAML?") when the specific ask retrieves nothing. <strong>Feedback retrieval loops:</strong> retrieve, let a model judge which hits are relevant, re-retrieve with the judge's terms - a mini-iteration that spends more latency. <strong>Fine-tuned query embedders:</strong> train the embedder on your domain's paraphrase pairs so "gateway" meets "SAML" without rewriting - the expensive, durable version of variant 1. <strong>Personalisation and context injection:</strong> pre-filling workspace or plan metadata into the query is a transformation too - with the same access-control rules as filters (<a href="hybrid-metadata.html">m11/hybrid-metadata</a>). <a href="advanced-rag.html">m11/advanced-rag</a> wraps all of this in agentic loops that decide per-query which lever to pull.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why can a follow-up like 'what about Basic?' fail retrieval, and what fixes it?</summary><div class="answer">
+<p>Retrieval sees four words with no topic: the term 'Basic' alone ranked the plan document 14th on this corpus because nothing else in the query matches policy vocabulary. The fix is conversation-aware rewriting - compose the history into a standalone question ("Does Basic include SAML single sign-on?"), which measured rank 2. The rewrite needs the history's topic and the follow-up's target, which is why the conversation store is part of the retrieval path.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does multi-query retrieval do, and what does it cost?</summary><div class="answer">
+<p>Generate N variants of the query (paraphrases, expansions), retrieve for each, and fuse the N rankings with RRF (sum of 1/(k+rank) per list). Measured: single query recall@3 was 0, the union of the three top-3 lists was 1, fused rank 4. Cost: N retrievals, N query embeddings, and N rewrite-model calls if a model writes variants - roughly triple the retrieval stage for this fan-out of three.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>When is decomposition the right transformation?</summary><div class="answer">
+<p>When the question contains independently answerable parts whose answers are needed together: "What is the invoice due date, and what happens after a recurring payment is declined?" measured gold ranks 4-and-5 whole, 1-and-1 split. It is wrong for parts that depend on each other ("compare plan A and B" needs both in one context for one comparison), and it doubles the context you must pack and cite.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Explain HyDE and its documented weakness.</summary><div class="answer">
+<p>HyDE asks a model to write a hypothetical answer passage, embeds that passage, and retrieves neighbours of it - because answer-shaped text can sit closer to answer-shaped policy than a terse question does (measured here: the direct query retrieved the invoice doc first; the hypothetical retrieved the real refund policy). The weakness is in the original paper (Gao et al., arXiv:2212.10496): the hypothetical "captures relevance patterns but is unreal and may contain false details", so you retrieve with invented text whose errors can shape the neighbourhood.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>A teammate adds a synonym-expansion rule that improves several test queries. What must be true before it ships?</summary><div class="answer">
+<p>A measured no-harm check over the full labelled question set, per category - the lesson's drift case is the counterexample (one blind expansion moved a gold document from rank 8 to rank 15 while, presumably, helping the queries it was written for). Ship with: the rule's scope explicit (which triggers, which expansions), per-category before/after ranks, a log line for every rewrite, and a config flag to disable it without a deploy. An improvement that is not measured against harm is a hypothesis wearing a green test.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Fan-out improved union recall@3 from 0 to 1 but the fused rank was 4. What happened, and what would you change?</summary><div class="answer">
+<p>The gold document appeared in one variant's top-3 (rank 1) while the other two lists ranked it 6th and 15th, so RRF's consensus placed it 4th - above where the original query put it, but outside the top-3 cut this pipeline consumes. The union says the information is reachable; the fusion says the consensus is not strong enough. Options: widen the final cut (consume top-5), increase the variant count or quality (a better variant ranks gold higher, strengthening consensus), or apply the reranker from the reranking lesson over the unioned candidates - which is exactly the second-stage pattern measured there.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Hands-on exercise: rewrite, fan out, fuse, cost it</h2>
+<p>Reference solution: <code>examples/m11/solutions/query_transformation_exercise.py</code> (capture <code>m11/qt_exercise</code>). Predict before running; about thirty minutes:</p>
+<ol>
+<li><strong>Follow-up:</strong> given the history "What is the refund window?" and the follow-up "and for enterprise?", write the standalone rewrite a retriever could use without the history. (The rank gain from history-aware rewriting was measured in the demo on the full corpus: rank 14 to 2.)</li>
+<li><strong>Fan out:</strong> write three variants for a paraphrase question, compute per-variant recall@3, then fuse with RRF at k=60. What rank does the gold document reach?</li>
+<li><strong>Cost it:</strong> print the cost arithmetic for your fan-out: retrievals, query embeddings, rewrite calls - versus the plain path.</li>
+<li><strong>Drift check:</strong> apply the expansion rule to "refund window for hardware repairs", a query the corpus vocabulary already matches. Did any rank get worse? Why must the check still run before the rule ships?</li>
+</ol>
+<details class="hint"><summary>What the reference solution printed (look after you have tried)</summary><div class="hint-body">
+<p>The follow-up "and for enterprise?" with history rewrites to "What is the refund window? enterprise?" - the deterministic rule concatenates history and tail; a real LLM rewriter would receive the question and the recent turns (not run here). The three variants rank the gold kb-1 at 2, 1 and 1: per-query recall@3 = [1, 1, 1], union recall@3 = 1, RRF-fused rank 1. Cost: 3 retrievals + 3 query embeddings (+ 3 rewrite model calls if an LLM writes them) versus 1 each. The drift expansion moved kb-1 from rank 2 to 1 - no harm on this four-document toy corpus, but the same expansion shape measured rank 8 to 15 on the full corpus in the demo: a pass on toy data is not a pass on real data. Full output in the capture.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">What a senior engineer worries about</h2>
+<div class="callout warn"><p class="callout-title">What this stand-in does not show</p>
+<p>Every rewrite in the demo is a hand-scripted rule keyed to specific questions, labelled as such in the output - a real rewriter is a model call over question + history + constraints, with its own latency, cost and failure modes, <strong>not run here</strong>. The GloVe-average stand-in produces the ranks quoted; a production sentence-embedder changes them, though the pattern (follow-ups fail without history, paraphrases miss lexically, drift harms) is the reason these techniques exist. The HyDE fixture is a canned hypothetical over three documents - no generation model wrote it, and the paper's numbers are quoted from its reported settings. The corpus's question categories are synthetic by design; transformation gains on them are demonstration-scale, and the per-variant costs are counted, not metered.</p>
+</div>
+<ul>
+<li><strong>Transformation is a measured lever, not a default.</strong> The drift case is in the same capture as the wins; a change that helps one category must show its no-harm evidence on the rest.</li>
+<li><strong>Cost is per-request and compounds.</strong> Fan-out multiplies retrieval, embedding and rewrite calls on every chat turn; caps and skip-conditions are product decisions, not implementation details.</li>
+<li><strong>The conversation store is now in the retrieval path.</strong> History quality (stale turns, cross-tenant leakage) becomes retrieval quality; treat it with the same access-control rigour as the corpus.</li>
+</ul>
+</section>
+
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stage 8: Meridian's chat learns to ask better questions</header>
+<p>Meridian's support chat runs the transformation ladder before the funnel: compose follow-ups with recent history (the measured 14-to-2 fix), fan out variants for paraphrase-sensitive asks and fuse with RRF, decompose genuine multi-part questions and require citations from both documents, and skip everything when the raw query already retrieves at rank 1. The blind-expansion drift case is a permanent regression test: any new rewrite rule ships with per-category rank deltas. Record in <code>PROJECT_TRACKER.md</code>: the rewrite rules with their measured deltas, the fan-out cap and skip condition, and the conversation-store retention rule.</p>
+</div>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m11/query-transformation" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="generation-citations.html"><span class="dir">Previous</span><span class="ttl">Grounded generation and citations</span></a><a class="next" href="advanced-rag.html"><span class="dir">Next</span><span class="ttl">Advanced RAG: Graph RAG and agentic RAG</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

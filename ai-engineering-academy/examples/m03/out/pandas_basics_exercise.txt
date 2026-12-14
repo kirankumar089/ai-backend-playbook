@@ -1,0 +1,32 @@
+== part 1: Adelie on Dream with bill_length_mm above 40 ==
+by mask: 17 rows | by query: 17 rows
+bill lengths of those rows: [40.2, 40.2, 40.3, 40.6, 40.7, 40.8, 40.8, 40.9, 41.1, 41.1, 41.1, 41.3, 41.5, 42.2, 42.3, 43.2, 44.1]
+
+== part 2: bill_ratio = bill_length_mm / bill_depth_mm ==
+the three highest ratios:
+  row 307: 3.61 (Gentoo, Biscoe)
+  row 240: 3.51 (Gentoo, Biscoe)
+  row 253: 3.51 (Gentoo, Biscoe)
+mean bill_ratio by species (three masks - the loop previews groupby in the next lesson):
+  Adelie: 2.12
+  Gentoo: 3.18
+  Chinstrap: 2.65
+
+== part 3: island counts and shares ==
+island
+Biscoe       168
+Dream        124
+Torgersen     52
+Biscoe share: 0.488 | via normalize: 0.488
+
+== part 4: the alignment puzzle ==
+a = {'mon': 10, 'tue': 20, 'wed': 30} | b = {'tue': 1, 'thu': 2}
+a + b aligns by label: tue has both (20+1=21), mon and wed have no partner -> NaN, thu too:
+mon     NaN
+thu     NaN
+tue    21.0
+wed     NaN
+
+== part 5: loc vs iloc after sort_values ==
+heaviest penguin by POSITION (iloc[0]): Gentoo 6300 g
+row with LABEL 0 (loc[0]) is still the file's first row: Adelie 3750 g <- sort_values moved rows, labels moved WITH them

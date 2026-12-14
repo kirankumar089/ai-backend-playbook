@@ -1,0 +1,9 @@
+glove hit@3 46/56, keyword 46/56 - same total, different profiles
+  buried       glove 0/1  keyword 1/1
+  conflict     glove 5/5  keyword 5/5
+  exact-value  glove 8/10  keyword 10/10
+  lexical      glove 15/16  keyword 15/16
+  multi-doc    glove 5/6  keyword 6/6
+  negation     glove 3/4  keyword 4/4
+  paraphrase   glove 10/14  keyword 5/14
+64 labelled questions: 56 answerable + 8 unanswerable; the 8 need refusal scoring, not hit@3 (lesson eval_generation_metrics: reply-correct 21/56)

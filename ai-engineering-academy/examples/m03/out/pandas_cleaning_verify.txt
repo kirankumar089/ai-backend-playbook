@@ -1,0 +1,12 @@
+PASS 2,000 rows out (2,000 known tickets)
+PASS ticket_id unique on every row
+PASS exactly three plan values
+PASS no negative first_response_min left
+PASS no satisfaction == 9 left
+PASS every created_at parsed (no NaT)
+PASS satisfaction only 1..5 or missing
+PASS open tickets have no resolution time
+plan counts {'free': 1080, 'pro': 673, 'enterprise': 247} match the planted truth
+unit errors found: 12 | all 12 planted ids found: True
+
+ALL CHECKS PASSED

@@ -1,0 +1,304 @@
+<lede>Every backend problem, from a slow query to a service that falls over at 8:00 on Monday, eventually comes down to the same thing: a processor waiting for data that is not close enough. This lesson builds the mental model of a computer that the rest of the academy stands on.</lede>
+
+<objectives>
+<li>Describe how a CPU runs a program: fetch, decode, execute, repeat, billions of times a second</li>
+<li>Explain why computers have a memory <em>hierarchy</em> (registers, caches, RAM, storage) and roughly how much slower each level is</li>
+<li>Predict when two pieces of code doing identical work will run at very different speeds, and show it with a measurement</li>
+<li>Tell apart "the CPU is busy computing" from "the CPU is busy waiting", and know which tool answers which question</li>
+</objectives>
+
+<prereq>Nothing. This is the first lesson. You only need JDK 21 so you can run the example (<code>javac</code> and <code>java</code> on your path). Abbreviations are expanded the first time they appear.</prereq>
+
+<step id="what" title="A computer is a CPU, a short-term memory and a long-term memory">
+<p>Strip away the screen, the operating system and the frameworks, and a computer does one thing: it follows a list of tiny instructions, one after another, extremely fast. Three parts matter to a backend engineer.</p>
+<div class="cols-3">
+<div class="card"><h4>CPU</h4><p>The <span class="term">central processing unit</span> is the worker. It reads one instruction at a time (add these two numbers, compare these, copy this value) and carries it out. A modern CPU has several <strong>cores</strong>, and each core can follow its own list of instructions at the same time as the others.</p></div>
+<div class="card"><h4>RAM</h4><p><span class="term">Random-access memory</span> is the short-term memory. It holds the program that is running and the data it is using right now. It is fast, but it <strong>forgets everything when power is lost</strong>, and a server has gigabytes of it, not terabytes.</p></div>
+<div class="card"><h4>Storage</h4><p>An <span class="term">SSD</span> (solid-state drive) is the long-term memory. It keeps data with the power off and holds terabytes cheaply. The price is speed: it is roughly a thousand times slower than RAM.</p></div>
+</div>
+<p>A fourth thing sits <em>between</em> the CPU and RAM: <span class="term">caches</span>, small and very fast memories built into the CPU chip. You never address them directly, yet they decide how fast most programs run. Most of this lesson is about them.</p>
+<p>All data is stored as <strong>bits</strong> (a 0 or a 1). Eight bits make a <strong>byte</strong>, the unit we count memory in. A Java <code>int</code> is 4 bytes. A clock speed of 3 GHz (gigahertz) means the CPU's internal clock ticks three billion times a second, and each tick is the time unit in which it can do a small piece of work.</p>
+<diagram title="The fetch-decode-execute cycle" caption="Whatever you write (Java, Python, SQL) ends up as machine instructions that a core runs through this loop. The program counter is a small register that always holds the address of the next instruction.">
+flowchart LR
+  PC["Program counter<br/>address of the<br/>next instruction"] --> F["1. Fetch<br/>read the instruction<br/>from memory"]
+  F --> D["2. Decode<br/>which operation?<br/>which operands?"]
+  D --> E["3. Execute<br/>add, compare,<br/>load or store"]
+  E --> W["4. Write back<br/>result goes to a<br/>register or memory"]
+  W -->|"advance the counter and repeat"| PC
+</diagram>
+<callout type="key" title="The one idea to keep">
+<p>The CPU can only compute on data that is <strong>inside the CPU</strong>, in registers. Every other kind of memory exists to feed it. How far the data has to travel to reach the CPU determines how long the CPU waits.</p>
+</callout>
+</step>
+
+<step id="why" title="Why we need several kinds of memory instead of one">
+<p>If one kind of memory were fast, huge, permanent and cheap, computers would have only that. No such thing exists, because the properties pull against each other.</p>
+<ul>
+<li><strong>Fast memory is physically large per bit and expensive.</strong> The fastest memory (SRAM, <em>static</em> RAM, used for registers and caches) needs about six transistors to store one bit. RAM (DRAM, <em>dynamic</em> RAM) needs one transistor and one tiny capacitor, so it packs far more bits into the same space and money, but it is slower and its charge leaks, so it must be refreshed constantly and is lost on power-off.</li>
+<li><strong>Permanent memory is slower again,</strong> because it has to hold its state without power.</li>
+<li><strong>The CPU got faster much more quickly than RAM did.</strong> Over decades, CPU speed grew far faster than memory latency improved. By the time a CPU has asked RAM for a value, it could already have executed hundreds of instructions. Engineers call this gap the <span class="term">memory wall</span>.</li>
+</ul>
+<p>The industry's answer is a <strong>hierarchy</strong>: a tiny amount of very fast memory close to the CPU, a bit more of slightly slower memory behind it, and so on down to storage. It works because of a property of real programs, <span class="term">locality</span>:</p>
+<ul>
+<li><strong>Temporal locality:</strong> data used a moment ago is likely to be used again soon (a loop counter, a configuration object).</li>
+<li><strong>Spatial locality:</strong> data next to what you just used is likely to be used next (the next element of an array, the next field of an object).</li>
+</ul>
+<p>If most accesses hit the small fast memory, the average cost looks close to the fast level while the capacity looks like the big slow level. That is the whole trick, and the same trick returns later in this academy as the Redis cache (Module 9), the database buffer pool (Module 4) and the CDN (Module 9).</p>
+</step>
+
+<step id="internals" title="What is inside: registers, caches, RAM, storage">
+<p>Starting from the CPU and moving outward, each level is bigger, slower and cheaper per byte than the one before. The figures below are <strong>orders of magnitude</strong>; exact values vary by chip and by generation.</p>
+<diagram title="The memory hierarchy" caption="Read top to bottom: each step down is roughly 10 to 1000 times slower and much larger. Typical figures only; the point is the ratios, not the exact numbers.">
+flowchart TB
+  R["Registers<br/>inside the core · under 1 ns · a few hundred bytes"]
+  C1["L1 cache<br/>per core · about 1 ns · tens of KiB"]
+  C2["L2 / L3 cache<br/>on the chip · a few to tens of ns · MiB"]
+  RAM["Main memory (RAM)<br/>about 100 ns · gigabytes · volatile"]
+  SSD["SSD storage<br/>about 100 µs · terabytes · persistent"]
+  NET["Another machine over the network<br/>0.5 ms in a data centre, 100 ms+ across continents"]
+  R --> C1 --> C2 --> RAM --> SSD --> NET
+</diagram>
+<widget name="latency-scale" title="Feel the gaps: how slow is each step?"/>
+<h3>Cache lines: memory moves in blocks, not bytes</h3>
+<p>When the CPU needs one byte that is not in cache, hardware does not fetch one byte. It fetches a whole <span class="term">cache line</span>: a block of consecutive bytes, 64 bytes on most x86 chips. The Apple chip this academy was written on reports 128 bytes (see the box below). A 4-byte <code>int</code> therefore arrives together with its neighbours, and the next 15 to 31 reads of neighbouring <code>int</code>s are served straight from cache.</p>
+<p>That is spatial locality implemented in hardware, and it explains why the <em>order</em> in which you touch memory matters as much as how many operations you do. A CPU also has a <strong>prefetcher</strong> that notices a sequential pattern and starts loading the next lines before you ask.</p>
+<p>When the data is in cache it is a <span class="term">cache hit</span>. When it is not, it is a <span class="term">cache miss</span>, and the core stalls (or finds other work to do) while the line travels in from a lower level. A hit costs a few cycles. A miss to RAM costs on the order of a hundred nanoseconds, or hundreds of cycles.</p>
+<deep title="See your own machine's numbers">
+<p>Ask the operating system what your CPU reports. On macOS:</p>
+<codeblock lang="bash" title="terminal">
+sysctl -n hw.cachelinesize hw.l1dcachesize hw.l2cachesize
+</codeblock>
+<output cmd="sysctl -n hw.cachelinesize hw.l1dcachesize hw.l2cachesize" note="Apple M5, 10 cores. Values are bytes: 128-byte lines, 64 KiB L1 data cache, 6 MiB L2 cache. Apple's chips also have further shared cache levels that this command does not show.">
+128
+65536
+6291456
+</output>
+<p>On Linux use <code>lscpu | grep -i cache</code> or <code>getconf -a | grep CACHE</code>. Notice the capacities: L1 holds tens of kilobytes. Your program's data is almost always far bigger, so <em>which</em> data stays close, and in what order you walk through it, is what the hierarchy is really about.</p>
+</deep>
+</step>
+
+<step id="how" title="From a double-click to a result: the lifecycle of a program">
+<p>A program on disk is just bytes in a file. To run it, those bytes have to move inward through the hierarchy. Here is the full journey when you run <code>java CacheLocalityDemo</code>.</p>
+<diagram title="Running a program, step by step" caption="Storage is read once to load the program. After that, the CPU works almost entirely against RAM through its caches. The loop in the middle repeats for every instruction.">
+sequenceDiagram
+  participant You as You at the terminal
+  participant OS as Operating system
+  participant SSD as Storage (SSD)
+  participant RAM as Main memory (RAM)
+  participant CPU as CPU and its caches
+  You->>OS: run java CacheLocalityDemo
+  OS->>SSD: find and read the program file
+  SSD-->>RAM: copy the code into memory
+  OS->>CPU: point the program counter at the first instruction
+  loop for every instruction
+    CPU->>RAM: fetch via the caches
+    RAM-->>CPU: a whole cache line
+    CPU->>CPU: decode, execute
+  end
+  CPU->>RAM: write the results
+  OS->>You: print the output
+</diagram>
+<ol class="steps">
+<li><strong>The operating system finds the program in storage.</strong> The file lives on the SSD. (Strictly, <code>java</code> is itself a program, the JVM, and it then loads your <code>.class</code> files; Lesson 3 covers that. The principle is the same.)</li>
+<li><strong>It copies the code into RAM.</strong> The CPU cannot execute directly from the SSD, because the SSD is far too slow to feed it. Storage is read once, then everything runs from memory.</li>
+<li><strong>It tells a core where to start.</strong> The program counter is set to the first instruction.</li>
+<li><strong>The fetch-decode-execute loop runs.</strong> Each fetch goes through the caches; a miss pulls a whole line in from RAM.</li>
+<li><strong>Results are written back,</strong> and the operating system gets control again to show the output, close files and release the memory.</li>
+</ol>
+<p>Notice what is <em>not</em> in that list: your program never talks to the SSD, the screen or the network directly. It asks the operating system to do it. That boundary is the subject of the next lesson.</p>
+</step>
+
+<step id="visual" title="Same work, different order: why access pattern matters">
+<p>Here is the experiment the lesson hinges on. A 4096 by 4096 grid of <code>int</code>s is 64 MiB. We add up every number twice, once row by row and once column by column. Both versions perform exactly 16.7 million additions. Before you look at the result, ask yourself: will one be faster?</p>
+<diagram title="Two ways to walk the same grid" caption="Java stores each row of an int[][] as one contiguous block, so walking along a row touches neighbouring memory. Walking down a column jumps about 16 KiB between reads, so each read lands in a different cache line.">
+flowchart TB
+  subgraph ROW["Row by row: neighbours arrive together"]
+    direction TB
+    A1["read grid[0][0]<br/>miss: load a whole line"] --> A2["next ~31 reads<br/>are cache hits"] --> A3["line used up:<br/>load the next line"]
+  end
+  subgraph COL["Column by column: every read needs a fresh line"]
+    direction TB
+    B1["read grid[0][0]<br/>miss: load a line"] --> B2["read grid[1][0]<br/>different line,<br/>16 KiB away"] --> B3["read grid[2][0]<br/>another line,<br/>16 KiB away"] --> B4["after 4096 rows the<br/>first line is evicted"]
+  end
+</diagram>
+<p>In the <strong>row-by-row</strong> walk one line fetched from RAM serves about 32 reads (128 bytes divided by 4 bytes per <code>int</code>): one miss, then about 31 hits. In the <strong>column-by-column</strong> walk a line is fetched, one <code>int</code> out of it is used, and by the time we come back for the next column the line has been pushed out by 4095 others. Almost every read pays the full trip to RAM.</p>
+</step>
+
+<step id="analogy" title="A desk, a bookshelf and a library across town">
+<p>You are writing a report. The pages you are actively reading are <strong>in your hands</strong> (registers). The books you are using this hour are <strong>open on the desk</strong> (cache). The rest of your reference books are <strong>on the shelf across the room</strong> (RAM). The big archive is <strong>in a library in the next town</strong> (SSD), and a specialist's notes are <strong>in a library in another country</strong> (another server).</p>
+<p>Two things make the analogy useful:</p>
+<ul>
+<li><strong>You never fetch one sentence.</strong> A trip to the shelf returns a whole book, because the next sentence you need is almost certainly on the same page. That is the cache line. Reading a book front to back is efficient; opening 4,096 different books to read their first line each is not, even if the total number of words read is identical. That is column-by-column.</li>
+<li><strong>Desk space is limited,</strong> so bringing in a new book means pushing one off. If you keep cycling through more books than fit, you spend your day walking to the shelf. This is exactly what happens to a database whose working data no longer fits in RAM.</li>
+</ul>
+</step>
+
+<step id="example" title="Measure it: the cache locality experiment">
+<p>Nothing in this academy asks you to take a claim on trust, so here is the experiment in full. The two methods differ only in which loop is outside.</p>
+<codeblock src="examples/m01/CacheLocalityDemo.java" lines="13-31" level="learning" hl="4-5,14-15"/>
+<ol class="code-notes">
+<li><code>sumRowMajor</code>: the inner loop varies <code>c</code>, the <em>column</em> index, so consecutive reads are <code>grid[r][0]</code>, <code>grid[r][1]</code>, <code>grid[r][2]</code>. Those are neighbours in memory.</li>
+<li><code>sumColumnMajor</code>: the loops are swapped. The inner loop varies <code>r</code>, so consecutive reads are <code>grid[0][c]</code>, <code>grid[1][c]</code>, <code>grid[2][c]</code>, each in a different row array, about 16 KiB apart.</li>
+<li>Both return the same sum. The arithmetic is identical; only the order of memory accesses changes.</li>
+</ol>
+<p>The full file also does a warm-up (so the JVM's just-in-time compiler has optimised both methods before we time them) and reports the best of five timed passes. Run it:</p>
+<codeblock lang="bash" title="terminal">
+cd examples/m01
+javac -d /tmp/m01 CacheLocalityDemo.java
+java -cp /tmp/m01 CacheLocalityDemo
+</codeblock>
+<output cmd="java -cp /tmp/m01 CacheLocalityDemo" note="Measured on an Apple M5 (10 cores), JDK 21, best of 5 timed passes in one run. Your absolute numbers will differ; the direction and the rough ratio should not.">
+matrix: 4096 x 4096 ints (64 MiB)
+row-major    (sequential):    3.9 ms   sum=2139095040
+column-major (strided)   :   24.8 ms   sum=2139095040
+column-major is 6.3x slower for identical work
+</output>
+<p>Same additions, same result, <strong>6.3 times slower</strong>. Nothing about the algorithm changed. Only the path through memory did.</p>
+<callout type="warn" title="What this experiment does and does not prove">
+<p>The 6.3x is measured. The <em>explanation</em> (cache lines and prefetching) is the standard one and fits the result, but I did not count cache misses with a hardware profiler, so I have not isolated it. The ratio is also nowhere near 32, partly because modern cores keep many memory requests in flight at once, which hides some of the latency. Treat "memory access order explains most of it" as well supported, and the exact split between causes as unmeasured. Exercise 3 below shows you how to test the explanation yourself.</p>
+</callout>
+</step>
+
+<step id="enterprise" title="Where this shows up in real backend systems">
+<p>You will rarely write a nested loop over a 64 MiB grid in a web service, but the same principle appears constantly at a larger scale.</p>
+<h3>The database "working set" cliff</h3>
+<p>A database like PostgreSQL keeps recently used data pages in RAM (its own buffer cache plus the operating system's page cache). While the data your queries touch, the <span class="term">working set</span>, fits in RAM, queries run in microseconds to milliseconds. When the working set grows past RAM, the same query starts reading from the SSD, which is around a thousand times slower per access, and latency can jump from milliseconds to seconds <em>with no code change and a mostly idle CPU</em>. This is one of the most common "it was fine last month" production incidents.</p>
+<diagram title="The working-set cliff" caption="Same query, same code. On the left the data it needs is in RAM. On the right the table has grown, pages are evicted, and each read becomes a trip to the SSD. CPU utilisation barely moves; latency does.">
+flowchart LR
+  subgraph FIT["Working set fits in RAM"]
+    Q1["Query"] --> B1["RAM page cache<br/>hit: about 100 ns"]
+  end
+  subgraph BIG["Working set larger than RAM"]
+    Q2["Same query"] --> B2["RAM page cache<br/>miss"] --> S2["SSD read<br/>about 100 µs"]
+  end
+</diagram>
+<campushub title="CampusHub, Stage 0: will the data fit?">
+<p>CampusHub is at the very start: a small Java program. Do a back-of-envelope estimate (we will make this a proper skill in Module 16). One student record is perhaps 200 bytes. A school with 2,000 students is about 400 KB, which fits comfortably inside the 6 MiB L2 cache reported above. A platform with 4 million students is about 800 MB: it fits in a server's RAM, but not in any CPU cache. And a decade of attendance records, at hundreds of millions of rows, will <em>not</em> fit in RAM on a modest server.</p>
+<p>So the design question is never just "how many operations"; it is "what has to be where, and how far does it travel". That question will shape our caching (Module 9), our database indexes (Module 4) and our hardware choices (Module 13).</p>
+</campushub>
+<h3>Other places the hierarchy is hiding</h3>
+<ul>
+<li><strong>Java heap sizing.</strong> A JVM with a heap bigger than the RAM you actually have starts swapping to disk and stalls (Lesson 4).</li>
+<li><strong>Redis.</strong> It is, in essence, "keep the hot data in RAM instead of asking the database, which is on the SSD, which is across the network" (Module 9).</li>
+<li><strong>Columnar storage and analytics databases</strong> store each column contiguously for the same locality reason as our row-major loop.</li>
+</ul>
+</step>
+
+<step id="mistakes" title="What people commonly get wrong">
+<callout type="misconception" title="&quot;100% CPU means the CPU is working hard&quot;">
+<p>CPU utilisation measures the fraction of time a core was <em>not idle</em>. A core stalled waiting for memory counts as busy. A program that is memory-bound can show 100% CPU while doing very little useful work. Utilisation tells you the CPU is occupied, not that it is productive.</p>
+</callout>
+<ul>
+<li><strong>"SSDs are fast, so storage is almost like RAM."</strong> SSDs are dramatically faster than spinning disks, and still around a thousand times slower than RAM for a random read. Treating them as equivalent is how working-set cliffs happen.</li>
+<li><strong>"More RAM always makes it faster."</strong> Only if the program was actually missing RAM. If the bottleneck is a lock, a slow external call or a bad query, extra RAM does nothing.</li>
+<li><strong>"Big-O tells me everything."</strong> Two algorithms with the same O(n) can differ many times over because of memory layout, as the experiment shows. Big-O tells you how cost <em>grows</em>; constant factors decide who wins at your actual size.</li>
+<li><strong>The opposite mistake: premature micro-optimisation.</strong> Most backend request time is spent waiting on the network and the database, not in tight loops. Rewriting a loop for cache friendliness in a handler that spends 99% of its time in a SQL call is wasted effort. Measure first.</li>
+<li><strong>Timing code without warm-up.</strong> Java and Python code run slower for the first few iterations (class loading, JIT compilation, cold caches). A single <code>System.nanoTime()</code> pair around a method call usually measures start-up noise. This is why the demo warms up and repeats.</li>
+</ul>
+</step>
+
+<step id="when" title="When this knowledge matters, and when it does not">
+<div class="cols-2">
+<div class="card good"><h4>Think about the hierarchy when</h4>
+<ul>
+<li>Processing large collections in memory on a hot path (batch jobs, report generation, aggregations)</li>
+<li>Sizing a database server, a cache, or a JVM heap</li>
+<li>Latency is bad but CPU is low (suspect waiting: memory, disk, network)</li>
+<li>Choosing a data structure for millions of items</li>
+<li>Estimating whether a design will fit on one machine</li>
+</ul></div>
+<div class="card bad"><h4>Do not bother when</h4>
+<ul>
+<li>The code runs on small data (hundreds of items)</li>
+<li>The request is dominated by a network or database call</li>
+<li>You have not measured and are guessing at a bottleneck</li>
+<li>Readability would suffer for a gain nobody can observe</li>
+</ul></div>
+</div>
+<p>A useful rule: <strong>design for the hierarchy, tune with a profiler.</strong> Choose sensible layouts and keep hot data small up front, but do not rewrite working code on a hunch.</p>
+</step>
+
+<step id="alternatives" title="Alternatives and trade-offs">
+<p>When a program is slow because data is too far away, there are only a few levers. Each trades something.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Approach</th><th>What it does</th><th>Cost / trade-off</th></tr></thead>
+<tbody>
+<tr><td>Change the access pattern (loop order, batching)</td><td>Uses each fetched line fully</td><td>Free, but requires understanding the data layout</td></tr>
+<tr><td>Use a more compact data structure (<code>int[]</code> instead of a list of objects)</td><td>More useful data per cache line</td><td>Less convenient code, fewer language features</td></tr>
+<tr><td>Add RAM (scale up)</td><td>Larger working set stays close</td><td>Costs money, has a ceiling, helps only if RAM was the problem</td></tr>
+<tr><td>Add a cache layer (e.g. Redis)</td><td>Keeps hot results in memory, away from the database</td><td>Stale data, invalidation bugs, a new component to run (Module 9)</td></tr>
+<tr><td>Move work to more machines (scale out)</td><td>Each machine's working set is smaller</td><td>Network hops are the slowest level of all; consistency gets hard (Module 13)</td></tr>
+</tbody></table></div>
+<p>Notice the pattern: nearly every scaling technique in this academy is a way of bringing the right data closer to the code that needs it, or doing less work on distant data. Recognising which level of the hierarchy a problem lives at tells you which lever to pull.</p>
+</step>
+
+<step id="interview" title="Interview perspective">
+<qa level="fundamental" q="What is the difference between RAM and storage, and why do we need both?">
+<p>RAM is fast (roughly 100 ns access) and <strong>volatile</strong>: it loses its contents when power is lost. Storage (an SSD or disk) is persistent and much cheaper per byte, but around a thousand times slower. The CPU can only work on data that has been loaded into RAM, so programs are loaded from storage into RAM to run, and data that must survive a restart is written back to storage. We need both because no technology is simultaneously fast, large, cheap and permanent.</p>
+</qa>
+<qa level="fundamental" q="What is a CPU cache and why does it exist?">
+<p>A cache is a small, very fast memory inside the CPU chip that holds copies of recently used data and instructions. It exists because the CPU is much faster than RAM: without caches it would spend most of its time waiting. It works because programs show locality: they reuse recent data and use data near what they just used. Caches fetch whole cache lines (commonly 64 bytes) so that neighbouring data is already present when needed.</p>
+</qa>
+<qa level="intermediate" q="Two loops perform exactly the same number of additions over the same 2D array, but one is several times slower. Why?">
+<p>The slow loop has poor spatial locality. A 2D array is stored row after row, so walking along a row reads adjacent memory and each cache line fetched serves many consecutive reads. Walking down a column jumps a whole row's worth of bytes each step, so nearly every read lands in a different line, and a line can be evicted before it is used again. The arithmetic is identical; the number of trips to RAM is not. A good answer adds the caveat that the exact ratio depends on the hardware, the array size relative to cache sizes, and prefetching.</p>
+</qa>
+<qa level="intermediate" q="A process shows 100% CPU, but throughput is poor. What are the possible explanations?">
+<p>CPU utilisation counts any time the core is not idle, including time stalled on memory. So 100% can mean: genuine computation (CPU-bound); heavy cache misses (memory-bound); busy-waiting or spinning on a lock; excessive garbage-collection work; or too many threads causing constant context switching. To tell them apart you would look at a profiler (where is time spent), hardware counters such as instructions-per-cycle and cache-miss rate, GC logs, and thread dumps. Low instructions-per-cycle with high utilisation is the signature of waiting on memory.</p>
+</qa>
+<qa level="advanced" q="Why is iterating a LinkedList usually slower than iterating an ArrayList, even though both are O(n)?">
+<p>An <code>ArrayList</code> stores its element references in one contiguous array, so iteration is sequential and the prefetcher can run ahead. A <code>LinkedList</code> allocates a separate node object for every element, scattered across the heap; each step follows a pointer to an unpredictable address, so every hop is likely a cache miss and the prefetcher cannot help. A nuance worth stating: in an <code>ArrayList&lt;Student&gt;</code> the <em>references</em> are contiguous but the <code>Student</code> objects they point to may still be scattered, so the advantage is real but smaller than for an <code>int[]</code>.</p>
+</qa>
+<qa level="advanced" q="A query ran in 5 ms for months and now takes 800 ms. No code or schema changed, CPU is low, and the disk shows heavy reads. What do you suspect and how do you confirm it?">
+<p>Suspect the working set has outgrown memory, so pages the query needs are being evicted and re-read from storage. Confirm by checking the database's buffer cache hit ratio and the operating system's free and cached memory; look at read I/O (IOPS and latency) over time and correlate the change with data growth or a new job that is reading a large table and flushing the cache. Rule out the alternatives: a changed query plan (compare <code>EXPLAIN</code> output, Module 4), lock waits, or a noisy neighbour on shared storage. Fixes include more RAM, better indexes so fewer pages are touched, archiving old data, or caching the hot result.</p>
+</qa>
+<qa level="advanced" q="Why can't hardware designers simply build all memory as fast as L1 cache?">
+<p>Three reasons. Density and cost: L1 uses SRAM, which needs several transistors per bit, so gigabytes of it would be enormous and very expensive. Distance: a bigger memory is physically larger, so signals travel farther and need more time to select the right location, which is why larger caches are slower. Power and heat: SRAM at that scale consumes a lot of power. The practical answer is the hierarchy: a little fast memory in front of a lot of slower memory.</p>
+</qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: prove it on your machine">
+<p>Reading a measurement is not the same as producing one. Do these in order, and <strong>write your prediction down before each run</strong>. Being wrong is the point: that is where the model gets corrected.</p>
+<ol class="steps">
+<li><strong>Run the demo three times.</strong> Record the ratio each time. How much does it vary? What does that tell you about trusting a single timing?</li>
+<li><strong>Change the matrix size.</strong> In <code>CacheLocalityDemo.java</code> change <code>N</code> to 256, 512, 1024, 2048 and 8192, and record the ratio for each. (N = 8192 needs 256 MiB; if you get an <code>OutOfMemoryError</code>, run with <code>java -Xmx2g</code>.) Predict first: at which size does the ratio start to climb, and why? Compare the size of the matrix in bytes with the cache sizes your machine reports (see the "See your own machine's numbers" box).</li>
+<li><strong>Test the explanation, not just the result.</strong> Our claim is "cache lines explain it". If that is true, a column walk that happens to <em>reuse</em> lines should be fast. Change the column loop to process the grid in small 16 by 16 tiles, finishing each tile before moving on, and re-measure. If tiling recovers most of the lost time, you have good evidence for the explanation. It will not fully match row-major, because a tile still touches 16 different rows.</li>
+<li><strong>Stretch.</strong> Write the same experiment in Python using a list of lists, predict the ratio, then run it. Is it larger or smaller than in Java, and what in Python's data layout would make you expect that?</li>
+</ol>
+<hint title="Hint for step 3: tiling">
+<p>Add two outer loops that step by the tile size (<code>for (int rb = 0; rb &lt; N; rb += 16)</code> and the same for columns), then inside, loop <code>r</code> from <code>rb</code> to <code>rb + 16</code> and <code>c</code> from <code>cb</code> to <code>cb + 16</code>. Within a tile the 16 rows you touch stay in cache across the column pass.</p>
+</hint>
+<hint title="Hint for step 4: what to expect">
+<p>A Python list of lists holds pointers to separate <code>int</code> objects, not raw numbers, so even "sequential" access chases pointers. Interpreter overhead per operation is also large compared with a cache miss, which can shrink the visible gap. Predict, then measure; do not trust this hint over your own result.</p>
+</hint>
+<p><strong>You are done when</strong> you can explain, using your own measurements, why the ratio grows with matrix size, and what the tiled version shows.</p>
+<deep title="Check your results against mine (open after you have tried)">
+<p>Reference solution: <code>examples/m01/solutions/CacheTilingSolution.java</code>. It sweeps the size and times three variants. On an Apple M5 (L2 cache 6 MiB), best of 7 runs, JDK 21:</p>
+<table>
+<thead><tr><th class="num">N</th><th class="num">Grid size</th><th class="num">Row-major</th><th class="num">Column-major</th><th class="num">Tiled 16x16</th><th class="num">Column / row</th></tr></thead>
+<tbody>
+<tr><td class="num">256</td><td class="num">0.3 MiB</td><td class="num">0.037 ms</td><td class="num">0.028 ms</td><td class="num">0.029 ms</td><td class="num">0.7</td></tr>
+<tr><td class="num">512</td><td class="num">1 MiB</td><td class="num">0.058 ms</td><td class="num">0.075 ms</td><td class="num">0.080 ms</td><td class="num">1.3</td></tr>
+<tr><td class="num">1024</td><td class="num">4 MiB</td><td class="num">0.231 ms</td><td class="num">0.663 ms</td><td class="num">0.319 ms</td><td class="num">2.9</td></tr>
+<tr><td class="num">2048</td><td class="num">16 MiB</td><td class="num">0.923 ms</td><td class="num">3.811 ms</td><td class="num">1.328 ms</td><td class="num">4.1</td></tr>
+<tr><td class="num">4096</td><td class="num">64 MiB</td><td class="num">3.697 ms</td><td class="num">27.991 ms</td><td class="num">5.648 ms</td><td class="num">7.6</td></tr>
+<tr><td class="num">8192</td><td class="num">256 MiB</td><td class="num">14.793 ms</td><td class="num">167.185 ms</td><td class="num">22.669 ms</td><td class="num">11.3</td></tr>
+</tbody></table>
+<p>What to take from it:</p>
+<ul>
+<li><strong>While the grid fits in cache, order barely matters</strong> (ratio near 1, and noise even makes column-major look faster at N = 256). The penalty starts as the grid approaches and then exceeds the cache, and keeps growing with size.</li>
+<li><strong>Tiling recovers most of the loss</strong>: at N = 4096 it is about 5 times faster than plain column order, though still about 1.5 times slower than row-major. Same data, same additions, better reuse of each cache line. That is evidence for the cache explanation, though still not a direct count of misses.</li>
+<li><strong>Single runs are noisy.</strong> The demo reported 6.3x at N = 4096 and this sweep 7.6x. I repeated the demo three more times and got 6.4x, 6.3x and 6.1x. Differences in JIT state and system load matter. Report a range, not a single number.</li>
+</ul>
+</deep>
+</step>
+
+<step id="senior" title="How a senior engineer thinks about this">
+<callout type="senior" title="Ask &quot;where does the data live?&quot; before &quot;which algorithm?&quot;">
+<p>Experienced engineers carry the latency table in their heads and use it for quick sanity checks. In <strong>design</strong>, they estimate the working set and ask whether it fits in memory before choosing a storage engine or a cache. In <strong>development</strong>, they keep hot data compact and access it in order, but they do not contort readable code without a measurement. In <strong>debugging</strong>, they refuse to say "the CPU is the problem" until they know whether the CPU is computing or waiting. In <strong>incidents</strong>, they use a systematic checklist rather than guesses.</p>
+</callout>
+<p>That checklist has a name: the <span class="term">USE method</span> (Utilisation, Saturation, Errors), described by performance engineer Brendan Gregg. For every resource (CPU, memory, disk, network) ask three questions: how busy is it, is work queueing for it, and is it throwing errors? A slow system almost always has one resource that is saturated, and finding it is faster than theorising.</p>
+<p>Finally, a habit that separates senior from junior engineers: <strong>state your claim, then state the evidence, then state what the evidence does not show.</strong> We did exactly that for the cache experiment above. Doing it routinely makes your design reviews and postmortems far more trustworthy.</p>
+<callout type="tip" title="Carry forward">
+<p>Distance costs time, order matters, and measurement beats intuition. Next, <a href="lesson:m01/os-processes-syscalls">the operating system, processes and system calls</a> shows who manages all this memory for your program, and what it costs every time your code asks the OS for something.</p>
+</callout>
+</step>

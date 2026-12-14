@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Async programming and calling HTTP APIs · AI Engineering Academy</title>
+<meta name="description" content="Every AI service you will call from Python has the same shape: send a request, then wait — for hundreds of milliseconds, sometimes for minutes. This lesson is about what your program does during that waiting. Python&#x27;s answer is async: one thread that many waits share, and the moment you understand that sentence, the whole module falls into place. We measure what concurrency actually buys (about 5x on a 50-call job), what silently destroys it (one blocking call, measured at 4x worse), and how to call an HTTP API the way a production service does — timeouts, retries, rate limits — against a fault-injecting server that needs no network and no key.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 3 · Python</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m03/python-core-review"><a href="python-core-review.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Python fundamentals you must be fluent in<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/oop-dataclasses-typehints"><a href="oop-dataclasses-typehints.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>Classes, dataclasses and type hints for AI codebases<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/iterators-generators-comprehensions"><a href="iterators-generators-comprehensions.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Iterators, generators and comprehensions<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/decorators-exceptions-files-json"><a href="decorators-exceptions-files-json.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Decorators, exceptions, file handling and JSON<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/packaging-project-layout"><a href="packaging-project-layout.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Dependencies, packaging and project layout<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item current" data-lesson="m03/async-and-apis"><a href="async-and-apis.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Async programming and calling HTTP APIs<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/numpy-arrays"><a href="numpy-arrays.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>NumPy I: arrays, shapes and vectorisation<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/numpy-broadcasting"><a href="numpy-broadcasting.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>NumPy II: broadcasting, indexing and linear-algebra operations<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/pandas-basics"><a href="pandas-basics.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Pandas I: Series, DataFrames and selection<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/pandas-cleaning"><a href="pandas-cleaning.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Pandas II: grouping, merging and cleaning<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/matplotlib-seaborn"><a href="matplotlib-seaborn.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">11</span><span>Matplotlib and Seaborn: seeing your data<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/scipy-sklearn-map"><a href="scipy-sklearn-map.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">12</span><span>SciPy and scikit-learn: what each library is for<span class="nav-meta">2 h · backfill</span></span></a></li><li class="nav-item" data-lesson="m03/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 1</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item current"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 3</a></span><span>Lesson 6 of 12</span></p><h1>Async programming and calling HTTP APIs</h1><p class="lede">Every AI service you will call from Python has the same shape: send a request, then wait — for hundreds of milliseconds, sometimes for minutes. This lesson is about what your program does during that waiting. Python's answer is async: one thread that many waits share, and the moment you understand that sentence, the whole module falls into place. We measure what concurrency actually buys (about 5x on a 50-call job), what silently destroys it (one blocking call, measured at 4x worse), and how to call an HTTP API the way a production service does — timeouts, retries, rate limits — against a fault-injecting server that needs no network and no key.</p><div class="meta-row"><span class="pill accent">2.5 h study + practice</span><span class="pill">Module 3 · Python</span><span class="pill green">Phase 1</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Say what <code>async def</code>, <code>await</code> and the event loop actually are — one thread, cooperative switching at await points — and prove it with measurements</li>
+<li>Explain why a blocking call inside async code serialises everything, and show the measured cost (1.02 s vs 0.25 s for the same four waits)</li>
+<li>Run work concurrently with <code>asyncio.gather</code> and tasks, bound it with a <code>Semaphore</code>, and stop it cleanly with <code>asyncio.timeout</code> and cancellation</li>
+<li>Call HTTP APIs with httpx (sync and async): timeouts, status checks, JSON bodies, retries with backoff, and honouring a 429's <code>Retry-After</code> — all against an in-process mock server, no network and no key</li>
+<li>Recognise the shape of an AI-provider API request and the four habits that make a service call survivable in production</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> The two earlier lessons of this module: <a href="decorators-exceptions-files-json.html">decorators, exceptions and JSON</a> (the retry/backoff arithmetic and the tolerant loader are reused here) and <a href="packaging-project-layout.html">packaging</a> (you will read a <code>pyproject.toml</code> and keep the never-hard-code-a-key rule). The scripts need <strong>httpx</strong> — installed in the course environment (<a href="../00-setup/python-environment.html">Module 0</a>'s venv) — and nothing else beyond the standard library. Every example runs offline: the "server" is an httpx <code>MockTransport</code> handler inside the process. Run everything from <code>examples/m03</code>.</p></header>
+
+
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">What async is: one thread, many waits, cooperative switching</h2>
+<p>Three pieces of vocabulary, then the one sentence that matters:</p>
+<ul>
+<li><code>async def</code> defines a <em>coroutine function</em>. Calling it does not run the body — it creates a coroutine object, a thing that can be run.</li>
+<li><code>await</code> is the point inside that body where the code says: <em>"I am waiting for something; loop, go run someone else and wake me when it is ready."</em> Only awaitable things can sit on the right of <code>await</code> (another coroutine, a task, a <code>TaskGroup</code>, <code>asyncio.sleep</code> — not <code>time.sleep</code>, not <code>requests.get</code>).</li>
+<li>The <strong>event loop</strong> is the scheduler that makes this work: it keeps a list of ready-to-run coroutines and a wake-up schedule for the waiting ones, and it runs all of them on <strong>one thread</strong>.</li>
+</ul>
+<p>The sentence that matters: <strong>async does not create parallelism. It shares one thread between many waits.</strong> While call 1 of your program waits 300 ms for a model to answer, that same thread can run calls 2 through 50 — but only at await points, and only if nothing blocks. When you later reach for concurrency in AI work, you are almost always trying to overlap <em>waits</em>, not work — and this lesson measures exactly that claim rather than asserting it.</p>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Why async exists — and what destroys it, measured</h2>
+<p>Why does this mechanism exist at all? Because the alternative has a cost curve you have already met in Java. One thread per concurrent call is expensive (each has a stack, a scheduler cost); a small server runs out long before the network does. Callbacks avoid the thread but shred control flow. Async is the third design: keep the logical, readable "send request, await answer" shape of blocking code, but switch threads only at await points, where it is safe because nothing else is happening anyway.</p>
+<p>In Java you watched the same argument play out as <em>virtual threads</em> (Project Loom, finalised in JDK 21): the Java SE 21 documentation describes the same mechanism — when code in a virtual thread "calls a blocking I/O operation, the Java runtime suspends the virtual thread until it can be resumed", and "we can easily have a great many active virtual threads, even millions, running in the same Java process". Its guidance is to "write code in the straightforward synchronous style and use blocking I/O APIs", with the candid caveat that "Virtual threads are not faster threads; they do not run code any faster than platform threads. They exist to provide scale (higher throughput), not speed (lower latency)". Python's async chose the other trade: not new threads, but explicit <code>await</code> markers where the switch happens — you get the same overlap of waits with one thread instead of many, at the price of a "coloured" function boundary (an <code>async def</code> can only be awaited from another async function). No benchmark comparison between the two worlds is offered here; nothing in this lesson measures Java. What <em>is</em> measured is Python's own failure mode:</p>
+<div class="callout warn"><p class="callout-title">The one bug everyone writes first</p>
+<p>Put <code>time.sleep(0.25)</code> inside an async function, gather four of them, and the job takes <strong>1.02 s</strong> — the four waits ran one after another, because <code>time.sleep</code> never yields: the event loop is frozen on that single thread until the sleep ends. Replace it with <code>await asyncio.sleep(0.25)</code> and the same four waits take <strong>0.25 s</strong>. That measurement (captured below in section B) is the entire reason this lesson exists: <em>async is only as concurrent as your willingness to await.</em></p>
+</div>
+<p>Every real blocking call — a sync HTTP library, a database driver, heavy CPU work like parsing a huge file — has the same effect. The fixes are always one of two: find the async version of the call, or move the blocking work off the loop (a thread pool — shown in the alternatives step). But first you must <em>notice</em>, which is why the lesson's script prints both timings side by side.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Because an AI program is a program made of waits</h2>
+<ul>
+<li><strong>Hosted model calls are slow.</strong> A completion request takes hundreds of milliseconds to minutes. Ten questions asked sequentially is ten waits stacked end to end; asked concurrently it is one wait. For a batch-evaluation script or a pipeline over 50 tickets, that is the difference between a coffee break and a coffee sip.</li>
+<li><strong>Providers are shared and rate-limited.</strong> Every AI API you will meet answers with <code>429</code> when you push too hard, and politely tells you when to come back (the <code>Retry-After</code> header). A client that ignores that is a client that gets banned; the concurrency limit and the Retry-After handler in this lesson are the same code you will run against a real provider in <a href="../10-generative-ai/provider-apis.html">Module 10</a>.</li>
+<li><strong>The faults in this lesson are the faults of real services.</strong> A slow endpoint, a rate limit, a 500 that succeeds on retry, a 200 whose body is broken, a server that never answers — every one of them will happen to you in production, and the robust client in this lesson handles each by name.</li>
+<li><strong>Ingestion jobs are I/O jobs.</strong> Meridian's background ingestion (a later module) is fetch, parse, store, repeat — almost no CPU, all waiting. It is the exact profile async was designed for, and the finale of this lesson is a miniature of it.</li>
+</ul>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">The mechanism: tasks, gather, timeouts, cancellation, semaphores</h2>
+<h4>1. The loop and the switch</h4>
+<p>Inside <code>asyncio.run(main())</code>, the loop repeatedly picks a ready coroutine and runs it <em>until it awaits</em>. <code>await asyncio.sleep(0)</code> means "nothing to wait for, just hand control back" — the script uses it to make the alternation visible (captured output, section A: worker-1 step 1, worker-2 step 1, ... strictly alternating). Nothing ran at the same instant: one thread.</p>
+<h4>2. Tasks: coroutines the loop is already running</h4>
+<p><code>asyncio.create_task(coroutine)</code> schedules the coroutine on the loop <em>now</em>, without waiting for it — it starts running at the next await point of your code and keeps going in the background. Awaiting the task later collects its result (or its exception). This is the async sibling of spawning a worker — except the worker costs almost nothing, so the pattern scales to hundreds.</p>
+<h4>3. gather: run many, collect in argument order</h4>
+<p><code>results = await asyncio.gather(c1, c2, c3)</code> runs the awaitables concurrently and hands back a list <strong>in the order you passed them</strong>, regardless of which finished first — the captured section C shows completion order <code>T-102, T-103, T-101</code> against result order <code>T-101, T-102, T-103</code>. That one guarantee is why mapping "call i → result i" never needs sorting or bookkeeping.</p>
+<h4>4. Timeouts: nobody waits forever</h4>
+<p>The modern spelling is the context manager: the standard library documents <code>asyncio.timeout()</code> as an asynchronous context manager to "limit the amount of time spent waiting on something"; if the time runs out it "will cancel the current task and handle the resulting <code>asyncio.CancelledError</code> internally, transforming it into a <code>TimeoutError</code> which can be caught and handled" — and, crucially, "can only be caught <em>outside</em> of the context manager". It was added in version 3.11. The older spelling, <code>asyncio.wait_for(aw, timeout)</code>, is documented to "cancel <code>aw</code> and raise <code>TimeoutError</code>" on timeout; the script demonstrates both so you can read either in older code.</p>
+<h4>5. Cancellation is cooperative</h4>
+<p><code>task.cancel()</code> does not kill anything — it arranges for a <code>CancelledError</code> to be raised inside the task at its <em>next await point</em>. The task can clean up in <code>finally</code>, then the error propagates and the task ends. Timeouts are built on exactly this machinery (that is what "cancel the current task" above means). The rule that follows: do not swallow <code>CancelledError</code> casually — it is how the system shuts you down.</p>
+<h4>6. The semaphore: a limit, enforced</h4>
+<p><code>asyncio.Semaphore(n)</code> allows at most n coroutines inside its block at once; the rest queue. This is rate limiting in its simplest form: <em>you</em> deciding how many requests you will let yourself have in flight. The captured section E runs 10 jobs of 0.05 s under a limit of 3: 0.20 s total, and a counter that never exceeded 3 — the limit held, provably. And httpx itself always has a timeout: the installed 0.29.0 source defines its default as <code>Timeout(timeout=5.0)</code> — but a real program names its own budget, as every client in this lesson does.</p>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">The life of one robust request</h2>
+<p>Put the pieces in order and you get the decision every service call must be able to answer. This is the flow inside the lesson's <code>get_json</code>, the one function you should carry out of this lesson:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  REQ[&quot;await client.get(url)&lt;br/&gt;inside asyncio.timeout(budget)&quot;] --&gt; TIMEOUT{&quot;the budget&lt;br/&gt;expired?&quot;}
+  TIMEOUT --&gt;|&quot;yes&quot;| RETRYLIM{&quot;attempts left?&quot;}
+  REQ --&gt; STATUS{&quot;status?&quot;}
+  STATUS --&gt;|&quot;429 + Retry-After&quot;| WAIT[&quot;sleep Retry-After&lt;br/&gt;(the server decides when)&quot;] --&gt; RETRYLIM
+  STATUS --&gt;|&quot;5xx&quot;| BACKOFF[&quot;sleep jittered backoff&lt;br/&gt;(lesson 4&#x27;s arithmetic)&quot;] --&gt; RETRYLIM
+  STATUS --&gt;|&quot;4xx&quot;| NORETRY[&quot;GaveUp: our fault -&lt;br/&gt;retrying cannot fix it&quot;]
+  STATUS --&gt;|&quot;2xx&quot;| JSON{&quot;body parses&lt;br/&gt;as JSON?&quot;}
+  JSON --&gt;|&quot;yes&quot;| DONE[&quot;return (body, trace)&quot;]
+  JSON --&gt;|&quot;no&quot;| BACKOFF
+  RETRYLIM --&gt;|&quot;yes&quot;| REQ
+  RETRYLIM --&gt;|&quot;no&quot;| GAVEUP[&quot;GaveUp with the reason:&lt;br/&gt;status, timeout, or bad body&quot;]" role="img" aria-label="One request through the robust client"></div><noscript><pre>flowchart TB
+  REQ["await client.get(url)&lt;br/&gt;inside asyncio.timeout(budget)"] --&gt; TIMEOUT{"the budget&lt;br/&gt;expired?"}
+  TIMEOUT --&gt;|"yes"| RETRYLIM{"attempts left?"}
+  REQ --&gt; STATUS{"status?"}
+  STATUS --&gt;|"429 + Retry-After"| WAIT["sleep Retry-After&lt;br/&gt;(the server decides when)"] --&gt; RETRYLIM
+  STATUS --&gt;|"5xx"| BACKOFF["sleep jittered backoff&lt;br/&gt;(lesson 4's arithmetic)"] --&gt; RETRYLIM
+  STATUS --&gt;|"4xx"| NORETRY["GaveUp: our fault -&lt;br/&gt;retrying cannot fix it"]
+  STATUS --&gt;|"2xx"| JSON{"body parses&lt;br/&gt;as JSON?"}
+  JSON --&gt;|"yes"| DONE["return (body, trace)"]
+  JSON --&gt;|"no"| BACKOFF
+  RETRYLIM --&gt;|"yes"| REQ
+  RETRYLIM --&gt;|"no"| GAVEUP["GaveUp with the reason:&lt;br/&gt;status, timeout, or bad body"]</pre></noscript></div><figcaption><strong>One request through the robust client.</strong> The branches that decide a service call's fate. Server-side trouble (5xx, a broken body) is retried with backoff; 429 is retried only when the server says to (Retry-After); client-side trouble (4xx) and a timeout we chose ourselves are NOT retried - retrying those is a bug wearing a safety hat. Every give-up carries a reason, because 'it failed' is not an actionable message at 3 a.m.</figcaption></figure>
+<p>The lifecycle of the <em>batch</em> is one line of composition on top: create one task per ticket, each waiting on a semaphore, all gathered — and because <code>gather</code> preserves argument order, the results line up with the input no matter what retried, when. The finale runs that composition and prints what it must not change: the same 50 tickets, in the same order, with the same total.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">Diagram: what one thread does while four calls wait</h2>
+<p>Both panels below are the captured measurement from section B, drawn as timelines. One thread in both panels; the only difference is who owns the thread during a wait:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 960 400" role="img" aria-label="Two timelines. Left, awaited: four call rows each hold a waiting band from time 0 to 0.25 seconds, overlapping; the single thread bar shows tiny run slices and returns 0.25 seconds total. Right, blocked: four solid blocks in a row on one row, each 0.25 seconds, total 1.02 seconds; the thread bar is solid - nothing else can run." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:960px">
+<defs><marker id="arrA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="20" y="20" width="450" height="356" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="38" y="46" font-weight="700">AWAITED: asyncio.sleep - 0.25 s for all four</text>
+<text x="48" y="72" font-size="11" fill-opacity="0.75">time 0</text>
+<line x1="80" y1="68" x2="440" y2="68" stroke="currentColor" stroke-opacity="0.4" marker-end="url(#arrA)"/>
+<text x="445" y="72" font-size="11" fill-opacity="0.75" text-anchor="end">0.25 s</text>
+
+<g font-size="11.5">
+<rect x="80" y="82" width="360" height="22" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="84" y="97">call 1</text>
+<text x="260" y="97" text-anchor="middle" fill-opacity="0.75">waiting - wakes at +0.25 s</text>
+<rect x="80" y="112" width="360" height="22" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="84" y="127">call 2</text>
+<text x="260" y="127" text-anchor="middle" fill-opacity="0.75">waiting - wakes at +0.25 s</text>
+<rect x="80" y="142" width="360" height="22" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="84" y="157">call 3</text>
+<text x="260" y="157" text-anchor="middle" fill-opacity="0.75">waiting - wakes at +0.25 s</text>
+<rect x="80" y="172" width="360" height="22" rx="4" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="84" y="187">call 4</text>
+<text x="260" y="187" text-anchor="middle" fill-opacity="0.75">waiting - wakes at +0.25 s</text>
+</g>
+
+<rect x="80" y="212" width="360" height="26" rx="4" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="86" y="229" font-size="11.5">the ONE thread</text>
+<text x="434" y="229" font-size="10.5" text-anchor="end" fill-opacity="0.75">idle, all four asleep</text>
+<text x="260" y="254" text-anchor="middle" font-size="10.5" fill-opacity="0.7">the loop: tiny slices of your code between wake-ups, then idle (not to scale)</text>
+
+<line x1="260" y1="264" x2="260" y2="290" stroke="currentColor" stroke-width="1.6" marker-end="url(#arrA)"/>
+<text x="260" y="312" text-anchor="middle" font-size="11.5" font-weight="600">all four answers land; total 0.25 s</text>
+<text x="260" y="330" text-anchor="middle" font-size="10.5" fill-opacity="0.7">await = "register a wake-up, then yield the thread"</text>
+<text x="260" y="356" text-anchor="middle" font-size="11.5" font-style="italic" fill-opacity="0.8">measured: 0.25 s (captured, section B)</text>
+
+<rect x="492" y="20" width="450" height="356" rx="12" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.3"/>
+<text x="510" y="46" font-weight="700">BLOCKED: time.sleep - 1.02 s for all four</text>
+<text x="520" y="72" font-size="11" fill-opacity="0.75">time 0</text>
+<line x1="552" y1="68" x2="912" y2="68" stroke="currentColor" stroke-opacity="0.4" marker-end="url(#arrA)"/>
+<text x="915" y="72" font-size="11" fill-opacity="0.75" text-anchor="end">1.0 s</text>
+
+<g font-size="11">
+<rect x="552" y="86" width="90" height="22" fill="currentColor" fill-opacity="0.45"/>
+<text x="597" y="101" text-anchor="middle">call 1 blocks</text>
+<rect x="644" y="86" width="90" height="22" fill="currentColor" fill-opacity="0.45"/>
+<text x="689" y="101" text-anchor="middle">call 2 blocks</text>
+<rect x="736" y="86" width="90" height="22" fill="currentColor" fill-opacity="0.45"/>
+<text x="781" y="101" text-anchor="middle">call 3 blocks</text>
+<rect x="828" y="86" width="90" height="22" fill="currentColor" fill-opacity="0.45"/>
+<text x="873" y="101" text-anchor="middle">call 4 blocks</text>
+</g>
+<text x="732" y="124" text-anchor="middle" font-size="10.5" fill-opacity="0.75">0.25 s each, one after another - no overlap is possible</text>
+
+<rect x="552" y="140" width="360" height="26" rx="4" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="558" y="157" font-size="11.5">the ONE thread</text>
+<rect x="660" y="146" width="246" height="14" fill="currentColor" fill-opacity="0.6"/>
+<text x="732" y="190" text-anchor="middle" font-size="10.5" fill-opacity="0.7">the dark bar: held the whole time - calls 2-4 do not exist yet, the loop itself is frozen</text>
+
+<line x1="732" y1="204" x2="732" y2="236" stroke="currentColor" stroke-width="1.6" marker-end="url(#arrA)"/>
+<text x="732" y="258" text-anchor="middle" font-size="11.5" font-weight="600">the loop cannot even run other code</text>
+<text x="732" y="276" text-anchor="middle" font-size="10.5" fill-opacity="0.7">time.sleep = "hold the thread; tell nobody"</text>
+<text x="717" y="356" text-anchor="middle" font-size="11.5" font-style="italic" fill-opacity="0.8">measured: 1.02 s - the arithmetic says 4 x 0.25 = 1.00 s</text>
+</svg></div><figcaption><strong>Four 0.25-second waits: awaited vs blocked (measured: 0.25 s vs 1.02 s).</strong> Left: each call REGISTERS a wake-up at +0.25 s and returns control to the loop, which starts the next call at the same instant. The four waits overlap inside the same 0.25 s - the thread is yours the whole time. Right: time.sleep never registers anything - the thread sits inside call 1 for the full 0.25 s, so calls 2, 3 and 4 cannot even start. Same four waits, 4 times the wall-clock: 1.02 s measured against the 1.00 s the arithmetic predicts.</figcaption></figure>
+<p>Check both panels against the capture: the numbers on the panels (0.25 s, 1.02 s) are the script's printed measurements, and the right panel's 1.02 s against a predicted 1.00 s is the honest accounting — 20 ms of loop overhead, not a mystery.</p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">Java, translated — where the mapping is honest</h2>
+<ul>
+<li><code>asyncio.run(main())</code> is the async world's <code>main</code> — it starts the loop, runs one coroutine to completion, and shuts the loop down. There is one loop per thread, and you almost never manage it by hand.</li>
+<li>An <code>async def</code> function is a method whose every blocking operation is labelled <code>await</code>. The closest Java shape is a servlet's async I/O or a <code>CompletableFuture</code> chain — logical sequential flow, suspension under the hood. The big difference: Java's virtual threads get the same suspension <em>without</em> the labels (the JVM unmounts at blocking calls), so "async" is invisible; Python makes you declare it, and a missing <code>await</code> is a visible, findable bug — the flip side being that nothing blocks the loop by accident in Java.</li>
+<li><code>asyncio.gather</code> is <code>CompletableFuture.allOf(...).join()</code> with the results list built for you, in argument order — no zip needed.</li>
+<li><code>asyncio.create_task</code> is submitting to an executor without ever touching a pool: the task costs a small object, not a thread.</li>
+<li><code>asyncio.Semaphore</code> is the same bounded-concurrency idea as a fixed thread pool or a <code>Semaphore</code> in any language — the Java SE 21 virtual-thread guide reaches for exactly a <code>Semaphore</code> when it must limit calls to a service. Here the scarce resource it protects is usually <em>the other side</em>: a rate-limited API, not your CPU.</li>
+<li>Timeouts and cancellation are where habits must change: a Java interrupt has thread semantics; an asyncio cancellation is a <code>CancelledError</code> raised at the next await point, and the code being cancelled chooses how to finish. Cooperative, not preemptive.</li>
+</ul>
+<div class="callout warn"><p class="callout-title">Where the analogy breaks</p>
+<p>Java thread pools give you CPU parallelism for free: four threads genuinely compute at once. One asyncio loop never does — it is one thread, so a CPU-bound coroutine (parsing a 2 GB file, decoding a big batch) still blocks everything, exactly like <code>time.sleep</code> in the measured demo. Async overlaps waits; it does not buy compute. When you hit CPU-bound work inside an async program, the answer is a process or thread pool (alternatives step), not more concurrency on the loop.</p>
+</div>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Doing it by hand: what the limit is worth</h2>
+<p>Three small calculations, all checkable against the captured outputs and the figure.</p>
+<h4>1. The blocking bug, by hand</h4>
+<p>Four waits of 0.25 s, held serially: <strong>4 x 0.25 = 1.00 s</strong> minimum, and the capture printed 1.02 s — the extra 20 ms is loop startup and the sleeps' granularity, not noise worth chasing. Awaited instead, all four sleeps end at the same instant, so the floor is one sleep: <strong>0.25 s</strong>. The capture printed 0.25 s. The ratio, 1.00 / 0.25, is exactly the number of waits: <strong>blocking costs you the concurrency you thought you had</strong>.</p>
+<h4>2. The 50-ticket job, by hand</h4>
+<p>The finale's mock service takes 0.04 s per lookup, 50 lookups. Sequential: <strong>50 x 0.04 = 2.00 s</strong> of pure waiting; the capture measured 2.26 s (the four seeded 500s add 4 more server sleeps: 4 x 0.04 = 0.16 s, plus loop overhead — the accounting closes to within tens of milliseconds). With a limit of 5 in flight, the 50 lookups fall into <strong>50 / 5 = 10 rounds, each costing one 0.04 s wait: 10 x 0.04 = 0.40 s</strong> — that is the ceiling arithmetic predicts, and the capture measured 0.46 s. Speedup 2.26 / 0.46 = <strong>4.9x, just under the ceiling of 5.0x</strong>, which is the limit itself: no code change can beat 5x here, because only 5 calls are ever in flight.</p>
+<h4>3. What the limit costs you, by hand</h4>
+<p>Double the limit to 10 and the ceiling halves: 50 / 10 = 5 rounds x 0.04 s = <strong>0.20 s</strong>. The measured figure below confirms it (0.22 s measured against the 0.20 s ceiling). Halve it to 2 and the ceiling doubles: 25 x 0.04 = 1.00 s. The lesson's figure plots exactly this — measured bars hugging the arithmetic ceiling at limits 1, 2, 5 and 10 — and that is the durable picture to keep: <strong>for a wait-dominated job, the concurrency limit is the wall-clock dial</strong>, and the polite question is always "how far does the server let me turn it?".</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Running the experiment</h2>
+<p>Three scripts plus the exercise, all offline, all from <code>examples/m03</code> (on Windows, <code>py</code> in place of <code>python</code> outside the venv; the scripts use the interpreter's own asyncio, nothing platform-specific is required):</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run it</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m03
+python pycore2_async_basics.py       # the measured blocking bug + the toolkit
+python pycore2_async_httpx.py        # a robust client vs a fault-injecting server
+python pycore2_async_meridian.py     # the finale: 50 tickets, sequential vs limited
+python pycore2_async_fig_timing.py    # redraws the lesson's figure (writes a PNG)</code></pre></div>
+<p>The basics script is the vocabulary made runnable — one thread, the measured bug, and the toolkit:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>A. one thread, two coroutines, explicit hand-backs
+   asyncio.sleep(0) = 'nothing to wait for, just take someone else'
+    worker-1 step 1
+    worker-2 step 1
+    worker-1 step 2
+    worker-2 step 2
+    worker-1 step 3
+    worker-2 step 3
+   -&gt; the two workers alternate: the loop runs whoever is ready.
+   -&gt; no parallelism: nothing happened at the same instant.
+
+B. four waits of 0.25 s each, gathered (the measured bug)
+   time.sleep x4                 1.02 s   (serialized: the loop never ran)
+   asyncio.sleep x4              0.25 s   (overlapped: the loop switched)
+   -&gt; a blocking call does not just wait - it STOPS EVERYTHING.
+   -&gt; 'async' buys nothing until the blocking call is replaced or moved out.
+
+C. gather: completion order vs result order
+   finished in this order:  T-102, T-103, T-101
+   gather returns this order: T-101=3ms, T-102=1ms, T-103=2ms
+   -&gt; the awaitables run in the order given; they FINISH whenever their
+      wait ends; gather hands back a list in the ARGUMENT order.
+
+D. tasks, a timeout, and a cancellation
+   task created (it is already running; nothing awaits it yet)
+   asyncio.timeout(0.05): TimeoutError raised, the job was cancelled
+   awaiting the cancelled task: CancelledError (the job is gone)
+   task.cancel() then await: CancelledError - cancellations are
+   cooperative: the job stops at its next await point
+   asyncio.wait_for(sleep, 0.05): same TimeoutError, older spelling
+
+E. a semaphore as a concurrency limit (this is rate limiting)
+   10 jobs x 0.05 s, semaphore(3): 0.20 s, max simultaneously inside: 3
+   -&gt; the limit is enforced by the semaphore, not by luck: no more than
+      3 jobs were 'with the resource' at any instant, and the count proves it.
+
+one thread, one loop, many waits in flight: await is the mechanism,
+and a blocking call is the one thing that breaks it.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon). The timings are specific to that machine; yours will differ, and the pattern is what matters.</div></div>
+<p>Read section B as the lesson's thesis and section E as its politeness mechanism. The rest — tasks, timeouts, cancellation, argument-order guarantees — is the vocabulary you will read in every async codebase. Now the client. The server is the trick worth learning first: <code>httpx.MockTransport</code> routes every request to a function you write, so all the faults below are <em>yours</em>, in-process, needing no network and no key — and the same client code would work unchanged against a real URL:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TD
+  CODE[&quot;your code&lt;br/&gt;get_json(client, url)&quot;] --&gt;|&quot;await client.get(url)&quot;| CL[&quot;httpx.AsyncClient&lt;br/&gt;(timeout, headers)&quot;]
+  CL --&gt;|&quot;request&quot;| TR{&quot;the transport&lt;br/&gt;(how bytes travel)&quot;}
+  TR --&gt;|&quot;default: real network&quot;| NET[&quot;socket -&amp;gt; DNS, TCP, TLS&lt;br/&gt;-&amp;gt; the real server&quot;]
+  TR --&gt;|&quot;MockTransport (this lesson)&quot;| FN[&quot;the handler function&lt;br/&gt;in this very process&quot;]
+  FN --&gt;|&quot;returns&quot;| RESP[&quot;httpx.Response&lt;br/&gt;(status, headers, body)&quot;]
+  NET --&gt;|&quot;returns&quot;| RESP
+  RESP --&gt;|&quot;checked, parsed,&lt;br/&gt;retried&quot;| CODE" role="img" aria-label="Why the lesson&#x27;s HTTP calls need no network"></div><noscript><pre>flowchart TD
+  CODE["your code&lt;br/&gt;get_json(client, url)"] --&gt;|"await client.get(url)"| CL["httpx.AsyncClient&lt;br/&gt;(timeout, headers)"]
+  CL --&gt;|"request"| TR{"the transport&lt;br/&gt;(how bytes travel)"}
+  TR --&gt;|"default: real network"| NET["socket -&amp;gt; DNS, TCP, TLS&lt;br/&gt;-&amp;gt; the real server"]
+  TR --&gt;|"MockTransport (this lesson)"| FN["the handler function&lt;br/&gt;in this very process"]
+  FN --&gt;|"returns"| RESP["httpx.Response&lt;br/&gt;(status, headers, body)"]
+  NET --&gt;|"returns"| RESP
+  RESP --&gt;|"checked, parsed,&lt;br/&gt;retried"| CODE</pre></noscript></div><figcaption><strong>Why the lesson's HTTP calls need no network.</strong> httpx separates WHAT THE CLIENT DOES from WHERE THE BYTES GO: the client builds a request and hands it to its transport; the default transport opens a socket (DNS, TCP, TLS - the real network), but MockTransport calls a plain Python function with the request and takes the httpx.Response it returns. Your client code, your robust get_json, your status checks and retries - all of it runs identically either way. That is also the honest limit of this lesson's evidence: nothing here exercises DNS, TCP or TLS failures; it exercises everything above them.</figcaption></figure>
+<div class="code-block" data-lang="python" data-hl="5-9" data-nonumbers><div class="code-bar"><span class="code-title">The fault-injecting server: a handler function, not a process</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def make_handler(state, slow_sleep):
+    """Return an ASYNC handler: MockTransport calls it with the request."""
+    async def handler(request: httpx.Request) -&gt; httpx.Response:
+        path = request.url.path
+        if path == "/slow":                      # a slow but healthy endpoint
+            await asyncio.sleep(slow_sleep)
+            return httpx.Response(200, json={"answer": 42})
+        if path == "/rate-limited":              # first call trips the limit
+            state[path] = state.get(path, 0) + 1
+            if state[path] == 1:
+                return httpx.Response(429, headers={"Retry-After": "1"},
+                                       json={"error": "rate_limited"})
+            return httpx.Response(200, json={"ticket_id": "T-101", "minutes": 12})
+        if path == "/server-error":             # twice, then healthy
+            state[path] = state.get(path, 0) + 1
+            if state[path] &lt;= 2:
+                return httpx.Response(500, text="internal error")
+            return httpx.Response(200, json={"ticket_id": "T-102", "minutes": 30})
+        if path == "/malformed":                # 200 but the body is not JSON
+            return httpx.Response(200, text='{"ticket_id": "T-103", ')
+        if path == "/hangs":                    # never answers in time
+            await asyncio.sleep(1.0)
+            return httpx.Response(200, json={"late": True})
+        return httpx.Response(404, json={"error": f"unknown path {path}"})
+    return handler</code></pre></div>
+<p>And the robust client, whole — it is the one function this lesson wants you to keep:</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">get_json(): timeout, status check, Retry-After, jittered backoff - one trace, one reason</span><span class="level production">Production-style</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>async def get_json(client, url, *, timeout=0.20, retries=3,
+                   base_backoff=0.01, rng=None):
+    """GET url and return the parsed JSON body, or raise GaveUp with .reason.
+
+    The four habits from the lesson, in one function:
+      * a TIMEOUT on every call (nobody waits forever);
+      * 429 honoured: sleep Retry-After before retrying (within reason);
+      * backoff between retries: base * 2**(attempt-1), plus seeded jitter;
+      * status checked and JSON validated - a 200 with a broken body is still
+        a failure, and the message says WHICH failure.
+    The sleeps are real; the printed jitter is seeded, so runs are comparable.
+    """
+    rng = rng if rng is not None else random.Random(0)
+    trace = []
+    for attempt in range(1, retries + 2):
+        try:
+            async with asyncio.timeout(timeout):
+                response = await client.get(url)
+        except TimeoutError:
+            trace.append(f"attempt {attempt}: timed out after {timeout:.2f} s")
+            if attempt &gt; retries:
+                raise GaveUp(f"{url}: timed out after {timeout:.2f} s on every one"
+                             f" of {attempt} attempts")
+            continue
+        status = response.status_code
+        if status == 429:                       # rate limited: the server said when
+            retry_after = float(response.headers.get("Retry-After", "1"))
+            trace.append(f"attempt {attempt}: 429, Retry-After {retry_after:.0f} s")
+            await asyncio.sleep(retry_after)
+            continue
+        if status &gt;= 500:                       # server-side: retry with backoff
+            trace.append(f"attempt {attempt}: {status}")
+            if attempt &gt; retries:
+                raise GaveUp(f"{url}: last status {status} after {attempt} attempts")
+            await asyncio.sleep(rng.random() * base_backoff * 2 ** (attempt - 1))
+            continue
+        if status &gt;= 400:                       # client-side: our fault, don't retry
+            raise GaveUp(f"{url}: status {status} (not retried: not the server's fault)")
+        try:
+            body = response.json()
+        except ValueError as exc:
+            trace.append(f"attempt {attempt}: 200 but not valid JSON ({exc.__class__.__name__})")
+            if attempt &gt; retries:
+                raise GaveUp(f"{url}: 200 but the body was never valid JSON"
+                             f" ({attempt} attempts, last error: {exc.__class__.__name__})")
+            await asyncio.sleep(rng.random() * base_backoff * 2 ** (attempt - 1))
+            continue
+        trace.append(f"attempt {attempt}: 200, valid JSON")
+        return body, trace
+    raise GaveUp(f"{url}: ran out of retries")  # not reached; kept for safety</code></pre></div>
+<p>Run it and the faults answer one at a time:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>httpx 0.29.0 - MockTransport: the server is a function we own
+(every request below was served in-process; no network was touched)
+
+A. the async client, one fault at a time (all in-process, no network)
+   GET /slow: attempt 1: 200, valid JSON
+      -&gt; {"answer": 42}
+   GET /rate-limited: attempt 1: 429, Retry-After 1 s; attempt 2: 200, valid JSON
+      -&gt; {"minutes": 12, "ticket_id": "T-101"}
+   GET /server-error: attempt 1: 500; attempt 2: 500; attempt 3: 200, valid JSON
+      -&gt; {"minutes": 30, "ticket_id": "T-102"}
+
+   the two failure modes a robust client must separate:
+   GET /malformed -&gt; GaveUp: https://api.meridian.example/malformed: 200 but the body was never valid JSON (4 attempts, last error: JSONDecodeError)
+   GET /hangs (budget 0.05 s) -&gt; GaveUp: https://api.meridian.example/hangs: timed out after 0.05 s on every one of 2 attempts
+   GET /nope -&gt; GaveUp: https://api.meridian.example/nope: status 404 (not retried: not the server's fault)
+   -&gt; retried: server-side trouble (5xx, bad body). not retried:
+      4xx, and a timeout we set ourselves. every message names the reason.
+
+B. the same shape, synchronously (httpx.Client - when there is no loop)
+   attempt 1: 500 -&gt; backoff 0.008 s
+   attempt 2: 500 -&gt; backoff 0.015 s
+   attempt 3: 200
+      -&gt; {"minutes": 30, "ticket_id": "T-102"}
+   -&gt; the retry logic is identical; only the waiting differs
+      (time.sleep vs await asyncio.sleep). One library, two modes.
+
+timeout + status check + Retry-After + backoff: the four habits that
+make a service call survivable, demonstrated against all the faults.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, httpx 0.29.0, macOS (Apple silicon).</div></div>
+<p>Read the traces as policy, because they are: the 429 waited the server's full second and did not spend a retry; the 500s burned backoff (0.008 s, 0.015 s — seeded, so reproducible) and succeeded on the third attempt; the malformed body was retried and then <em>named</em> (<code>JSONDecodeError</code>); the hang was cut at our own 0.05 s budget; the 404 was not retried at all because retrying our own mistake cannot fix it. And section B is the point about the library: the same retry logic in <code>httpx.Client</code>, sync, with <code>time.sleep</code> in place of <code>await asyncio.sleep</code> — one library, two modes, so a small script and a concurrent service share their HTTP habits.</p>
+<p>The finale composes it all — the 50-ticket job, sequential then limited, with the seeded 500s making the retries earn their keep:</p>
+<div class="code-block" data-lang="python" data-hl="1,5-6" data-start="75"><div class="code-bar"><span class="code-title">The finale&#x27;s per-ticket task: the semaphore is the whole difference</span><span class="level production">Production-style</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>        async def fetch(ticket_id):
+            async with sem:
+                in_flight[0] += 1
+                max_in_flight[0] = max(max_in_flight[0], in_flight[0])
+                body, _ = await get_json(
+                    client, "https://api.meridian.example/tickets/" + ticket_id, rng=rng)
+                in_flight[0] -= 1
+                return body</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>A. sequential: 50 lookups, one at a time
+   2.26 s  (50 x 0.04 s of waiting, nothing overlapped)
+
+B. concurrent: 50 lookups, at most 5 in flight
+   0.46 s  (max in flight: 5; the semaphore held the line)
+
+C. what the concurrency must not change
+   same 50 tickets, same order: True
+   total minutes both ways: 2675 (sequential) = 2675 (concurrent)
+   retries used: 4 lookups hit one seeded 500 each and succeeded on retry (both passes)
+
+   speedup: 4.9x on this run.
+   The arithmetic says the ceiling is the limit: 50/5 rounds x 0.04 s = 0.40 s, which is what B measured.
+   -&gt; concurrency collapses WAITING; it does not create CPU. The win
+      exists only because the job is almost all waiting (an I/O job),
+      and the limit is politeness: the server decides how much is abuse.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, httpx 0.29.0, macOS (Apple silicon). The timings are specific to that machine; yours will differ, and the pattern is what matters.</div></div>
+<p>Three things to check in that output, and only one is about speed. Section C's answers are <strong>identical both ways</strong> — same tickets, same order, same total minutes: concurrency changed the wall-clock and nothing else, which is the property that makes it safe to adopt. The speedup (4.9x) sits just under the ceiling (5.0x = the limit), which the numeric step derived by hand. And the whole run finished in under three seconds, offline, against faults — the MockTransport pattern from the internals step doing its job.</p>
+<p>The same experiment across four limits, as a figure (measured on the author's machine, one run per bar; your numbers will differ, the shape will not):</p>
+<figure class="diagram"><div class="diagram-body"><img src="../assets/img/m03/pycore2_async_fig_timing.png" alt="Bar chart: wall-clock time for the 50-ticket job at concurrency limits 1, 2, 5 and 10. Measured bars (2.08, 1.04, 0.42, 0.22 seconds) sit just above the arithmetic ceiling bars (2.00, 1.00, 0.40, 0.20 seconds), showing the limit itself is the dial." loading="lazy"></div><figcaption><strong>The concurrency limit is the ceiling.</strong> Measured wall-clock for the 50-ticket mock job (0.04 s per lookup) at limits 1, 2, 5, 10 - cyan: one real run per limit; amber: the by-hand ceiling 50/limit x 0.04 s. The measured bars hug the ceiling: for a wait-dominated job the limit alone decides the time, which is why the polite limit is a design decision, not a tuning afterthought. Timings are from one machine and one run each; the figure script is in examples/m03 and will redraw it with your numbers.</figcaption></figure>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">The shape of a real AI API call</h2>
+<p>Everything in this lesson converges here: a hosted-model call is an HTTP request that returns JSON, it is slow, it rate-limits, and it wants a key from the environment — four facts that are exactly the four habits of <code>get_json</code>. The sketch below is the <em>generic shape</em> such APIs share — deliberately generic, because provider specifics (exact fields, endpoints, model names) belong to <a href="../10-generative-ai/provider-apis.html">Module 10</a>, which fetches the real documentation. It is <strong>not run anywhere in this lesson</strong>; nothing here touches a network or a key:</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">NOT RUN: the generic shape of an AI provider request (real endpoints and fields: Module 10)</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>import os                       # the key comes from the environment, never from source
+import httpx
+
+api_key = os.environ.get("MERIDIAN_AI_KEY")          # missing -&gt; fail loudly, not mysteriously
+if not api_key:
+    raise RuntimeError("MERIDIAN_AI_KEY is not set - export it before running")
+
+resp = httpx.post(
+    "https://api.the-provider.example/v1/answers",   # generic: read your provider's docs
+    headers={"Authorization": f"Bearer {api_key}"},  # the usual header shape
+    json={                                           # the usual body shape: a JSON dict
+        "model": "the-model-name",                   #   which model to use
+        "messages": [{"role": "user", "content": "Summarise this ticket"}],
+        "max_tokens": 512,                           #   a cost/length knob
+    },
+    timeout=30.0,                                    # a named budget, always
+)
+resp.raise_for_status()                              # 4xx/5xx become exceptions
+answer = resp.json()                                 # and the answer is JSON</code></pre></div>
+<p>Notice how little of this is new: a key from the environment (lesson 5's rule), a named timeout, a status check, a JSON body — and in a concurrent version, one task per request under a semaphore, with the 429/Retry-After branch from <code>get_json</code> ready for the rate limit the provider <em>will</em> eventually send. The exercise's mock service mimics exactly this shape, so by the time you call a real provider you have already debugged the client.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: the nightly enrichment job, async</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stage 1, part 3: 50 tickets, one budget, one limit</header>
+<p>Meridian's support tickets need enriching from a lookup service — the miniature of the nightly job. The finale is the contract for it: a robust client with a timeout on every call, retries only for server-side trouble, Retry-After honoured, backoff jittered so 50 retries never thunder as one herd; a concurrency limit of 5 that <strong>Meridian sets to be a good citizen, not to be fast</strong> (the speed is a side effect — 4.9x measured); results in input order so the join back onto the ticket records is positional; and identical answers whether the job runs sequential or concurrent, which is what makes the concurrency reviewable at all. The keyed secret never appears: the mock service needs none, and when Module 10 swaps in a real provider, only the transport changes.</p>
+</div>
+<p>Three enterprise rules this stage makes concrete:</p>
+<p><strong>The limit is a contract with someone else's server.</strong> A batch job with no concurrency limit is a denial-of-service attack against a service you do not own, dressed up as enthusiasm. Meridian picks 5 for a 50-item job because the job finishes in half a second anyway — and because the number is one line to change when the service's quota says otherwise.</p>
+<p><strong>Retries are for idempotent reads, and they carry a budget.</strong> The 500s in the finale are safe to retry because a lookup changes nothing. A retry on a non-idempotent call (an enqueue, a payment) can double the effect — the same rule as lesson 4, now with a network in the loop; and the retry count plus the backoff cap must together form a stated worst-case wait, exactly as lesson 4's arithmetic did.</p>
+<p><strong>Every give-up names its reason.</strong> "Enrichment failed" is not an actionable message; "status 404 (not retried: not the server's fault)" is. The traces the client returns are the difference between an alert you can act on at 3 a.m. and one you cannot.</p>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Misconceptions and common mistakes</h2>
+<div class="callout misconception"><p class="callout-title">async makes my code run in parallel</p>
+<p>It does not. One thread, one core at a time — the interleaving demo (section A) shows strict alternation, not simultaneity. Async overlaps <em>waits</em>; CPU-bound work (parsing, decoding, model inference) blocks the loop just like <code>time.sleep</code> did in the measured demo.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">gather means 'all at once, however many'</p>
+<p><code>gather</code> starts everything you hand it, immediately — 5,000 requests means 5,000 in flight, one rate-limit ban away from a very quiet afternoon. The semaphore in the finale is the one-line fix, and the max-in-flight counter is how you prove it held.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">a timeout cancels instantly</p>
+<p>A timeout cancels <em>cooperatively</em>: the <code>CancelledError</code> arrives at the task's next await point. Code in a long CPU stretch or a blocking call cannot be interrupted at all — which is the same "don't block the loop" rule wearing a different hat. And per the documentation, the <code>asyncio.timeout</code> context manager converts the cancellation into a <code>TimeoutError</code> only outside its <code>async with</code> block — catching it inside the block does nothing.</p>
+</div>
+<ul>
+<li><strong>One blocking call in an async pipeline.</strong> Measured in this lesson: 1.02 s instead of 0.25 s. The fix is the async version of the call, or a thread pool for the genuinely sync library — but the bug is invisible until you measure, so measure.</li>
+<li><strong>Retrying client-side errors.</strong> A 404 will 404 again; retrying it burns your caller's patience and the server's logs. The robust client retries 5xx and bad bodies, honours 429, and gives up immediately on 4xx.</li>
+<li><strong>Ignoring Retry-After.</strong> The server told you when to come back; hammering sooner converts a polite pause into a ban. The captured trace shows the client sleeping the server's full second before its one retry.</li>
+<li><strong>Swallowing <code>CancelledError</code>.</strong> It is not an <code>Exception</code>: in the interpreter used for this lesson's captures, <code>asyncio.CancelledError.__mro__</code> is <code>CancelledError -&gt; BaseException -&gt; object</code> (checked, not assumed). So the ordinary broad <code>except Exception</code> will not swallow it — the dangerous spelling is the truly broad <code>except BaseException</code>, which does, and then a cancelled task never actually stops. Clean up in <code>finally</code>, let cancellation propagate, and shutdowns stay clean.</li>
+<li><strong>Assuming the library's default timeout is your timeout.</strong> httpx's own default is 5.0 seconds (read from the installed 0.29.0 source) — that may be far too long for a user-facing call, or far too short for a slow model. Name the budget; the lesson's scripts always do.</li>
+<li><strong>Windows, quietly different.</strong> The asyncio documentation records that since Python 3.8 the default event loop on Windows is <code>ProactorEventLoop</code> (and that, on Windows, only the proactor loop supports subprocesses; <code>SelectorEventLoop</code> does not). Lesson examples avoid subprocesses entirely, so nothing in this module needs the difference — but a script that spawns processes inside asyncio will behave differently across platforms. Not tested on Windows by the author; the statement is from the standard library's platform notes.</li>
+</ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">What async costs, and when not to use it</h2>
+<div class="cols-2">
+<div class="card"><h4>asyncio + httpx.AsyncClient</h4>
+<ul>
+<li><strong>Advantages.</strong> Thousands of concurrent waits on one thread; measured 4.9x on a 50-call job with the ceiling explained by hand; timeouts and cancellation built in; the same client shape works against any HTTP API, real or mocked.</li>
+<li><strong>Costs.</strong> The async colour spreads: everything calling an async function becomes async; a single blocking call silently serialises the pipeline (measured: 4x on four waits); stack traces grow a loop frame; debugging a live loop is a skill.</li>
+<li><strong>Unnecessary when</strong> the program makes one call at a time and nothing else waits — sequential code is clearer, and httpx's sync client is the same library.</li>
+</ul></div>
+<div class="card"><h4>Threads (and virtual threads, Java-side)</h4>
+<ul>
+<li><strong>Advantages.</strong> Existing blocking libraries just work; CPU-bound work gets real parallelism across cores; Java's virtual threads now give cheap blocking-style concurrency without async syntax.</li>
+<li><strong>Costs.</strong> Preemptive interleaving makes every data race possible; a thread per call stops scaling long before a coroutine does; in Python, threads and the GIL cap CPU parallelism (the next module measures that precisely).</li>
+<li><strong>Unnecessary when</strong> the job is pure I/O waiting and you control the call sites — then async is the cheaper machine for the same overlap.</li>
+</ul></div>
+</div>
+<p>One more alternative deserves a name for later: when the job outgrows one process — thousands of tickets, retries across restarts, results that must survive a crash — the answer is a work queue (Module 16's background ingestion), where this lesson's client runs inside each worker. The client you wrote today is a component of that system, not a rival to it.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Choosing between the options, honestly</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Need</th><th>Options, and when each wins</th></tr></thead>
+<tbody>
+<tr><td>Overlap a handful of waits</td><td><code>asyncio.gather</code> (the lesson's choice: argument-order results, one line). Threads also work and keep code sync-shaped; for five calls, pick whichever the rest of your program already speaks.</td></tr>
+<tr><td>Many concurrent I/O calls</td><td><code>AsyncClient</code> + tasks under a <code>Semaphore</code> — thousands of waits, one thread. A thread pool caps the same job at pool-size concurrency with real per-thread cost; it wins when the calls go through sync-only libraries.</td></tr>
+<tr><td>CPU-bound work inside an async program</td><td>Move it off the loop: a <code>ProcessPoolExecutor</code> for real parallelism (next module measures this), or a thread pool for blocking calls — the loop keeps serving waits while workers compute.</td></tr>
+<tr><td>Call an HTTP API</td><td>httpx, either mode — same library, same habits (timeout, status check, JSON). It is the HTTP client this academy standardises on; the sync/async choice follows the caller, not the API.</td></tr>
+<tr><td>Test a client without a server</td><td><code>httpx.MockTransport</code>: the handler is your fake, faults included — the whole of this lesson ran on it. The alternative, a local test server, is heavier and slower for the same control.</td></tr>
+<tr><td>Rate limiting</td><td>Your side: a semaphore (this lesson) — simple, honest, no coordination. The server's side: 429 + Retry-After, which you must honour. Distributed rate limiting across processes is a Module 16 topic; do not hand-roll it here.</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does await actually do?</summary><div class="answer">
+<p>It marks a suspension point: the coroutine tells the event loop "I am waiting for this; run someone else and resume me when it is ready". The loop — one thread — keeps a ready list and a wake-up schedule and switches only at these points. That is why only awaitable things can sit on the right of <code>await</code>: the loop must be able to schedule them. And it is why a blocking call like <code>time.sleep</code> breaks everything: it never yields, so the single thread is held and no other coroutine can run — we measured four gathered waits taking 1.02 s with <code>time.sleep</code> versus 0.25 s with <code>asyncio.sleep</code>.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What is the difference between a coroutine and a task?</summary><div class="answer">
+<p>A coroutine is the paused-to-be recipe — calling an async function creates one and runs nothing. A task is a coroutine the loop has been told to run: <code>asyncio.create_task(coro)</code> schedules it now, it progresses whenever your code awaits, and you collect its result (or exception) by awaiting the task later. Coroutine = code that could run; task = code the loop is running.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>In what order does asyncio.gather return results?</summary><div class="answer">
+<p>In the order the awaitables were passed, regardless of completion order. In the lesson's demo, the calls finished T-102, T-103, T-101 and gather still returned T-101, T-102, T-103. That guarantee removes all the "which result was which" bookkeeping when you map request i to result i.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Your async service is slow under load and CPU is idle. What do you look for first?</summary><div class="answer">
+<p>A blocking call on the event loop — the classic silent serialiser. Profile or measure: gather a few waits and compare the wall-clock against one wait (the lesson's 1.02 s vs 0.25 s test). Usual suspects: a sync HTTP or database client, file I/O on a slow disk, heavy parsing. Fix by using the awaitable version, or moving the blocking work to a thread/process pool. Second look: unbounded concurrency tripping rate limits and everyone retrying at once — check that a semaphore and jittered backoff exist.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Which HTTP statuses do you retry, and why not the others?</summary><div class="answer">
+<p>Retry server-side trouble: 5xx (transient), a 200 whose body does not parse (a broken proxy or bug — transient in practice), and timeouts you set yourself when the call is idempotent. Honour 429's Retry-After and come back when told. Do not retry 4xx: the request is wrong (404, 401, 422) and retrying it repeats the mistake. Non-idempotent calls (payments, enqueue) are retried only with an idempotency key or not at all. Every give-up names the reason — the captured client raises GaveUp with "status 404 (not retried: not the server's fault)".</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>What is asyncio.timeout doing differently from asyncio.wait_for?</summary><div class="answer">
+<p>Both cut a wait short by cancelling and raising TimeoutError. wait_for wraps one awaitable: on timeout it cancels that awaitable and raises TimeoutError to you. asyncio.timeout (added in 3.11) is a context manager: it cancels the current task at the deadline, catches the resulting CancelledError internally, and converts it to a TimeoutError that can only be caught outside the with-block — so anything in the block that raises its own cancellation stays distinguishable. Prefer the context manager in new code; you will read wait_for everywhere in older code.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Why does the finale use a semaphore when gather would start all 50 at once?</summary><div class="answer">
+<p>Because the constraint is the server's, not ours: a batch job that fires 50 simultaneous requests at a rate-limited service gets 429s (or worse, banned). The semaphore caps in-flight requests at 5 — measured: max in flight was exactly 5 — and the arithmetic says that limit is the wall-clock dial: 50/5 rounds x 0.04 s = 0.40 s, with 0.46 s measured. Concurrency without a limit is a self-inflicted outage waiting for a deployment window.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Design the retry policy for a client that calls a hosted model API 10,000 times a night.</summary><div class="answer">
+<p>Bound everything and make the bounds explicit: a per-call timeout sized to the slowest legitimate answer (model calls are slower than CRUD — do not reuse 5 s); retries only for idempotent calls, 3 attempts with exponential backoff capped, full jitter so 10,000 clients never retry in unison; Retry-After honoured absolutely — it outranks my schedule; a concurrency limit set from the provider's documented quota, enforced with a semaphore; and a circuit-breaker escalation (stop the night early, alert) when the error rate says the service is down rather than busy — retrying 10,000 times against a dead service is just a slower outage. Log per-call traces with reasons, never payloads, and keep the key in the environment. Module 16 adds the queue and scheduler around exactly this client.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Hands-on exercise: a concurrent, resilient fetcher</h2>
+<p>You will build <code>fetch_all</code> — the finale in miniature, from scratch — against a mock service with three faults. Write your <em>prediction</em> for each fault's trace before you run anything. A reference solution is in <code>examples/m03/solutions/pycore2_async.py</code>; try it yourself first.</p>
+<ol>
+<li><strong>Write the client.</strong> Reuse <code>get_json</code> from <code>pycore2_async_httpx.py</code> (import it — no copy-paste; it is already the robust shape). Write a mock handler of your own with: <code>/slow</code> (0.02 s then 200), <code>/flaky-a</code> (500 twice then 200), <code>/flaky-b</code> (500 once then 200), <code>/limited</code> (429 with <code>Retry-After: 1</code> on the first call, then 200), and <code>/stable</code> (200 immediately).</li>
+<li><strong>Write <code>fetch_all(client, paths, *, limit=2)</code>.</strong> One task per path, all gathered, at most <code>limit</code> in flight (a semaphore), with a max-in-flight counter you can print. Predict: which trace will be longest, and what the counter will read?</li>
+<li><strong>Run it and check three things.</strong> Results in input order; the /limited trace shows the full Retry-After second; max in flight is exactly 2. Then set <code>limit=5</code> and re-run: what changes (the counter) and what must not (the traces, the order, the values)?</li>
+<li><strong>Break one habit and observe.</strong> Remove the semaphore (or set the limit to 5 paths) and run with a handler whose 429 fires for <em>every</em> path at once: watch the herd of simultaneous retries. Put the semaphore back and add jitter to the backoff (your <code>get_json</code> already has it — say where the seeded jitter enters the trace).</li>
+</ol>
+<details class="hint"><summary>What the reference solution printed (look after you have tried)</summary><div class="hint-body">
+<p>All five traces are in the captured output below: /flaky-a shows attempts 1,2 = 500 then 200; /limited shows "429, Retry-After 1 s" then 200; max in flight reads 2; the results are in input order with values 1, 3, 2, 3, 3. The "herd" in part 4 is why jitter exists — with five 429s landing at the same instant, unjittered retries would all fire at the same next instant too.</p>
+</div></details>
+<p>Run the reference solution yourself (from <code>examples/m03</code>):</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run the reference solution</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>python solutions/pycore2_async.py    # Windows: py solutions/pycore2_async.py</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>fetch_all() with limit=2: results in INPUT order, with each trace
+  /slow      attempt 1: 200, valid JSON
+             value=1
+  /flaky-a   attempt 1: 500; attempt 2: 500; attempt 3: 200, valid JSON
+             value=3
+  /limited   attempt 1: 429, Retry-After 1 s; attempt 2: 200, valid JSON
+             value=2
+  /flaky-b   attempt 1: 500; attempt 2: 200, valid JSON
+             value=3
+  /stable    attempt 1: 200, valid JSON
+             value=3
+max simultaneously in flight: 2 (the limit held)
+
+what the traces prove, path by path:
+  /slow: one attempt, healthy
+  /flaky-a, /flaky-b: seeded 500s retried with backoff, then 200
+  /limited: 429 first, Retry-After honoured (slept 1 s), then 200
+  /stable: one attempt
+
+input order kept: True</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, httpx 0.29.0, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">What a senior engineer worries about</h2>
+<div class="callout senior"><p class="callout-title">Concurrency is a contract, not an optimisation</p>
+<p>The 4.9x speedup in this lesson is the least important number in it. The important one is 5 — the limit Meridian chose as a good citizen. A senior review of a concurrent client asks: what is the worst-case wall-clock of the retry policy (attempts x backoff cap + Retry-After), what does the server experience at our concurrency limit, and which calls are idempotent enough to retry at all. Speed you can measure any day; trust you measure once.</p>
+</div>
+<ul>
+<li><strong>Measure the loop, do not trust it.</strong> One blocking call undoes the whole design invisibly. The two-line measurement in this lesson (gather N waits; compare wall-clock to one wait) belongs in every async code review.</li>
+<li><strong>Make the give-ups actionable.</strong> "Timed out after 0.05 s on every one of 2 attempts" can be acted on; "it failed" cannot. The trace is part of the client's contract — the caller decides policy, but only a named reason lets them.</li>
+<li><strong>Retries are a herd unless jittered.</strong> Ten thousand clients with the same exponential schedule retry in unison; one seeded random factor per attempt spreads them. The robust client's backoff is jittered for exactly this reason, and the exercise makes the herd visible when it is not.</li>
+<li><strong>The limit protects the other side.</strong> Pick concurrency from the provider's stated quota, not from what your machine can hold. A batch job with no limit is an outage you scheduled.</li>
+<li><strong>Test the faults, not just the happy path.</strong> MockTransport made 429, 500, malformed JSON and a hang testable in-process — the same pattern tests your real client before the real API has a bad day. A client that has never seen a 429 in CI will meet one in production unarmed.</li>
+<li><strong>Keep the boundary visible.</strong> Today's mock service needs no key because it is a function; Module 10's real provider gets the key from the environment, masked in logs, per lesson 5. The swap changes one line of transport, and nothing else in the client — that is the test of whether the boundary was drawn in the right place.</li>
+</ul>
+<p>That closes the Python-language half of this module: you can now write robust sequential Python (lesson 4), package it so others can run it (lesson 5), and make it wait efficiently and politely on the network (this lesson). Next on the path is <a href="numpy-arrays.html">NumPy I</a>, the first of the data lessons, which measure the CPU side that async deliberately never touched. You will point these habits at real provider APIs later, in <a href="../10-generative-ai/provider-apis.html">the provider-APIs lesson of Module 10</a>, after a short look at how language models work. Before moving on, tick this lesson complete only when the exercise runs and your predictions matched its traces, and write three lines in <code>LEARNING_NOTES.md</code>: what you can now explain, what is still shaky, and one question for a senior engineer.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m03/async-and-apis" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="packaging-project-layout.html"><span class="dir">Previous</span><span class="ttl">Dependencies, packaging and project layout</span></a><a class="next" href="numpy-arrays.html"><span class="dir">Next</span><span class="ttl">NumPy I: arrays, shapes and vectorisation</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

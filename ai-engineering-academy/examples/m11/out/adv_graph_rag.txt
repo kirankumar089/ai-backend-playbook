@@ -1,0 +1,94 @@
+=== Build: extracting entities and relations from 32 documents ===
+sentences scanned: 387 (plus 68 raw lines for the plan-table rule)
+regex applications tried: 7034   matches found: 94
+edges in the graph: 89 distinct (subject, relation, object) keys
+entities (subjects): MKB-001, MKB-002, MKB-003, MKB-004, MKB-005, MKB-006, MKB-007, MKB-008, MKB-009, MKB-010, MKB-011, MKB-012, MKB-013, MKB-014, ...
+
+sample edges (subject -relation-> object, provenance):
+  MKB-001 -owned_by-> Billing   [MKB-001]
+  MKB-002 -owned_by-> Billing   [MKB-002]
+  MKB-003 -owned_by-> Billing   [MKB-003]
+  basic -seat_limit-> 12 named seats   [MKB-004]  evidence: | Basic | 12 | No |
+  enterprise -seat_limit-> 250 named seats   [MKB-004]  evidence: | Enterprise | 250 | Yes |
+  pro -seat_limit-> 40 named seats   [MKB-004]  evidence: | Pro | 40 | Yes |
+
+=== Hand-check the build: one table row, one sentence ===
+MKB-004 table row '| Pro | 40 | Yes |' yields 2 edges:
+  pro -seat_limit-> '40 named seats'  and  saml -supported_by_plan-> pro   [MKB-004]
+MKB-007 sentence 'It is available on Pro and Enterprise plans; ...' yields:
+  saml -supported_by_plan-> pro, saml -supported_by_plan-> enterprise  [MKB-007]
+hand arithmetic: MKB-004 has 9 sentences, MKB-007 has 7; each sentence
+is tried against 12 feature patterns + 3 plan names + 3 sentence rules
+
+=== Multi-hop BEFORE: chunk retrieval on the paraphrased question (q49) ===
+question : Which plan has the unsupported SAML feature, and which plans have it?
+labelled : Basic does not; Pro and Enterprise do.
+GloVe top-3: ['MKB-023', 'MKB-005', 'MKB-018'] (gold documents ['MKB-004', 'MKB-007'] absent)
+answer   : This older version did not list SAML availability. [MKB-005#0]
+
+=== Multi-hop AFTER: walking the graph, no embeddings involved ===
+question : Which plan has the unsupported SAML feature, and which plans have it?
+walk     : SAML single sign-on is not available on: Basic [MKB-004#0]. SAML single sign-on is available on: Enterprise (250 named seats, MKB-004); Pro (40 named seats, MKB-004).
+walk explained: the string 'SAML' matches the saml entity; one hop gives the
+supported_by_plan and not_supported_by_plan edges; a second hop follows each
+plan to its seat_limit edge. No word of the question needed a vector, so the
+out-of-vocabulary word 'saml' could not hurt the walk.
+
+=== Negation questions: the graph answers them structurally ===
+q46 Does Basic support SAML single sign-on?
+   graph: No: SAML single sign-on is not available on Basic [MKB-004#0].
+   label: No. Basic does not include SAML single sign-on.
+q47 Does the Pro plan support SAML single sign-on?
+   graph: Yes: SAML single sign-on is available on Pro (40 named seats) [MKB-004#0].
+   label: Yes. Pro includes SAML single sign-on.
+
+=== Global question: a summary from the graph's own structure ===
+question: What are the main themes across all our policies?
+chunk retrieval: top-3 ['MKB-025', 'MKB-005', 'MKB-015'] -> answer: I could not find that in the provided documents.
+graph report (deterministic counts, no language model):
+  32 policy documents owned by 14 teams: Analytics, Billing, Client Experience, Community Review, Customer Success, Customer Support, Data Services, Developer Platform, Identity Operations, Product Operations, Reliability, Security, Trust Operations, Workspace Administration
+  12 tracked features, most cross-referenced: incident (6 docs), saml (5 docs), enterprise (4 docs), pro (4 docs), refund (4 docs)
+  plan seat limits: basic 12 named seats, enterprise 250 named seats, pro 40 named seats
+-> the chunk pipeline refused; the graph produced a whole-corpus summary because
+   every fact in it was already extracted and counted at build time.
+
+=== Where the graph loses, cost 1: the build ===
+extraction cost: 7034 regex applications, 94 matches, once per document version (at ingestion time)
+chunk-pipeline build cost for comparison: 32 document embeddings (one GloVe average each) plus 64 question embeddings at query time
+
+=== Where the graph loses, cost 2: staleness after a document changes ===
+simulate: MKB-004 gets a new version (Pro 40 -> 50 named seats; in memory only -
+the dataset file is never modified)
+graph built from the OLD documents says: pro -seat_limit-> 40 named seats [MKB-004]
+graph rebuilt from the NEW documents says: pro -seat_limit-> 50 named seats [MKB-004]
+rebuild cost: full corpus = 7034 regex applications; incremental (1 changed document) = 169
+-> between the document change and the re-extraction, the graph answers from
+   the old facts. A chunk pipeline never has this problem: it re-embeds the
+   changed document and the next query sees the new text.
+
+=== Where the graph wins and loses: same questions, both pipelines ===
+questions the graph can attempt: 22 of 56 answerable
+on those 22, the chunk pipeline has a gold document in its top-3: 20/22
+mean word-overlap F1 with the labelled answer: graph 0.30, chunk pipeline 0.27
+question by question: graph F1 strictly higher on 10, chunk strictly higher on 6, tie on 6
+the graph's best case : q51 'When winding down a workspace, when should we export records and how long is the post-cancellation window?'
+                        graph 0.65 vs chunk 0.29
+the graph's worst case: q15 'Name the listed attachment storage subprocessor.'
+                        graph 0.00 vs chunk 0.00 - both fail; the graph has no edge naming the subprocessor,
+                        because the extractor does not know that entity type
+-> the graph's wins are the specific question types shown above (paraphrase with
+   an out-of-vocabulary word, negation, whole-corpus questions); it does not win
+   the average. Its residual errors are extraction errors - a hand-written rule
+   that fired on the wrong sentence or not at all. The risk moved from ranking
+   to extraction; it did not vanish. F1 against the label is crude on purpose;
+   lesson rag-evaluation-failures treats these proxies properly.
+
+=== Where the graph loses, cost 3: coverage ===
+the other 34 answerable questions name no entity the
+extractor knows, so the graph has no edge to walk, e.g.:
+   q02: Which tax fields can be added to a billing profile?
+-> coverage is exactly what the extraction rules encoded; a real LLM extractor
+   covers more, at the price of the model calls and the non-determinism.
+
+All extraction is deterministic rules over the synthetic Meridian corpus;
+an LLM extractor and LLM-written community summaries are Not run here.

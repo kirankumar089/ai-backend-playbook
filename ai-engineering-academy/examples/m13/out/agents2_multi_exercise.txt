@@ -1,0 +1,3 @@
+lookup_ticket restricted tools; completed done steps 3
+search_kb restricted tools; completed done steps 3
+one agent, two permissions; no supervisor handoff

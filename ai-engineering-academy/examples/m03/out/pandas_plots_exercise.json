@@ -1,0 +1,11 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-12",
+ "packages": {
+  "numpy": "2.5.5",
+  "pandas": "3.1.2"
+ },
+ "timing": false,
+ "cmd": "python solutions/pandas_plots_exercise.py"
+}

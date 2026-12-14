@@ -1,0 +1,5 @@
+rows: 2080
+enterprise: 257
+free: 1129
+pro: 694
+method: csv.DictReader; one row at a time; no pandas

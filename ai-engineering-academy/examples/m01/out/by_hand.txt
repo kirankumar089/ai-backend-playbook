@@ -1,0 +1,9 @@
+2 urgent tickets, 3 other tickets, bias = ln((2+1)/(3+1)) = -0.288
+
+'down'   in 2 urgent, 0 other   P(urgent)=(2+1)/(2+2)=0.750  P(other)=(0+1)/(3+2)=0.200  weight=ln(3.750)=+1.322
+'is'     in 1 urgent, 0 other   P(urgent)=(1+1)/(2+2)=0.500  P(other)=(0+1)/(3+2)=0.200  weight=ln(2.500)=+0.916
+'i'      in 0 urgent, 2 other   P(urgent)=(0+1)/(2+2)=0.250  P(other)=(2+1)/(3+2)=0.600  weight=ln(0.417)=-0.875
+'reset'  in 0 urgent, 1 other   P(urgent)=(0+1)/(2+2)=0.250  P(other)=(1+1)/(3+2)=0.400  weight=ln(0.625)=-0.470
+
+'is down'      score = -0.288 (bias) +1.322 +0.916  =  +1.950  ->  URGENT
+'can I reset'  score = -0.288 (bias) -0.470 -0.875 -0.470  =  -2.103  ->  not urgent

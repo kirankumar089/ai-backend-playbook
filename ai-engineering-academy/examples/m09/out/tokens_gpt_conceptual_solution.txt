@@ -1,0 +1,2 @@
+three float32 values need 12 payload bytes before the file header
+saved file bytes: 76; values preserved: True

@@ -1,0 +1,1 @@
+disconnect check: reader left mid-stream and generator cancelled

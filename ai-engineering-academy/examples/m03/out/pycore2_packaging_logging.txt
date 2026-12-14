@@ -1,0 +1,24 @@
+-- threshold: default: WARNING and above
+WARNING meridian_core.tickets 1 line skipped: not valid JSON
+ERROR meridian_core.tickets cannot read tickets.jsonl
+
+-- threshold: INFO and above (a service's usual level)
+INFO meridian_core.tickets loaded 29 records
+WARNING meridian_core.tickets 1 line skipped: not valid JSON
+ERROR meridian_core.tickets cannot read tickets.jsonl
+
+-- threshold: DEBUG and above (everything, for local work)
+DEBUG meridian_core.tickets loaded 29 records (with per-record details)
+INFO meridian_core.tickets loaded 29 records
+WARNING meridian_core.tickets 1 line skipped: not valid JSON
+ERROR meridian_core.tickets cannot read tickets.jsonl
+
+-- the logger is named 'meridian_core.tickets' because the module calls
+   logging.getLogger(__name__) - one logger per module, filterable by name.
+
+-- secrets and logging:
+INFO meridian_core.tickets processing ticket T-00042 (subject withheld: never log customer text)
+INFO meridian_core.tickets using API key sk-d... (masked: everything printed about a key must be)
+WARNING meridian_core.tickets BAD pattern, shown to recognise it: passing a key into a log call -
+WARNING meridian_core.tickets    'calling API with key sk-demo-not-a-real-key-000000000'
+WARNING meridian_core.tickets    would put the key on every log sink this service writes to.

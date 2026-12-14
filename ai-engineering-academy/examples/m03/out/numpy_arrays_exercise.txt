@@ -1,0 +1,5 @@
+rows: 2000
+missing: 106
+mean of present values: 180.312
+median of present values: 146.45
+slow responses (at least 60 minutes): 1522

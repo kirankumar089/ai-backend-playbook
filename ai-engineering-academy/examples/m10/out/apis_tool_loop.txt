@@ -1,0 +1,12 @@
+final stop_reason: end_turn
+final text: Based on the tool result: {"plan":"enterprise","priority":"urgent","resolution_hours":null,"status":"open"}
+conversation roles: user,assistant,user
+result block: {"content": "{\"plan\":\"enterprise\",\"priority\":\"urgent\",\"resolution_hours\":null,\"status\":\"open\"}", "tool_use_id": "toolu_fake_1", "type": "tool_result"}
+declared tool: lookup_ticket with input_schema properties: ticket_id
+round-trip local HTTP calls: 2 (tool request, then final answer request)
+unknown tool: tool is not allow-listed
+bad arguments: tool arguments failed validation
+function exception is_error: True
+parallel results share one user message: 2
+bounded output ends with truncation marker: True
+iteration cap: tool iteration cap reached requests: 4

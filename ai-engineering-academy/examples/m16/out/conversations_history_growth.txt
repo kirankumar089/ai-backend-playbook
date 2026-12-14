@@ -1,0 +1,9 @@
+budget: 40 stand-in tokens for system prompt + whole history
+turn | unbounded_tokens | budgeted_tokens | kept messages | dropped pairs | reply input
+   1 |               16 |             16 |             1 |            0 | 18
+   2 |               30 |             30 |             3 |            0 | 36
+   3 |               43 |             29 |             3 |            1 | 35
+   4 |               55 |             27 |             3 |            1 | 33
+   5 |               68 |             40 |             5 |            0 | 50
+history now holds 6 messages (the window kept it bounded)
+note: the newest turn is never dropped, even when it alone is long

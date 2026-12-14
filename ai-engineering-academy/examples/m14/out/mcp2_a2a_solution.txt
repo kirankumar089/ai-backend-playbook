@@ -1,0 +1,7 @@
+auth-required path:
+  SUBMITTED -> WORKING (agent starts)
+  WORKING -> AUTH_REQUIRED (caller has no valid credentials for this skill)
+  AUTH_REQUIRED -> WORKING (caller re-authenticated)
+  WORKING -> COMPLETED (artifact produced)
+second Agent Card name : meridian-triage
+AGENT-role Message     : {"messageId": "m-2", "parts": [{"text": "T-00001 is urgent: customers cannot pay."}], "role": "ROLE_AGENT"}

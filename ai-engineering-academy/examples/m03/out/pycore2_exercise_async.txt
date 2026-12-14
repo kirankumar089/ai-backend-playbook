@@ -1,0 +1,20 @@
+fetch_all() with limit=2: results in INPUT order, with each trace
+  /slow      attempt 1: 200, valid JSON
+             value=1
+  /flaky-a   attempt 1: 500; attempt 2: 500; attempt 3: 200, valid JSON
+             value=3
+  /limited   attempt 1: 429, Retry-After 1 s; attempt 2: 200, valid JSON
+             value=2
+  /flaky-b   attempt 1: 500; attempt 2: 200, valid JSON
+             value=3
+  /stable    attempt 1: 200, valid JSON
+             value=3
+max simultaneously in flight: 2 (the limit held)
+
+what the traces prove, path by path:
+  /slow: one attempt, healthy
+  /flaky-a, /flaky-b: seeded 500s retried with backoff, then 200
+  /limited: 429 first, Retry-After honoured (slept 1 s), then 200
+  /stable: one attempt
+
+input order kept: True

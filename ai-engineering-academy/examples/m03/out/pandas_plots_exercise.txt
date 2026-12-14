@@ -1,0 +1,24 @@
+== part 1: a histogram of flipper_length_mm, counted by hand first ==
+bins (mm): {170: 8, 180: 69, 190: 113, 200: 38, 210: 71, 220: 35, 230: 8}
+np.histogram with the same edges: [8, 69, 113, 38, 71, 35, 8]
+your figure should show the tallest bar at 190-200 mm, 113 penguins
+
+== part 2: a box plot is five numbers - check yours for enterprise first_response_min ==
+min 2.1 | q1 13.6 | median 19.4 | q3 27.2 | max 78.6
+the box in your plot spans q1..q3 with a line at the median; log scale or linear, the numbers are these
+
+== part 3: the truncated-axis lie, in arithmetic ==
+medians (minutes): {'enterprise': 19.4, 'pro': 89.2, 'free': 237.8}
+with the axis starting at 50, the free bar shows 188 of 238 minutes = 79% of its true height
+enterprise (19 min) is below the axis start entirely: drawn as nothing
+a bar chart encodes value by LENGTH from zero; cut the length and you cut the value
+
+== part 4: the same tickets per month instead of per week ==
+created_at
+2026-01-31    476
+2026-02-28    449
+2026-03-31    508
+2026-04-30    500
+2026-05-31     67
+Freq: ME
+5 full months (Jan-May, May partial: data ends 4 May); a monthly view smooths the weekly noise

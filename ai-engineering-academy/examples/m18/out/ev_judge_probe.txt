@@ -1,0 +1,5 @@
+honest: agreement=20/20=1.00 kappa=1.00 CI95=[1.00,1.00] confusion=[10, 0, 0, 10]
+position_biased: agreement=10/20=0.50 kappa=0.00 CI95=[0.30,0.70] confusion=[0, 10, 0, 10]
+length_biased: agreement=16/20=0.80 kappa=0.60 CI95=[0.60,0.95] confusion=[6, 4, 0, 10]
+position swap flips=2/4=0.50; length-score correlation is not causality
+All judges are programmed rules, not LLMs; labels and answers are invented.

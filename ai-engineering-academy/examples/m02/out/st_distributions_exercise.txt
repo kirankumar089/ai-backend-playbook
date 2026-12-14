@@ -1,0 +1,2 @@
+accuracy=0.70 standard_error=0.0458 normal_range=0.610..0.790
+trials=20000 mean=0.7000 sd=0.0456

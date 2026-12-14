@@ -1,0 +1,3 @@
+values=[2, 4, 4, 4, 6, 8, 100] mean=18.29 median=4.00
+population_sd=33.405 sample_sd=36.082
+numpy_check=18.29 p95=72.40

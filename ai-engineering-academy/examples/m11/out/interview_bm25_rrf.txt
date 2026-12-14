@@ -1,0 +1,3 @@
+BM25 k1=1.2 b=0.75 scores=[0.646, 0.39, 0.0] (saturating term frequency, length-normalized)
+RRF k=0 fused order: [1, 0, 2, 3] scores=[1.5, 1.333, 0.833, 0.5]
+rank fusion needs no score scaling: a rank-1 miss in one list can still win on the other list

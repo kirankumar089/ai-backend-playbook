@@ -1,0 +1,18 @@
+all rewrites are deterministic scripted rules so the run stays offline; a real rewriter is an LLM call over question + recent conversation, not run here.
+conversation follow-up: 'Which plans include SAML single sign-on?' then 'what about Basic?' -> 'Does Basic include SAML single sign-on?'
+  ranks of the Basic plan doc MKB-004: follow-up alone=14; rewritten=2
+blind expansion drift: 'How long after issue is an invoice due?' -> 'How long after issue is an invoice due, calendar days?'; gold=MKB-002; original_rank=8; rewrite_rank=15
+rewrite changes query wording, not source facts; the drift case shows an expansion that moved the query toward the wrong neighbourhood, so every rewrite rule must be measured.
+multi-query single='Can we use our own login gateway for teammates?': gold rank=6
+multi-query variant1='bring your own identity provider single sign-on': gold rank=1
+multi-query variant2='SAML single sign-on supported plans': gold rank=15
+multi-query: single recall@3=0; union recall@3=1; RRF fused rank=4
+cost arithmetic: N queries means N retrievals + N query embeddings (and N rewrite calls if an LLM writes them); 3 queries => 3 retrievals + 3 query embeddings + 3 rewrite-model calls, versus 1 each.
+decomposition (real q52, gold ['MKB-002', 'MKB-003']): combined question ranks gold docs [4, 5]
+  part 'What is the invoice due date?' ranks [1, 6]
+  part 'What happens after a recurring payment is declined?' ranks [9, 1]
+retrieve each part independently, then merge contexts and demand citations from both documents.
+HyDE scripted hypothetical='Customers can get refunds within 30 days by contacting support.'; direct-query top=invoice; hypothetical top=real; target=real
+HyDE risk: false hypothetical='Customers get refunds within 365 days automatically.'; its nearest real doc=real; the stand-in embedder cannot punish the false detail (bag-of-words average), a real sentence encoder might filter it differently.
+These are GloVe-average stand-in similarities over a tiny fixture, not evidence that HyDE works in production.
+Gao et al. describe a generated hypothetical document that captures relevance patterns but is unreal and may contain false details; an encoder embeds it to find a neighbourhood of real documents.

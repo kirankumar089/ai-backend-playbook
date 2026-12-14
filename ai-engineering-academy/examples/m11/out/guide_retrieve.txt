@@ -1,0 +1,3 @@
+q20 gold rank: dense 1 (cosine 0.886), bm25 12, raw 50/50 10, RRF 3
+filter last_updated >= 2026-01-01 keeps ['MKB-004'] of the conflict pair; newest policy wins
+refund-window fixture: rule-rerank order=[0, 2, 1] (precision@1 1; lesson dense top-1 was 2)

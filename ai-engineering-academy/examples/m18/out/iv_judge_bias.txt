@@ -1,0 +1,4 @@
+agreement=10/20=0.50 kappa_hand=0.00 sklearn=0.00
+order swap flips=2/4=0.50
+probe verdict: agreement 0.50 with kappa 0.00 and 2/4 order flips -> position bias, not judgment
+All numbers come from a hand-written rule, not a language model.

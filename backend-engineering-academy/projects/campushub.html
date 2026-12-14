@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusHub: the project we build throughout · Backend Engineering Academy</title>
+<meta name="description" content="One realistic school-management platform, grown stage by stage. Every technology in this academy enters CampusHub only when a concrete problem demands it, and each time we ask: was it actually necessary, and what does it cost to operate?">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">BE</span><span>Backend Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/campushub.html" class="active">CampusHub</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="page-article"><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / Project</span></p><h1>CampusHub: the project we build throughout</h1><p class="lede">One realistic school-management platform, grown stage by stage. Every technology in this academy enters CampusHub only when a concrete problem demands it, and each time we ask: was it actually necessary, and what does it cost to operate?</p></header>
+
+<section class="step" data-step="what" id="sec-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">The product</span></div><h2 data-toc="1. The product">What CampusHub does</h2>
+<p>CampusHub is a multi-school management platform. Schools sign up, and then administrators, teachers, students and parents use it every day. It was chosen because school software has everything a real enterprise backend has, in a domain you already understand.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Capability</th><th>Who uses it</th><th>Why it is technically interesting</th></tr></thead>
+<tbody>
+<tr><td>Registration, login, roles</td><td>Everyone</td><td>Authentication, authorization, password storage, token lifecycle</td></tr>
+<tr><td>Students, classes, enrollment</td><td>Administrators</td><td>Relational modelling; limited seats create <strong>race conditions</strong></td></tr>
+<tr><td>Timetables</td><td>Everyone, constantly</td><td>Read-heavy, rarely changes: a perfect <strong>caching</strong> case</td></tr>
+<tr><td>Attendance and grades</td><td>Teachers</td><td>Write bursts at predictable times, audit trail, <strong>transactions</strong></td></tr>
+<tr><td>Report cards (PDF)</td><td>Parents, students</td><td>Slow, CPU-heavy work that must not block requests: <strong>background processing</strong></td></tr>
+<tr><td>Fees and invoices</td><td>Parents, finance staff</td><td>Money: <strong>idempotency</strong>, exactly-once effects, reconciliation</td></tr>
+<tr><td>Notifications (email, SMS, push)</td><td>Everyone</td><td>Unreliable third parties: <strong>events, retries, dead letter queues</strong></td></tr>
+<tr><td>Many schools in one system</td><td>The platform itself</td><td><strong>Multi-tenancy</strong> and data isolation</td></tr>
+</tbody></table></div>
+<div class="callout key"><p class="callout-title">Why a school system?</p>
+<p>Because the load pattern is realistic and easy to reason about. Every weekday at 8:00 thousands of people log in within a few minutes. Every term end, report cards are generated in one night. Those two spikes will drive most of our architectural decisions.</p>
+</div>
+</section>
+
+<section class="step" data-step="why" id="sec-evolution"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Architecture over time</span></div><h2 data-toc="2. Architecture evolution">How the architecture evolves</h2>
+<p>We start with the simplest thing that could work and add a component only when the previous design visibly fails. You will see five snapshots. Each later module in the academy is where its piece is explained in depth.</p>
+
+<h3 class="page-h3" id="stage0">Stage 0 to 2: one application, one database</h3>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart LR
+  U[&quot;Browser / mobile app&quot;] --&gt;|HTTPS| A
+  subgraph A[&quot;CampusHub application (one process)&quot;]
+    direction TB
+    C[&quot;Controllers&lt;br/&gt;HTTP in, JSON out&quot;] --&gt; S[&quot;Services&lt;br/&gt;business rules&quot;]
+    S --&gt; R[&quot;Repositories&lt;br/&gt;SQL&quot;]
+  end
+  R --&gt; D[(&quot;PostgreSQL&quot;)]" role="img" aria-label="CampusHub, first version"></div><noscript><pre>flowchart LR
+  U["Browser / mobile app"] --&gt;|HTTPS| A
+  subgraph A["CampusHub application (one process)"]
+    direction TB
+    C["Controllers&lt;br/&gt;HTTP in, JSON out"] --&gt; S["Services&lt;br/&gt;business rules"]
+    S --&gt; R["Repositories&lt;br/&gt;SQL"]
+  end
+  R --&gt; D[("PostgreSQL")]</pre></noscript></div><figcaption><strong>CampusHub, first version.</strong> A single deployable application with layers inside it, one database, and nothing else. This is the right design for the first thousand users.</figcaption></figure>
+
+<h3 class="page-h3" id="stage1">Stage 3 to 7: identity, speed, and a second service</h3>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart LR
+  U[&quot;Clients&quot;] --&gt;|HTTPS| P[&quot;Reverse proxy&lt;br/&gt;TLS termination&quot;]
+  P --&gt; A[&quot;CampusHub API&lt;br/&gt;Spring Boot x N&lt;br/&gt;validates the JWT&lt;br/&gt;on every request&quot;]
+  A &lt;--&gt;|&quot;cache-aside&quot;| RD[(&quot;Redis&quot;)]
+  A --&gt; D[(&quot;PostgreSQL&lt;br/&gt;primary&quot;)]
+  A --&gt;|&quot;REST + contract&quot;| RS[&quot;Reporting service&lt;br/&gt;FastAPI&quot;]
+  RS --&gt; D" role="img" aria-label="CampusHub with security, cache and a reporting service"></div><noscript><pre>flowchart LR
+  U["Clients"] --&gt;|HTTPS| P["Reverse proxy&lt;br/&gt;TLS termination"]
+  P --&gt; A["CampusHub API&lt;br/&gt;Spring Boot x N&lt;br/&gt;validates the JWT&lt;br/&gt;on every request"]
+  A &lt;--&gt;|"cache-aside"| RD[("Redis")]
+  A --&gt; D[("PostgreSQL&lt;br/&gt;primary")]
+  A --&gt;|"REST + contract"| RS["Reporting service&lt;br/&gt;FastAPI"]
+  RS --&gt; D</pre></noscript></div><figcaption><strong>CampusHub with security, cache and a reporting service.</strong> Authentication is enforced at the edge of the application. Redis absorbs repeated reads. Report generation moves into a separate FastAPI service because it is slow, CPU-heavy and scales differently.</figcaption></figure>
+
+<h3 class="page-h3" id="stage2">Stage 8 to 9: events and background work</h3>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  T[&quot;Teacher publishes a grade&quot;] --&gt; A[&quot;CampusHub API&quot;]
+  A --&gt;|&quot;one transaction&quot;| D[(&quot;PostgreSQL&lt;br/&gt;grade row + outbox row&quot;)]
+  D --&gt; O[&quot;Outbox relay&quot;]
+  O --&gt; K[[&quot;Kafka topic&lt;br/&gt;grade.published&quot;]]
+  K --&gt; N[&quot;Notification&lt;br/&gt;service&quot;]
+  K --&gt; AU[&quot;Audit&lt;br/&gt;service&quot;]
+  K --&gt; RS[&quot;Reporting&lt;br/&gt;service&quot;]
+  N --&gt; X[&quot;Email / SMS&lt;br/&gt;provider&quot;]
+  N -.-&gt;|&quot;after retries fail&quot;| DLQ[[&quot;Dead letter&lt;br/&gt;topic&quot;]]" role="img" aria-label="CampusHub, event-driven"></div><noscript><pre>flowchart TB
+  T["Teacher publishes a grade"] --&gt; A["CampusHub API"]
+  A --&gt;|"one transaction"| D[("PostgreSQL&lt;br/&gt;grade row + outbox row")]
+  D --&gt; O["Outbox relay"]
+  O --&gt; K[["Kafka topic&lt;br/&gt;grade.published"]]
+  K --&gt; N["Notification&lt;br/&gt;service"]
+  K --&gt; AU["Audit&lt;br/&gt;service"]
+  K --&gt; RS["Reporting&lt;br/&gt;service"]
+  N --&gt; X["Email / SMS&lt;br/&gt;provider"]
+  N -.-&gt;|"after retries fail"| DLQ[["Dead letter&lt;br/&gt;topic"]]</pre></noscript></div><figcaption><strong>CampusHub, event-driven.</strong> Publishing a grade writes the grade and an outbox row in one transaction. A relay publishes the event to Kafka. Notifications, audit and report refresh each react independently, so one slow or failing consumer cannot hurt the request path.</figcaption></figure>
+
+<h3 class="page-h3" id="stage3">Stage 10 to 12: containers, Kubernetes, cloud</h3>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  U[&quot;Users&quot;] --&gt; LB[&quot;Cloud load balancer&quot;]
+  CI[&quot;CI/CD pipeline&quot;] -.-&gt;|&quot;image + manifests&quot;| K8S
+  OBS[&quot;Prometheus, Grafana,&lt;br/&gt;logs, traces&quot;] -.-&gt;|&quot;scrapes&quot;| K8S
+  LB --&gt; ING
+  subgraph K8S[&quot;Kubernetes cluster, 2 availability zones&quot;]
+    ING[&quot;Ingress controller&quot;] --&gt; API[&quot;campushub-api&lt;br/&gt;4 pods&quot;]
+    ING --&gt; REP[&quot;reporting&lt;br/&gt;2 pods&quot;]
+    ING --&gt; NOT[&quot;notifications&lt;br/&gt;2 pods&quot;]
+  end
+  API --&gt; PG[(&quot;Managed PostgreSQL&lt;br/&gt;primary + replica&quot;)]
+  API --&gt; RDS[(&quot;Managed Redis&quot;)]
+  REP --&gt; S3[(&quot;Object storage&lt;br/&gt;PDF report cards&quot;)]
+  NOT --&gt; KF[[&quot;Managed Kafka&quot;]]
+  API --&gt; KF" role="img" aria-label="CampusHub in production on AWS and Kubernetes"></div><noscript><pre>flowchart TB
+  U["Users"] --&gt; LB["Cloud load balancer"]
+  CI["CI/CD pipeline"] -.-&gt;|"image + manifests"| K8S
+  OBS["Prometheus, Grafana,&lt;br/&gt;logs, traces"] -.-&gt;|"scrapes"| K8S
+  LB --&gt; ING
+  subgraph K8S["Kubernetes cluster, 2 availability zones"]
+    ING["Ingress controller"] --&gt; API["campushub-api&lt;br/&gt;4 pods"]
+    ING --&gt; REP["reporting&lt;br/&gt;2 pods"]
+    ING --&gt; NOT["notifications&lt;br/&gt;2 pods"]
+  end
+  API --&gt; PG[("Managed PostgreSQL&lt;br/&gt;primary + replica")]
+  API --&gt; RDS[("Managed Redis")]
+  REP --&gt; S3[("Object storage&lt;br/&gt;PDF report cards")]
+  NOT --&gt; KF[["Managed Kafka"]]
+  API --&gt; KF</pre></noscript></div><figcaption><strong>CampusHub in production on AWS and Kubernetes.</strong> Traffic enters through a load balancer and ingress. Stateless pods run across two availability zones. State lives in managed services outside the cluster. Everything is described as code and deployed by a pipeline.</figcaption></figure>
+
+<h3 class="page-h3" id="stage4">Stage 13 to 15: observable, multi-tenant, multi-region</h3>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  U[&quot;Users&quot;] --&gt; GW[&quot;API gateway&lt;br/&gt;auth, rate limit, routing&quot;]
+  GW --&gt; SVC[&quot;Services&lt;br/&gt;tenant id on every request&quot;]
+  SVC --&gt; DB1[(&quot;Region A primary&lt;br/&gt;row-level security per tenant&quot;)]
+  DB1 -.-&gt;|&quot;async replication&quot;| DB2[(&quot;Region B replica&lt;br/&gt;disaster recovery&quot;)]
+  SVC --&gt; TEL[&quot;Telemetry&lt;br/&gt;logs, metrics, traces&quot;]
+  TEL --&gt; DASH[&quot;Dashboards and&lt;br/&gt;SLO alerts&quot;]" role="img" aria-label="The platform stage"></div><noscript><pre>flowchart TB
+  U["Users"] --&gt; GW["API gateway&lt;br/&gt;auth, rate limit, routing"]
+  GW --&gt; SVC["Services&lt;br/&gt;tenant id on every request"]
+  SVC --&gt; DB1[("Region A primary&lt;br/&gt;row-level security per tenant")]
+  DB1 -.-&gt;|"async replication"| DB2[("Region B replica&lt;br/&gt;disaster recovery")]
+  SVC --&gt; TEL["Telemetry&lt;br/&gt;logs, metrics, traces"]
+  TEL --&gt; DASH["Dashboards and&lt;br/&gt;SLO alerts"]</pre></noscript></div><figcaption><strong>The platform stage.</strong> A gateway authenticates and rate-limits every call before routing. Each school is a tenant, with row-level security enforcing isolation in the database. A second region receives replicated data for disaster recovery.</figcaption></figure>
+</section>
+
+<section class="step" data-step="internals" id="sec-rules"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Ground rules</span></div><h2 data-toc="3. Ground rules">How a technology earns its place</h2>
+<p>For every new technology, the lesson that introduces it answers the same five questions about CampusHub. This is the habit that separates an engineer from a collector of buzzwords.</p>
+<ol class="steps">
+<li><strong>What problem does it solve here?</strong> A specific, observable symptom, such as "the timetable endpoint takes 900 ms at 8:00".</li>
+<li><strong>How did the application work before?</strong> And why that was acceptable until now.</li>
+<li><strong>What changes after we add it?</strong> Code, data flow, and failure modes, usually with a before/after diagram.</li>
+<li><strong>Was it actually necessary?</strong> Sometimes the honest answer is "not yet", and we say so.</li>
+<li><strong>What operational complexity does it add?</strong> Something new to deploy, monitor, secure, upgrade and be paged about.</li>
+</ol>
+<div class="callout senior"><p class="callout-title">Complexity is a cost you pay every day</p>
+<p>Kafka, Kubernetes and microservices are not wrong choices. They are expensive ones. A senior engineer asks "what is the simplest design that meets the requirement, and what evidence will tell us when it stops?" That discipline is the real subject of this project.</p>
+</div>
+</section>
+
+<section class="step" data-step="how" id="sec-stages"><div class="step-head"><span class="step-chip">4</span><span class="step-label">Roadmap</span></div><h2 data-toc="4. Stage by stage">Stage by stage</h2>
+<p>Each module adds one capability to CampusHub, in recommended study order: what changes, which problem triggers it, and what it costs. The full table lives on the <a href="../roadmap.html#project">roadmap</a>, and every module landing page opens with its own "CampusHub stage" section.</p>
+</section>
+</div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

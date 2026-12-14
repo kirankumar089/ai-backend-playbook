@@ -1,0 +1,42 @@
+four diagnosed questions (the failures the gallery reproduces):
+--- q01: What is the refund request deadline?
+    label: Within 30 calendar days of the original charge.   gold: ['MKB-001']
+    RETRIEVAL: gold ranks [1] of 32 -> hit@3: True; coverage 3/3
+    CONTEXT  : ['MKB-001', 'MKB-010', 'MKB-002']
+    GENERATION: reply Refund requests must be opened within 30 calendar days of the original charge. [...
+                citations ['MKB-001'] (valid True, gold ['MKB-001']); evidence sentence in reply: True
+    VERDICT  : PASS
+
+--- q49: Which plan has the unsupported SAML feature, and which plans have it?
+    label: Basic does not; Pro and Enterprise do.   gold: ['MKB-004', 'MKB-007']
+    RETRIEVAL: gold ranks [7, 30] of 32 -> hit@3: False; coverage 6/7, OOV ['saml']
+    CONTEXT  : ['MKB-023', 'MKB-005', 'MKB-018']
+    GENERATION: reply This older version did not list SAML availability. [MKB-005#0]
+                citations ['MKB-005'] (valid True, gold none); evidence sentence in reply: False
+    VERDICT  : FAIL at RETRIEVAL: gold first rank 7 > 3 - OOV/paraphrase miss (gallery failure 1)
+
+--- q58: What is the monthly Enterprise subscription price in dollars?
+    label: (none - unanswerable)   gold: none
+    RETRIEVAL: no gold document exists; coverage 5/5 content words
+    CONTEXT  : ['MKB-011', 'MKB-001', 'MKB-002']
+    GENERATION: answered: Meridian's monthly availability target is 99. [MKB-011#0]
+    VERDICT  : FAIL at GENERATION (abstention): answered a question the corpus cannot answer - see gallery failure 'unanswerable, answered' / eval_generation_failures.py
+
+--- q64: Who may request a workspace transfer and what confirms that it takes effect?
+    label: Only the current workspace owner may request it; both administrators must confirm the destination.   gold: ['MKB-030']
+    RETRIEVAL: gold ranks [13] of 32 -> hit@3: False; coverage 6/6
+    CONTEXT  : ['MKB-024', 'MKB-028', 'MKB-010']
+    GENERATION: reply Only a workspace owner can request deletion from Data tools. [MKB-024#0]
+                citations ['MKB-024'] (valid True, gold none); evidence sentence in reply: False
+    VERDICT  : FAIL at RETRIEVAL: gold first rank 13 > 3; 2029-word gold doc suggests a granularity problem too (gallery failure 2)
+
+=== Where the failures live: all 64 questions diagnosed ===
+ 23  FAIL at GENERATION (wrong/partial echo)
+ 21  PASS
+ 10  FAIL at RETRIEVAL
+  7  FAIL at GENERATION (abstention)
+  2  FAIL at GENERATION (false refusal)
+  1  PASS: honest refusal
+-> 10 failures are visible to retrieval metrics; 32 more appear only
+   when the reply itself is scored. Measuring retrieval alone would report 82.1% hit@3
+   and miss every one of them.

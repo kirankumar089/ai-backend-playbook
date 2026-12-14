@@ -1,0 +1,15 @@
+BEFORE: 12 features -> 89 edges, 7034 regex applications, 22 answerable questions attempted
+AFTER : 13 features -> 97 edges, 7421 regex applications, 24 answerable questions attempted
+edges added: 8; build cost added: 387 regex applications
+questions the graph can now attempt: ['q33', 'q52']
+   q33 How long after issue is an invoice due?
+      composed: An invoice is due 15 calendar days after its issue date. [MKB-002#0]
+      contains the gold evidence: True
+   q52 What is the invoice due date, and what happens after a recurring payment is declined?
+      composed: An invoice is due 15 calendar days after its issue date. [MKB-002#0]
+      contains the gold evidence: True
+      note: that is HALF of the labelled answer - the declined-retry half names
+            no known entity, so the graph cannot compose it. Same lesson.
+answers that changed on previously-attempted questions: none
+-> one pattern extended coverage AND reused the existing limit-walk; the residual
+   failures stay the same kind: entities the extractor still does not know.

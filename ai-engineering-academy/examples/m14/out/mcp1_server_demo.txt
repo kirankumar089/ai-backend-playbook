@@ -1,0 +1,3 @@
+lookup_ticket Look up ticket status, priority, plan and resolution time by id. {'properties': {'ticket_id': {'title': 'Ticket Id', 'type': 'string'}}, 'required': ['ticket_id'], 'title': 'lookup_ticketArguments', 'type': 'object'}
+(True, 'Error executing tool fail: ticket id is not available')
+(True, 'Error executing tool fail')

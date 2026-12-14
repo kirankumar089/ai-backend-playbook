@@ -1,0 +1,3 @@
+reader saw 2 pieces after 0.22s, then closed the socket mid-stream
+route generator outcome: cancelled after 0.21s (cancelled at once, not run to completion)
+uvicorn stopped before exit: True

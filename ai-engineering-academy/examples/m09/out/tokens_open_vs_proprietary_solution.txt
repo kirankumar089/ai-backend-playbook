@@ -1,0 +1,3 @@
+GPT-2 file arithmetic: 548105171 bytes / 4 = 137026292 float32-sized values
+offline context-budget test: error
+Decision: choose by data-handling constraints, operational ownership, licence and measured workload needs.

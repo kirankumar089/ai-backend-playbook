@@ -1,0 +1,28 @@
+A. flat layout: the project's own folder can shadow the installed package
+   running the import from the project root, WITH the installed copy on the path:
+   cwd = project root, installed copy also importable
+       import meridian_core -> source-dir-copy (flat layout, straight from the source tree)
+   running the same import from an unrelated folder:
+   cwd = unrelated folder, installed copy importable
+       import meridian_core -> installed-copy (as pip puts in site-packages)
+   -> TWO different behaviours for one project. Running from the project
+      root always wins with the source tree, because sys.path[0] is the
+      script's folder and it is searched FIRST. Your tests may pass against
+      the source tree while production runs the installed copy.
+
+B. src layout: the accident becomes impossible
+   cwd = project root, nothing installed, no PYTHONPATH
+       import FAILED: ModuleNotFoundError: No module named 'meridian_core'
+   -> the import FAILS from the project root: the source tree is not on the
+      path, so there is no accidental shadowing. You must say where to
+      import from (install it, or PYTHONPATH=src) - explicit, not accidental.
+   cwd = project root, PYTHONPATH points at src/
+       import meridian_core -> source-dir-copy (src layout, via PYTHONPATH or install)
+   -> with the source tree explicitly on the path (or after a real
+      `pip install -e .`), the import works and there is only ONE copy.
+
+C. the same trap with a stray module (not a package)
+   a file named json.py next to your script: exit code 1, stderr: stray json.py won
+   -> sys.path[0] (the script's own folder) beats the standard library.
+      Name a module after a stdlib module in your project folder and you
+      shadow the stdlib. src layouts avoid this by keeping src/ off the path.

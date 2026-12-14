@@ -1,0 +1,37 @@
+MODE normal status done steps 2 calls 1 input_tokens 250
+ 1 model  step 1: search_kb({"query": "refund request deadline"})  | says: I will search the knowledge base.
+ 2 tool   search_kb -> 'MKB-001 | Refunds and account credits (updated 2026-08-20): Refund req'
+ 3 model  step 2: no tool call  | says: Policy: Refund requests must be opened within 30 calendar da
+ 4 final  'Policy: Refund requests must be opened within 30 calendar days of the original charge. [MK'
+MODE loop status step_limit steps 4 calls 4 input_tokens 1216
+ 1 model  step 1: search_kb({"query": "refund request deadline"})  | says: Let me search again.
+ 2 tool   search_kb -> 'MKB-001 | Refunds and account credits (updated 2026-08-20): Refund req'
+ 3 model  step 2: search_kb({"query": "refund request deadline"})  | says: Let me search again.
+ 4 tool   search_kb -> 'MKB-001 | Refunds and account credits (updated 2026-08-20): Refund req'
+ 5 model  step 3: search_kb({"query": "refund request deadline"})  | says: Let me search again.
+ 6 tool   search_kb -> 'MKB-001 | Refunds and account credits (updated 2026-08-20): Refund req'
+ 7 model  step 4: search_kb({"query": "refund request deadline"})  | says: Let me search again.
+ 8 tool   search_kb -> 'MKB-001 | Refunds and account credits (updated 2026-08-20): Refund req'
+ 9 stop   reached max_steps=4
+MODE bad_args status done steps 3 calls 2 input_tokens 405
+ 1 model  step 1: lookup_ticket({"id": "T-00001"})
+ 2 tool   lookup_ticket -> ERROR 'missing required argument(s): ticket_id'
+ 3 model  step 2: lookup_ticket({"ticket_id": "T-00001"})  | says: I will look the ticket up.
+ 4 tool   lookup_ticket -> '{"plan": "pro", "priority": "high", "resolution_hours": 12.24, "status'
+ 5 model  step 3: no tool call  | says: Ticket T-00001 is closed (priority high).
+ 6 final  'Ticket T-00001 is closed (priority high).'
+MODE unknown_tool status done steps 3 calls 2 input_tokens 427
+ 1 model  step 1: fetch_ticket({"ticket_id": "T-00001"})
+ 2 tool   fetch_ticket -> ERROR "unknown tool 'fetch_ticket'; available: calculator, draft_reply, issue"
+ 3 model  step 2: lookup_ticket({"ticket_id": "T-00001"})  | says: I will look the ticket up.
+ 4 tool   lookup_ticket -> '{"plan": "pro", "priority": "high", "resolution_hours": 12.24, "status'
+ 5 model  step 3: no tool call  | says: Ticket T-00001 is closed (priority high).
+ 6 final  'Ticket T-00001 is closed (priority high).'
+MODE hallucinate status done steps 2 calls 1 input_tokens 250
+ 1 model  step 1: search_kb({"query": "refund request deadline"})  | says: I will search the knowledge base.
+ 2 tool   search_kb -> 'MKB-001 | Refunds and account credits (updated 2026-08-20): Refund req'
+ 3 model  step 2: no tool call  | says: Ticket T-00001 is resolved and closed. It was fixed yesterda
+ 4 final  'Ticket T-00001 is resolved and closed. It was fixed yesterday.'
+BUDGET hand example: 3 calls x (100 + 150 + 200 input tokens) = 450
+invented rate: 450 / 1000 x 0.02 credits = 0.009 invented credits
+COMPOUND invented p=0.9: n=1 -> 0.900; n=3 -> 0.729; n=5 -> 0.590

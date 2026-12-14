@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bytes, number formats and the arithmetic of model size · AI Engineering Academy</title>
+<meta name="description" content="A model&#x27;s parameters are stored as numbers, and the number format changes both how many bytes they take and which values they can represent accurately. We will inspect three formats by hand and by code, then estimate model weights against the laptop&#x27;s finite GPU memory without pretending the estimate is the whole runtime.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 0 · Setup</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m00/python-environment"><a href="python-environment.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Python, virtual environments, Jupyter and Git on Windows 11<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m00/hardware-reality"><a href="hardware-reality.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>CPU vs GPU, CUDA and VRAM: what your RTX 4050 laptop can and cannot do<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item current" data-lesson="m00/memory-arithmetic"><a href="memory-arithmetic.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Bytes, number formats and the arithmetic of model size<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m00/gpu-check"><a href="gpu-check.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>PyTorch with CUDA, and watching the GPU work<span class="nav-meta">2 h · phase 1</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item current"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 0</a></span><span>Lesson 3 of 4</span></p><h1>Bytes, number formats and the arithmetic of model size</h1><p class="lede">A model's parameters are stored as numbers, and the number format changes both how many bytes they take and which values they can represent accurately. We will inspect three formats by hand and by code, then estimate model weights against the laptop's finite GPU memory without pretending the estimate is the whole runtime.</p><div class="meta-row"><span class="pill accent">2 h study + practice</span><span class="pill">Module 0 · Setup</span><span class="pill green">Phase 1</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Explain a floating-point number as sign, exponent and fraction bits in plain language</li><li>Compare fp32, fp16 and bf16 range and precision using an executed example</li><li>Calculate weight storage from parameter count and bytes per parameter</li><li>Explain why a 6 GB weight estimate is not a guarantee that a model fits</li><li>Describe an idealized int8 quantization calculation and identify its accuracy tradeoff</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> Read <a href="hardware-reality.html">CPU vs GPU and the 6 GB limit</a> and <a href="../01-ai-fundamentals/what-is-ai.html">What is AI?</a>. The terms parameter and model were introduced there. This lesson does not require calculus or linear algebra.</p></header>
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">A model is numbers, and numbers occupy bits</h2>
+<p>A model parameter is one of the stored numbers that influences the model's output. A machine represents each number with a fixed pattern of bits. More bits can allow a format to represent a wider range, more fine-grained values, or both, but formats trade one for the other.</p>
+<p>A byte is 8 bits. In the common formats in this lesson, a 32-bit floating-point number occupies 4 bytes, while 16-bit fp16 and bf16 values occupy 2 bytes each. For a model with billions of parameters, that difference changes the weight storage estimate dramatically.</p>
+<div class="callout key"><p class="callout-title">Storage is not quality</p><p>A smaller representation may reduce memory, but it can round values or fail to represent some values. Weight bytes alone do not tell you whether a model's task performance remains acceptable; that must be evaluated.</p></div>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Why the number format matters before downloading a model</h2>
+<p>When a model does not fit in GPU memory, changing the number format can reduce its stored weights. But choosing a format is not just compressing a file: some formats have a narrower range or coarser precision. A value may round, lose small distinctions, or exceed the format's finite range.</p>
+<p>For a 6 GB GPU, bytes are a capacity constraint. This lesson gives arithmetic you can do before trying a download. A more detailed estimate must include cache, runtime, format metadata, and memory already in use; <a href="../09-transformers-and-llms/gpu-memory-kv-cache.html">Module 9 derives the KV cache</a> when it is introduced.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">A backend engineer's capacity estimate starts with a multiplication</h2>
+<p>You already use memory-size estimates in backend engineering: a record count multiplied by bytes per record gives a first-order storage budget. Model weights are similar: parameter count multiplied by bytes per parameter. The estimate is simple enough to review and catches impossible plans early.</p>
+<p>The limit of this estimate matters just as much as the multiplication. It answers how much idealized storage the weights take. It does not predict the full process memory, the model's quality, or the maximum conversation length.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">Floating-point bits split into range and detail</h2>
+<p>For the finite normal numbers taught here, floating-point values use a sign field, an exponent field and a fraction (often called mantissa) field. The sign says positive or negative; the exponent scales the value over a wide range; the fraction records detail. Special values and subnormal numbers add complexity, but we do not need them to understand this comparison.</p>
+<p>fp32 uses 1 sign bit, 8 exponent bits and 23 fraction bits. fp16 uses 1, 5 and 10. bf16 uses 1, 8 and 7. This gives bf16 a range roughly like fp32 with less precision, while fp16 has more precision than bf16 but a smaller range. The script below constructs bit patterns using Python's standard <code>struct</code> module; it is a teaching demonstration, not a PyTorch benchmark.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  A[&quot;fp32: 32 bits&quot;] --&gt;|&quot;1 sign + 8 exponent + 23 fraction&quot;| B[&quot;wide range, finer detail&quot;]
+  C[&quot;fp16: 16 bits&quot;] --&gt;|&quot;1 sign + 5 exponent + 10 fraction&quot;| D[&quot;smaller range, more detail than bf16&quot;]
+  E[&quot;bf16: 16 bits&quot;] --&gt;|&quot;1 sign + 8 exponent + 7 fraction&quot;| F[&quot;wide range, coarser detail&quot;]" role="img" aria-label="Bits allocated to the three formats"></div><noscript><pre>flowchart TB
+  A["fp32: 32 bits"] --&gt;|"1 sign + 8 exponent + 23 fraction"| B["wide range, finer detail"]
+  C["fp16: 16 bits"] --&gt;|"1 sign + 5 exponent + 10 fraction"| D["smaller range, more detail than bf16"]
+  E["bf16: 16 bits"] --&gt;|"1 sign + 8 exponent + 7 fraction"| F["wide range, coarser detail"]</pre></noscript></div><figcaption><strong>Bits allocated to the three formats.</strong> The boundaries label the fields. More exponent bits provide range; more fraction bits provide finer detail around a given scale.</figcaption></figure>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">From bits to a model-size decision</h2>
+<p>The reasoning flow is: identify a parameter count; identify the stored format; calculate a weight-only floor; reserve memory for other uses; then test the actual model on the actual device. Each stage adds a different kind of evidence. A failed arithmetic check can rule out a plan; a successful arithmetic check cannot by itself guarantee success.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  A[&quot;Parameter count&quot;] --&gt;|&quot;multiply by bytes per value&quot;| B[&quot;Weight-only storage estimate&quot;]
+  B --&gt;|&quot;compare with nominal VRAM&quot;| C[&quot;Reject if weights alone exceed capacity&quot;]
+  B --&gt;|&quot;if plausible, reserve room&quot;| D[&quot;Metadata + runtime + cache&quot;]
+  D --&gt;|&quot;load exact model and measure&quot;| E[&quot;Observed fit on target device&quot;]" role="img" aria-label="Estimate, then verify the full runtime"></div><noscript><pre>flowchart TB
+  A["Parameter count"] --&gt;|"multiply by bytes per value"| B["Weight-only storage estimate"]
+  B --&gt;|"compare with nominal VRAM"| C["Reject if weights alone exceed capacity"]
+  B --&gt;|"if plausible, reserve room"| D["Metadata + runtime + cache"]
+  D --&gt;|"load exact model and measure"| E["Observed fit on target device"]</pre></noscript></div><figcaption><strong>Estimate, then verify the full runtime.</strong> The weight-only calculation is a lower bound. Metadata, runtime allocations, cache and already-used memory must be checked before declaring a model runnable.</figcaption></figure>
+<p>Do not use the same word “model size” for all of these. A download size, a weight storage floor and a measured runtime allocation answer different questions.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">Visual: memory is shared between weights and working room</h2>
+<p>Even a small-looking weight allocation consumes part of the available memory. The rest is not empty in the useful sense: the program needs room for other state and data, and the operating system or display may already use some.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 900 270" role="img" aria-label="A long bar represents nominal six gigabytes of GPU memory. One segment is model weights; other segments are metadata, runtime and cache; the remaining segment is free capacity. A warning below states that actual proportions depend on the model and machine." fill="currentColor" font-size="14" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<rect x="40" y="75" width="820" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
+<rect x="42" y="77" width="245" height="66" rx="6" fill="var(--accent)" fill-opacity=".55"/>
+<rect x="287" y="77" width="115" height="66" fill="currentColor" fill-opacity=".18"/>
+<rect x="402" y="77" width="165" height="66" fill="currentColor" fill-opacity=".32"/>
+<rect x="567" y="77" width="150" height="66" fill="currentColor" fill-opacity=".12"/>
+<text x="164" y="116" text-anchor="middle" font-weight="700">model weights</text>
+<text x="344" y="108" text-anchor="middle" font-size="12">metadata</text><text x="344" y="126" text-anchor="middle" font-size="12">and runtime</text>
+<text x="484" y="108" text-anchor="middle" font-size="12">cache and</text><text x="484" y="126" text-anchor="middle" font-size="12">work tensors</text>
+<text x="642" y="108" text-anchor="middle" font-size="12">other GPU</text><text x="642" y="126" text-anchor="middle" font-size="12">use</text>
+<text x="790" y="108" text-anchor="middle" font-size="12">remaining</text><text x="790" y="126" text-anchor="middle" font-size="12">headroom</text>
+<path d="M42 166 V181 H858 V166" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="450" y="205" text-anchor="middle" font-weight="700">nominal VRAM capacity: 6 GB</text>
+<text x="450" y="235" text-anchor="middle" font-size="12">segments are illustrative; measure actual allocations on your own device</text>
+</svg></div><figcaption><strong>The 6 GB budget is shared.</strong> Weights occupy one portion; runtime state, cache and other allocations share the remainder. The proportions are illustrative, not measured on the learner's laptop.</figcaption></figure>
+<p>Each box represents a claim that requires a separate estimate or measurement. The shape is explanatory and not a scale drawing of your GPU memory.</p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">A number format is a ruler with a chosen scale</h2>
+<p>Imagine measuring a desk with a ruler. A ruler marked only in centimetres can cover a wide table but misses millimetre detail. A tiny ruler marked in millimetres is precise nearby but cannot reach across the room without moving it. Floating-point formats make a related tradeoff: exponent bits behave like choosing a wider measurement scale, and fraction bits like fine divisions on that scale.</p>
+<p>The analogy breaks because a floating-point format is not a fixed linear ruler: spacing between representable values changes with magnitude. The script demonstrates that gap near 1 differs from the gap near 1,000.</p>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Work it out: a 7-billion-parameter model</h2>
+<p>Do the weight arithmetic before looking at the table. At fp16, each parameter takes 2 bytes. Therefore 7,000,000,000 parameters x 2 bytes = 14,000,000,000 bytes = 14 GB in decimal units, for weights alone. That is already larger than a nominal 6 GB card, so the weights alone cannot fit wholly in that memory.</p>
+<p>At idealized 4-bit, one parameter takes 0.5 byte. The arithmetic gives 7,000,000,000 x 0.5 = 3,500,000,000 bytes = 3.5 GB for weights. This leaves 2.5 GB of nominal capacity before subtracting memory in use and before adding format metadata, runtime state, cache, and temporary values. The estimate makes a 4-bit 7B model plausible to investigate, not certain to fit.</p>
+<p>For training, a simplified full-precision Adam rule of thumb counts 4 bytes for weights, 4 for gradients, and 8 for two optimizer values: 16 bytes per parameter before activations. At 7B that is 112 GB. This is a rule of thumb for the stated setup, not a formula for every optimizer or training method.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">Inspect the bit layout and quantization toy</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>FORMATS = {"fp32": (8, 23), "fp16": (5, 10), "bf16": (8, 7)}
+
+def bits_of(x, fmt):
+    """The bit pattern of x in the given format, as an int."""
+    if fmt == "fp32":
+        return fp32_bits(x)
+    if fmt == "fp16":
+        return struct.unpack("&gt;H", struct.pack("&gt;e", x))[0]       # raises OverflowError beyond 65504
+    b = fp32_bits(x)                                               # bf16 is the top 16 bits of fp32, rounded to nearest-even
+    return ((b + 0x7FFF + ((b &gt;&gt; 16) &amp; 1)) &gt;&gt; 16) &amp; 0xFFFF
+
+def value_of(bits, fmt):
+    if fmt == "fp32":
+        return struct.unpack("&gt;f", struct.pack("&gt;I", bits))[0]
+    if fmt == "fp16":
+        return struct.unpack("&gt;e", struct.pack("&gt;H", bits))[0]
+    return struct.unpack("&gt;f", struct.pack("&gt;I", bits &lt;&lt; 16))[0]
+
+def main():
+    x = 0.1
+    print(f"the number {x} in each format (sign | exponent | mantissa):")
+    for fmt in FORMATS:
+        b = bits_of(x, fmt)
+        v = value_of(b, fmt)
+        print(f"  {fmt}  {split(b, fmt):&lt;36} stored value {v!r:&lt;22} error {abs(v - x):.2e}")
+
+    print("\nrange and precision:")
+    print(f"  {'':&lt;5}{'bits':&gt;5}{'largest finite':&gt;26}{'gap just above 1.0':&gt;24}")
+    largest = {"fp32": value_of(0x7F7FFFFF, "fp32"), "fp16": value_of(0x7BFF, "fp16"), "bf16": value_of(0x7F7F, "bf16")}
+    for fmt, (e, m) in FORMATS.items():
+        print(f"  {fmt:&lt;5}{1 + e + m:&gt;5}{largest[fmt]:&gt;26.6g}{2.0 ** -m:&gt;24.4g}")
+
+    print("\n70000 is a perfectly ordinary number, but:")
+    try:
+        bits_of(70000.0, "fp16")
+    except OverflowError as err:
+        print("  fp16 -&gt;", f"OverflowError: {err}")
+    print("  bf16 -&gt;", value_of(bits_of(70000.0, "bf16"), "bf16"), "  (in range, but only about 3 significant digits survive)")
+    print("  fp32 -&gt;", value_of(bits_of(70000.0, "fp32"), "fp32"))
+
+    print("\nadding 1 to a number, then storing it (the gap between neighbouring values grows with the number):")
+    for big in (100.0, 1000.0, 2048.0):
+        cells = []
+        for fmt in ("fp32", "fp16", "bf16"):
+            cells.append(f"{fmt} {value_of(bits_of(big + 1.0, fmt), fmt):g}")
+        print(f"  {big:g} + 1 -&gt;  " + "   ".join(cells))
+
+    print("\nint8 and a first taste of quantisation: 5 weights squeezed into one byte each")
+    weights = [0.82, -1.40, 0.05, 2.10, -0.33]
+    scale = max(abs(w) for w in weights) / 127
+    q = [round(w / scale) for w in weights]
+    back = [qi * scale for qi in q]
+    print("  scale = largest |w| / 127 =", round(scale, 5))
+    print("  stored int8 values:", q)
+    print("  recovered:         ", [round(b, 3) for b in back])
+    print("  worst error:       ", round(max(abs(a - b) for a, b in zip(weights, back)), 4))</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>the number 0.1 in each format (sign | exponent | mantissa):
+  fp32  0 01111011 10011001100110011001101   stored value 0.10000000149011612    error 1.49e-09
+  fp16  0 01011 1001100110                   stored value 0.0999755859375        error 2.44e-05
+  bf16  0 01111011 1001101                   stored value 0.10009765625          error 9.77e-05
+
+range and precision:
+        bits            largest finite      gap just above 1.0
+  fp32    32               3.40282e+38               1.192e-07
+  fp16    16                     65504               0.0009766
+  bf16    16               3.38953e+38                0.007812
+
+70000 is a perfectly ordinary number, but:
+  fp16 -&gt; OverflowError: float too large to pack with e format
+  bf16 -&gt; 70144.0   (in range, but only about 3 significant digits survive)
+  fp32 -&gt; 70000.0
+
+adding 1 to a number, then storing it (the gap between neighbouring values grows with the number):
+  100 + 1 -&gt;  fp32 101   fp16 101   bf16 101
+  1000 + 1 -&gt;  fp32 1001   fp16 1001   bf16 1000
+  2048 + 1 -&gt;  fp32 2049   fp16 2048   bf16 2048
+
+int8 and a first taste of quantisation: 5 weights squeezed into one byte each
+  scale = largest |w| / 127 = 0.01654
+  stored int8 values: [50, -85, 3, 127, -20]
+  recovered:          [0.827, -1.406, 0.05, 2.1, -0.331]
+  worst error:        0.0068</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Weights in GB.  Usable VRAM assumed: 6 GB - 0.8 GB reserved = 5.2 GB
+  params     fp32     fp16     bf16     int8     4bit   room left at 4bit   room left at fp16
+    0.1B     0.40     0.20     0.20     0.10     0.05             5.15 GB             5.00 GB
+    0.5B     2.00     1.00     1.00     0.50     0.25             4.95 GB             4.20 GB
+      1B     4.00     2.00     2.00     1.00     0.50             4.70 GB             3.20 GB
+      3B    12.00     6.00     6.00     3.00     1.50             3.70 GB        no (too big)
+      7B    28.00    14.00    14.00     7.00     3.50             1.70 GB        no (too big)
+      8B    32.00    16.00    16.00     8.00     4.00             1.20 GB        no (too big)
+     13B    52.00    26.00    26.00    13.00     6.50        no (too big)        no (too big)
+     70B   280.00   140.00   140.00    70.00    35.00        no (too big)        no (too big)
+
+'Room left' must hold the KV cache, which grows with the length of the conversation. A small number means short contexts only.
+
+Training needs far more than inference. A rule of thumb for plain fp32 training with the Adam optimiser:
+  weights (4 B) + gradients (4 B) + two optimiser values per weight (8 B) = 16 bytes per parameter, before activations
+    0.1B parameters -&gt;    1.6 GB just for those three
+      1B parameters -&gt;   16.0 GB just for those three
+      7B parameters -&gt;  112.0 GB just for those three</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>In the output, fp16 overflows on 70,000 while bf16 represents it as 70,144; around 1.0 the printed gap for bf16 is larger than for fp16. These are the demonstrated range and precision tradeoff, not a claim that one format is always better for a model.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Run the weight budget and change the assumptions</h2>
+<p>From <code>examples/m00</code>, run <code>python vram_budget.py</code> to see a table or <code>python vram_budget.py 3 4bit</code> to estimate one case. The script uses decimal GB, a nominal 6 GB capacity and a stated 0.8 GB reserved assumption. Those assumptions are visible in the output so you can change them rather than treating them as a measurement.</p>
+<p>The example's int8 toy computes a scale from the largest absolute value, rounds five weights to integers and reconstructs approximate values. The measured worst error is for exactly those five toy values and that scale; it says nothing about a language model's end-task quality. A real quantized model may need additional data to describe scales and other format details.</p>
+<div class="code-block" data-lang="python"><div class="code-bar"><span class="code-title">Weight-size calculation by hand</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>parameters = 7_000_000_000
+bytes_per_parameter = 0.5  # idealized 4-bit storage
+weight_gb = parameters * bytes_per_parameter / 1_000_000_000
+print(weight_gb)</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Toy estimate: 3,000,000,000 parameters at 4 bits each
+Weight-only floor: 1.50 GB
+This is not a full runtime budget: metadata, cache and runtime need room.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">Where these estimates are useful</h2>
+<p>Use the estimate when screening candidate models before a download, checking whether a laptop can hold weights, or discussing the cost of keeping model copies. It is particularly useful for rejecting a 16-bit weight plan that is larger than the entire card.</p>
+<p>For a real run, record the model identifier and exact storage format, the amount of memory already used, the runtime version, and the actual allocation at the target context length. A measurement on a Mac CPU/MPS backend cannot validate the RTX 4050's memory capacity.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: memory limits affect deployment choices</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Plan within a measured local budget</header><p>For Meridian, memory arithmetic is a screening tool for whether a local model experiment is worth attempting. Before selecting an on-device model, identify the weight format and estimate weight bytes; then account for runtime memory and the KV cache, which is taught later. A small cache headroom may mean the model's usable conversation context is limited. Do not promise a deployment size based on a parameter-count calculation alone.</p></div>
+<p>In a service, the full budget also matters at concurrent load. If each active request needs additional runtime state, the number of simultaneous requests can become a memory limit even when one request works. That capacity needs a representative measurement later, not an assumption made from the file size.</p>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Common mistakes with number formats and memory</h2>
+<ul><li><strong>Confusing bits and bytes.</strong> 4 bits is half a byte, not 4 bytes.</li><li><strong>Using decimal and binary units interchangeably.</strong> This example uses decimal GB; 1 GiB is about 1.074 GB.</li><li><strong>Calling the weight floor the model's runtime size.</strong> Extra metadata, runtime allocations, cache and working values are omitted.</li><li><strong>Assuming fp16 always fits where bf16 does not, or vice versa.</strong> Range and precision differ; workload requirements matter.</li><li><strong>Assuming a quantized toy proves model quality.</strong> The five-value example verifies arithmetic only.</li></ul>
+<div class="callout misconception"><p class="callout-title">6 GB is not an available-to-the-model promise</p><p>The hardware specification says nominal capacity. The actual free amount varies with the machine and current allocations. Measure it on your own card before trying large allocations; the author's Mac has no NVIDIA memory figures for you.</p></div>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">Smaller number formats: useful tradeoffs, not free savings</h2>
+<p>Lower-bit weights can reduce storage and may make a model practical on a small card. The cost is coarser representation or a narrower range, and quantized formats can carry metadata overhead. Some computations may use a different format from how weights are stored. Always test the exact software path and evaluate quality on the task that matters.</p>
+<p>For a small model or CPU-only toy, optimizing bytes may not be worth the added complexity. For a model near the device limit, the arithmetic is important, but it is only the first gate.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Choose a smaller model or a different place to run it</h2>
+<p>If the estimate is too large, try a smaller parameter count, a supported lower-bit representation, a shorter context, or a remote service with more memory. These changes have distinct tradeoffs: smaller models may perform differently; lower bits may affect quality; shorter context limits input; remote services add network, policy and cost considerations.</p>
+<p>No cloud prices are quoted because current prices were not verified for this lesson. Check current prices and your organization's privacy requirements before choosing rented hardware.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>How do you estimate memory for model weights?</summary><div class="answer"><p>Multiply parameter count by bytes per parameter, then convert bytes to the unit you want. For example, 7 billion fp16 parameters at 2 bytes each give a weight-only estimate of 14 decimal GB. That is not the full runtime requirement.</p></div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What is the difference between fp16 and bf16?</summary><div class="answer"><p>Both use 16 bits. In the layouts shown here, fp16 uses more fraction bits and fewer exponent bits, so it has more precision near a given magnitude but a smaller finite range. bf16 keeps 8 exponent bits like fp32, but fewer fraction bits, so it has wider range and coarser precision.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>A 7B model in idealized 4-bit weights is 3.5 GB. Does it fit in 6 GB VRAM?</summary><div class="answer"><p>The weight-only estimate leaves nominal headroom, so it is plausible to test, but not enough evidence to promise it fits. Format metadata, runtime, cache, temporary tensors and current GPU use consume additional memory.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Why might bf16 handle 70,000 while fp16 does not?</summary><div class="answer"><p>bf16 has more exponent bits in the shown layouts, so it can represent a much wider range. The example's fp16 packing overflows at 70,000; bf16 stays in range but rounds to 70,144, illustrating that range does not mean precision.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Why does training require more memory than just storing weights?</summary><div class="answer"><p>A training process may keep gradients, optimizer state and intermediate activations in addition to weights. The lesson's 16-byte-per-parameter rule of thumb counts fp32 weights, gradients and two Adam state values, before activations; other training methods differ.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>What does a quantization experiment need to establish before you ship it?</summary><div class="answer"><p>It must test the exact model, representation, runtime and target task. A toy rounding error only checks arithmetic; compare task quality and actual memory/runtime behavior against the original or another suitable baseline.</p></div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Exercise: estimate and explain a model budget</h2>
+<p>Run <code>python examples/m00/solutions/setup_memory_solution.py</code>. Without looking at its output first, calculate 3 billion idealized 4-bit parameters in decimal GB, then compare. Write one sentence naming three things the weight-only estimate omits. Reference solution: <code>examples/m00/solutions/setup_memory_solution.py</code>. The output is arithmetic from a fixed toy, not a measurement of the learner's hardware.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Toy estimate: 3,000,000,000 parameters at 4 bits each
+Weight-only floor: 1.50 GB
+This is not a full runtime budget: metadata, cache and runtime need room.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">The senior engineer reports the model and the whole budget</h2>
+<div class="callout senior"><p class="callout-title">A model-size estimate should be reviewable</p><p>Document parameter count, stored dtype or quantization, unit convention, and every omitted term. Then measure the exact model on the target device and representative input lengths. Say “weights are estimated at 3.5 GB,” not “the model uses 3.5 GB,” unless that is what you actually measured.</p></div>
+<p>Course slot: 2 hours. A beginner may need about 2.5 hours to work the conversions, understand why formats trade precision for range, and redo the budget with explicit assumptions. The basic arithmetic is quick; connecting it to model loading and omissions takes longer. Next, <a href="gpu-check.html">PyTorch with CUDA and watching the GPU work</a>.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m00/memory-arithmetic" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="hardware-reality.html"><span class="dir">Previous</span><span class="ttl">CPU vs GPU, CUDA and VRAM: what your RTX 4050 laptop can and cannot do</span></a><a class="next" href="gpu-check.html"><span class="dir">Next</span><span class="ttl">PyTorch with CUDA, and watching the GPU work</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

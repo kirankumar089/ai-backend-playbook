@@ -1,0 +1,387 @@
+<lede>In Java these four ideas arrive as framework features: annotations processed by proxies, checked exceptions, try-with-resources, Jackson. In Python each one is ten lines of plain code that you can read, write and test yourself. This lesson builds a retry decorator with exponential backoff, a loader that survives a broken line, and a memory measurement that tells you why your 1 GB file must never be read with <code>readlines()</code>.</lede>
+
+<objectives>
+<li>Write a decorator (timing, retry with backoff and jitter) by hand, and explain what <code>@functools.wraps</code> protects</li>
+<li>Use <code>try/except/else/finally</code>, custom exception classes and <code>raise ... from</code>, and contrast this with Java's checked exceptions</li>
+<li>Use <code>with</code>, <code>pathlib</code> and explicit encodings, and say exactly what each guarantees</li>
+<li>Predict what a JSON round trip preserves and what it silently changes, and read and write JSON Lines files that survive a broken line</li>
+<li>Reason about memory when reading a large file, with numbers you measured yourself</li>
+</objectives>
+
+<prereq>The <a href="lesson:m00/python-environment">Python environment lesson</a> (a working <code>python</code> inside your virtual environment; <code>py</code> outside it on Windows), and the earlier Module 3 lessons: <a href="lesson:m03/python-core-review">Python fundamentals</a>, <a href="lesson:m03/oop-dataclasses-typehints">classes and type hints</a> and <a href="lesson:m03/iterators-generators-comprehensions">iterators and generators</a>. Everything here is standard library only, so there is nothing to install. Run the commands from the <code>examples/m03</code> folder. You do not need any AI knowledge for this lesson; it is the plumbing every later lesson runs through.</prereq>
+
+<step id="what" title="Four tools, each of which you have already met wearing a Java costume">
+<p>Almost every Python program that prepares data for AI work does the same four things: it wraps functions with extra behaviour, it recovers from failures it did not cause, it closes files it opened, and it moves data across the JSON boundary. Python gives each of these a name: <strong>decorators</strong>, <strong>exceptions</strong>, <strong>context managers</strong> and the <strong>json</strong> module. You know all four ideas already, under other names:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>The idea</th><th>Where you met it in Java</th><th>Where you will meet it here</th></tr></thead>
+<tbody>
+<tr><td>Decorator</td><td>Annotations on beans, implemented by proxies in Spring (<code>@Transactional</code>, <code>@Cacheable</code>): the framework wraps your method with extra behaviour.</td><td>A plain function that takes your function and returns a wrapped one. No framework, no proxy class; you will write two.</td></tr>
+<tr><td>Exception</td><td>Checked exceptions the compiler forces you to catch, plus unchecked <code>RuntimeException</code>.</td><td>Only the unchecked kind. Everything is a <code>RuntimeException</code> in Python's world, and the idiom is to try first and handle failure if it happens.</td></tr>
+<tr><td>Context manager</td><td><code>try (InputStream in = ...) { }</code>: the resource closes no matter how the block ends.</td><td>The <code>with</code> statement: same guarantee, any object can opt in via two methods.</td></tr>
+<tr><td>JSON</td><td>Jackson's <code>ObjectMapper</code>: objects to text and back, with rules about what cannot be represented.</td><td><code>json.dumps</code> / <code>json.loads</code>: same boundary, same gaps, and we will list them exactly.</td></tr>
+</tbody></table></div>
+<p>Because the Java versions are framework-shaped, they can feel like facts about Spring. The point of this lesson is that they are not: by writing each Python version in a few lines of code, you will see the mechanism itself, and the Java versions will read differently afterwards too.</p>
+<p>One running task connects the four tools, and it is a real slice of <a href="../projects/meridian.html">Meridian</a>, our project: <em>read a file of support-ticket records, where one line is broken, produced by a service that is sometimes down, and produce a summary</em>. Every tool in this lesson solves one of that sentence's problems.</p>
+</step>
+
+<step id="why" title="Because repetition, failure and resources are where the bugs live">
+<p>Each tool exists because of a problem you have already debugged in Java. It is worth naming the problem before the solution, because half the misuse of these tools comes from applying a solution to the wrong problem.</p>
+<ul>
+<li><strong>Decorators exist because cross-cutting code repeats.</strong> "Time this function", "retry this call", "cache this result" are wanted on dozens of functions, and pasting the same five lines into each is how the fifth pasted copy quietly diverges. Java solved this with aspect-oriented programming hidden behind annotations; Python solves it with a function.</li>
+<li><strong>Exceptions exist because failures cross function boundaries.</strong> The function that opens a file cannot decide what to do about a full disk; its caller might not be able to either; somewhere far up, something knows whether to abort the batch or skip the row. An exception carries the failure up the stack until someone can handle it, without every intermediate function inventing an error-code protocol.</li>
+<li><strong>Context managers exist because cleanup code is easy to write and easy to skip.</strong> Every Java engineer has written <code>finally</code> blocks closing streams. Python's <code>with</code> makes the cleanup part of opening, so a path that forgets it cannot be written.</li>
+<li><strong>JSON exists because programs talk to each other in text.</strong> Model providers, datasets, logs, configuration: the boundary format is nearly always JSON, and the boundary is where your types get silently mangled if you have not checked what survives the trip.</li>
+</ul>
+<p>The failure stories are concrete, and later steps measure each one: a process that dies mid-write leaves a half-written last line in a file; a remote service that fails on 1 call in 20 turns a simple loop into an overnight run of crashes; reading a file with the wrong encoding does not raise, it corrupts data silently.</p>
+</step>
+
+<step id="relevance" title="Because AI code is integration code, and this is the integration toolkit">
+<p>An AI engineer's Python day is not mostly model code. It is <em>load this dataset, call that flaky API, cache that expensive preprocessing, write that output file</em> — exactly the shape of a backend integration service, and you have a head start there. What is new is how often the four problems bite:</p>
+<ul>
+<li><strong>Files are big and dirty.</strong> Datasets and logs arrive as JSON Lines files measured in gigabytes, and the last line is allowed to be broken. Step 9 measures what a careless read costs in memory.</li>
+<li><strong>Remote services are flaky and rate-limited.</strong> Model APIs return 429 and 500. The retry decorator built here is reused nearly unchanged in <a href="lesson:m03/async-and-apis">the async lesson</a>, where it meets a mocked HTTP service.</li>
+<li><strong>Expensive work is repeated.</strong> Preprocessing the same texts through the same function hundreds of times is the norm, and <code>functools.lru_cache</code> is the two-line fix — with a trap, which we will count.</li>
+<li><strong>Everything must be measured.</strong> "Was the slow part the model or my code?" is answered by timing, and a timing decorator is how you will answer it in every later module.</li>
+</ul>
+<p>You will not write a model in this lesson. But the loader you build at the end — retry, tolerate a broken line, summarise — is the same loader that will feed every dataset to every model in this academy.</p>
+</step>
+
+<step id="internals" title="How each mechanism actually works">
+<p>Four mechanisms, each small enough to read in one sitting. We take them in dependency order, because exceptions appear inside the retry decorator.</p>
+
+<h4>1. Decorators: a function that returns a wrapped function</h4>
+<p>Functions are objects in Python: one can be passed to another, returned from another and defined inside another. A decorator uses all three. Here is the smallest useful one, from the lesson's script:</p>
+<codeblock src="examples/m03/pycore2_decorators_retry.py" fn="timed" level="learning" title="timed(): a decorator is just a function that takes a function"/>
+<p><code>@timed</code> above a <code>def</code> is not magic syntax; it means: define the function, pass it to <code>timed</code>, and bind the result to the name. So <code>count_words</code> is no longer the function you wrote; it is the <em>inner</em> <code>wrapper</code>, which closes over <code>func</code> and runs it between two clock reads. Calling <code>count_words(...)</code> calls the wrapper; the wrapper calls the original. That is the whole mechanism, and it is exactly what a Spring proxy does around an annotated bean — except here you can read every line of it.</p>
+<p>One convention matters immediately: without <code>functools.wraps</code>, the wrapper keeps its own name and docstring. The captured output of the script shows the difference directly:</p>
+<output id="m03/pycore2_decorators_retry"/>
+<p>Read the last block: without <code>@wraps</code> the function's <code>__name__</code> is <code>'wrapper'</code> and its docstring is gone; with it, both are preserved. This is not cosmetic: tracebacks, loggers and <code>help()</code> print <code>__name__</code>, so an unwrapped decorator makes every decorated function report itself as <code>'wrapper'</code>. (The timing lines also show the cost of the machinery itself: the wrapped <code>count_words</code> call measured about five microseconds. Timings vary per machine; the lesson quotes the captured run.)</p>
+<p>The retry decorator in the same script adds two production ideas: it is a <strong>decorator factory</strong> (calling <code>retry(attempts=...)</code> returns the actual decorator, so configuration travels in the closure), and it <strong>injects the clock and the random generator</strong> instead of calling <code>time.sleep</code> and <code>random.random</code> directly:</p>
+<codeblock src="examples/m03/pycore2_decorators_retry.py" fn="retry" level="learning" hl="2,6,11-13,16-17" title="retry(): backoff with jitter, and a clock injected for testability"/>
+<p>The injection is what makes the mechanism testable: the demo passes a <code>FakeClock</code> that records sleeps instead of sleeping, so the whole retry behaviour is exercised in microseconds and the printed delays are reproducible (the jitter is seeded). In Java terms this is constructor injection of <code>Clock</code> and <code>Random</code>; in Python it costs two extra parameters.</p>
+
+<h4>2. Exceptions: unchecked, and chained explicitly</h4>
+<p>Python has no checked exceptions. Nothing forces a caller to catch anything, and every exception is effectively a <code>RuntimeException</code>. The idiomatic style the official glossary calls <strong>EAFP</strong> ("easier to ask forgiveness than permission") is to <em>attempt</em> the operation and handle the exception if the assumption was false, rather than checking everything up front. The four-clause form:</p>
+<codeblock lang="python" level="learning" title="All four clauses of try, in the order they run">
+def read_setting(text):
+    """Return an int parsed from text, or 0 if it is not a number."""
+    try:
+        value = int(text)
+    except ValueError:
+        print("except: int() raised -> use 0")
+        value = 0
+    else:
+        print("else: no exception, value =", value)
+        return value          # finally still runs before this returns
+    finally:
+        print("finally: always, even on the return path")
+    return value               # reached only on the except path
+</codeblock>
+<p>Run on this machine, <code>read_setting("12")</code> prints the <code>else</code> line, then the <code>finally</code> line, and returns 12; <code>read_setting("x")</code> prints the <code>except</code> line, then the <code>finally</code> line, and returns 0. So: the <code>else</code> clause runs only when no exception happened (it keeps the <code>try</code> block minimal, so you cannot accidentally catch a failure from the success-path code), and <code>finally</code> runs even on the <code>return</code> path. The trailing <code>return</code> matters more than it looks: without it, the failure path falls off the end of the function and quietly returns <code>None</code> — the first draft of exactly this snippet had that bug, and only running it revealed that "or 0" was a lie on half the paths. The rules that matter:</p>
+<ul>
+<li>An <code>except</code> clause matches by <em>is-a</em>: it catches its own class and every subclass. <code>except TransientError</code> catches a <code>RateLimited(TransientError)</code> too (verified in the run above), so order your clauses from specific to general — a general clause first makes the specific one unreachable dead code.</li>
+<li>Custom exception classes are how you make failures catchable precisely: <code>class TicketParseError(ValueError)</code> lets one <code>except</code> clause catch parse failures without swallowing unrelated errors.</li>
+<li><code>raise NewError(...) from original</code> chains: the new exception's <code>__cause__</code> is the old one, and the traceback shows both. In the captured output above, <em>"gave up after 3 attempts"</em> was raised <code>from</code> the last <code>FlakyServiceError</code>, so the operator sees both the decision ("we stopped") and the reason ("the service was down").</li>
+</ul>
+<callout type="key" title="The checked-exception contrast, stated precisely">
+<p>Java's compiler enforces <code>catch</code> or <code>throws</code> for checked exceptions, so an API advertises its failures in its signature. Python has no such advertisement; failures are documented in prose and discovered by reading (or by the exception reaching you in a log). The compensation is that Python exceptions are cheap to define and cheap to chain, so the <em>boundary</em> code — the retry decorator, the loader — can be precise about what went wrong without every intermediate function signing for it.</p>
+</callout>
+
+<h4>3. Context managers: the with statement</h4>
+<p><code>with</code> asks an object to run a block between two of its methods: <code>__enter__</code> before, <code>__exit__</code> after — including when the block raises. For files that means one thing: the file closes no matter how the block ends. Verified on this machine: raising <code>ValueError</code> inside <code>with path.open(...) as f</code> leaves <code>f.closed</code> equal to <code>True</code> in the handler. It is <code>try</code>-with-resources with the resource management moved into the object:</p>
+<codeblock lang="python" level="learning" title="The guarantee, and the two protocol methods behind it">
+with path.open("r", encoding="utf-8") as f:   # __enter__ runs, returns the file
+    for line in f:                            # if this raises ...
+        process(line)                         # ... __exit__ still runs: f.close()
+# f is closed here on every path: success, exception, return or break
+</codeblock>
+<p>Any class can opt in by defining the two methods, and <code>contextlib.contextmanager</code> can build one from a generator function with a single <code>yield</code> — useful when you want a "set something up, guarantee teardown" block around code you do not want to indent twice. We use the file version constantly, so that is the one to internalise first.</p>
+
+<h4>4. JSON: a boundary format with rules</h4>
+<p><code>json.dumps</code> turns a Python object into text; <code>json.loads</code> turns text back. Neither is a serialiser of Python objects; both translate into JSON's small type system — objects, arrays, strings, numbers, booleans, null. Anything Python has that JSON does not must be converted or it fails (or, worse, silently changes shape). The next step's captured output measures every case, so we defer the list — but the design decision belongs here: <strong>at a boundary, you decide the policy for what cannot be represented</strong> (fail, convert, or allow the extension), and the default differs by case in ways you must know, not guess.</p>
+</step>
+
+<step id="lifecycle" title="The life of one call, and the life of one line">
+<p>Two lifecycles run through this lesson: a function call travelling through its decorators, and a line of data travelling from disk to record. Follow the call first, because it shows the two mechanisms working together:</p>
+<diagram title="One call through @timed and @retry" caption="The wrapper is the outer layer, so it sees the call first and the result last: its timer measures the retries too. Note which arrows the retry wrapper consumes: the caller never sees the two failed attempts, only the final result - or, if the budget runs out, a RuntimeError chained to the last FlakyServiceError.">
+flowchart TB
+  CALL["Caller invokes flaky_lookup()"] --> TW["timed wrapper<br/>start = perf_counter()"]
+  TW -->|"calls func(...) - the inner wrapper"| RW["retry wrapper<br/>attempt k = 1, 2, 3 ..."]
+  RW -->|"call the original function"| FN["flaky_lookup body<br/>(pretend remote service)"]
+  FN -->|"returns a result"| OK{"k reached a result?"}
+  OK -->|"yes - return it up"| TW2["timed wrapper<br/>stop = perf_counter(), print"]
+  TW2 -->|"result"| DONE["Caller gets the result"]
+  FN -->|"raises FlakyServiceError"| LOOP{"attempts left?"}
+  LOOP -->|"yes: clock.sleep(rng() * backoff limit), try again"| RW
+  LOOP -->|"no - budget exhausted"| FAIL["raise RuntimeError from last error"]
+  FAIL --> TW2
+</diagram>
+<p>Read the failure branch slowly, because it is where the design lives. The retry wrapper decides the wait before attempt <code>k+1</code>: a limit that doubles each time (<code>0.2, 0.4, 0.8, ...</code> seconds, capped at 1.6), multiplied by a random fraction between 0 and 1 — the <em>jitter</em> that stops many callers from retrying in lockstep after a shared outage. The decision is local, but its consequences are not: a retry budget multiplies your load on a struggling service by <code>attempts</code>, and that is a systems decision made inside a one-line decorator call. It is why <code>attempts</code> is a parameter, not a constant.</p>
+<p>Now the line's lifecycle, in one sentence per stage, because every file pipeline you write will be this shape:</p>
+<ol>
+<li><strong>Open</strong> with <code>path.open("r", encoding="utf-8")</code> inside a <code>with</code> — the encoding is named, and close is guaranteed.</li>
+<li><strong>Read</strong> by iterating the file object, which yields one line at a time and holds only the current line in memory.</li>
+<li><strong>Parse</strong> each line with <code>json.loads</code>, inside its own <code>try/except json.JSONDecodeError</code> — the damage of a broken line stops at that line.</li>
+<li><strong>Route</strong>: good lines become records; bad lines are counted and logged with their line number, then skipped.</li>
+<li><strong>Close</strong> — automatically, on every path, including the path where line 12 blew up.</li>
+</ol>
+<p>The important property is <em>containment</em>: a pipeline that parses per-line fails per-line, while a pipeline that parses the whole file as one JSON value fails entirely. That difference is measured in the next steps.</p>
+</step>
+
+<step id="visual" title="Diagram: what the wrapper stack looks like from outside">
+<p>This is the picture to keep: a decorated function is an onion of wrappers, and the outermost wrapper owns the call. Stacking <code>@timed</code> above <code>@retry</code> means the timer sees the retries; stacking them the other way would mean the timer sees each attempt separately. Decoration order changes what the outer layer can observe, which is exactly the same question as "which Spring advice runs first".</p>
+<svgdiagram title="A decorated function is a stack of wrappers, and the top one owns the call" caption="The onion unrolled left to right: the call passes through each wrapper in turn, and the result travels back along the bottom path, so the timed wrapper's measurement includes the retry wrapper's sleeping. Each layer's own work is listed inside its box. In the example from the captured output, the caller's single call becomes four real calls to the function body (three failures, one success).">
+<svg viewBox="0 0 1000 400" role="img" aria-label="Four boxes left to right: caller, timed wrapper, retry wrapper, flaky_lookup function. Arrows show one call passing right through the wrappers; a return path along the bottom carries the result back to the caller, or a chained RuntimeError if the retry budget is spent. Stacking order note at the bottom." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:1000px">
+<defs><marker id="arrD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="20" y="140" width="120" height="90" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="80" y="175" text-anchor="middle" font-weight="700">Caller</text>
+<text x="80" y="196" text-anchor="middle" font-size="11.5" fill-opacity="0.7">one call,</text>
+<text x="80" y="213" text-anchor="middle" font-size="11.5" fill-opacity="0.7">one result</text>
+
+<rect x="230" y="80" width="180" height="220" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="320" y="105" text-anchor="middle" font-weight="600">timed wrapper</text>
+<text x="320" y="122" text-anchor="middle" font-size="11.5" fill-opacity="0.7">outermost layer</text>
+<text x="320" y="152" text-anchor="middle" font-size="11.5">start timer</text>
+<text x="320" y="170" text-anchor="middle" font-size="11.5">call inner wrapper</text>
+<text x="320" y="188" text-anchor="middle" font-size="11.5">stop timer, print</text>
+
+<rect x="510" y="80" width="200" height="220" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="610" y="105" text-anchor="middle" font-weight="600">retry wrapper</text>
+<text x="610" y="122" text-anchor="middle" font-size="11.5" fill-opacity="0.7">attempt k = 1..4</text>
+<text x="610" y="152" text-anchor="middle" font-size="11.5">on failure: sleep</text>
+<text x="610" y="170" text-anchor="middle" font-size="11.5">jittered backoff, retry</text>
+<text x="610" y="188" text-anchor="middle" font-size="11.5">budget spent: raise from last</text>
+
+<rect x="810" y="110" width="170" height="160" rx="8" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="895" y="135" text-anchor="middle" font-weight="600">flaky_lookup()</text>
+<text x="895" y="160" text-anchor="middle" font-size="11.5" fill-opacity="0.7">attempts 1-3 raise</text>
+<text x="895" y="177" text-anchor="middle" font-size="11.5" fill-opacity="0.7">attempt 4 returns</text>
+
+<line x1="140" y1="180" x2="228" y2="180" stroke="currentColor" stroke-width="1.6" marker-end="url(#arrD)"/>
+<text x="184" y="170" text-anchor="middle" font-size="11.5">1. one call</text>
+<line x1="410" y1="180" x2="508" y2="180" stroke="currentColor" stroke-width="1.6" marker-end="url(#arrD)"/>
+<text x="459" y="170" text-anchor="middle" font-size="11.5">2. call inner</text>
+<line x1="710" y1="180" x2="808" y2="180" stroke="currentColor" stroke-width="1.6" marker-end="url(#arrD)"/>
+<text x="759" y="170" text-anchor="middle" font-size="11.5">3. attempt k</text>
+
+<path d="M895 270 V350 H60 V232" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#arrD)"/>
+<text x="478" y="322" text-anchor="middle" font-size="11.5">4. the result travels back out through both wrappers - the printed time includes any retries;</text>
+<text x="478" y="338" text-anchor="middle" font-size="11.5">if the budget is spent, the caller sees a RuntimeError chained to the last failure</text>
+
+<text x="500" y="382" text-anchor="middle" font-size="11.5" fill-opacity="0.75" font-style="italic">Stack @timed above @retry and the timer sees the retries; swap the two lines and each attempt is timed separately - decoration order is observable behaviour.</text>
+</svg>
+</svgdiagram>
+<p>Check the picture against the captured output from the internals step: the caller made one call (<code>flaky_lookup("T-00042")</code>), the service saw four (<code>calls made: 4</code>), and the timer printed one measurement for the whole thing. The onion is not a metaphor; it is the call stack.</p>
+</step>
+
+<step id="analogy" title="Spring, with the proxy loop unrolled">
+<p>If you have written Spring services, the fastest way to see a decorator is to unroll what an annotation does there. <code>@Transactional</code> on a service method does not change the method; the framework builds a proxy that, around each call, opens a transaction, calls your method, and commits or rolls back. That proxy is <code>timed</code>: same shape, same "wrap, do work before, call inward, do work after" loop — except a Python decorator is written by you, in the application, readable in one screen, and composable by stacking lines of <code>@</code>.</p>
+<p>The mapping goes further than decorators:</p>
+<ul>
+<li><code>with</code> is <code>try-with-resources</code> with the resource's lifecycle moved into the object. In Java the compiler generates the <code>finally</code> close; in Python the object's <code>__exit__</code> is the finally, and the block cannot be written without it.</li>
+<li>Python's exception model is Java's <em>unchecked</em> half only. There is no <code>throws</code> clause to read, so the discipline that checked exceptions forced moves into documentation, custom exception hierarchies and honest <code>except</code> clauses.</li>
+<li><code>json</code> is the <code>ObjectMapper</code>: a boundary translator whose rules about what cannot be represented you have to know rather than assume. Where Java distinguishes fail-fast and lenient mapper configurations, Python gives you <code>default=</code>, <code>allow_nan</code> and your own conversion functions — and, as we will measure, a default that is more lenient than the standard.</li>
+</ul>
+<callout type="warn" title="Where the analogy breaks">
+<p>A Spring proxy is invisible: the same method body is served wrapped or raw depending on context, which is why self-invocation bypasses the proxy — a classic bug. A Python decorator rebinds the name, so the wrapped version is the only version: calling the decorated name always goes through the wrapper, and there is no hidden raw entry point to accidentally call. Explicitness here removes a whole class of bug; it also means you cannot turn behaviour off per-call-site.</p>
+</callout>
+</step>
+
+<step id="numeric" title="The arithmetic, done by hand: backoff budgets and a 1 GB file">
+<p>Two calculations in this lesson deserve a pencil, because both are the kind you will need to defend in a design review. Every input number comes from the captured output above or the run below it.</p>
+
+<h4>1. What retrying costs, with and without jitter</h4>
+<p>The demo configures <code>retry(attempts=6, base=0.2, factor=2.0, cap=1.6)</code>. The wait limit before retry <code>k+1</code> is <code>min(cap, base x 2**(k-1))</code>:</p>
+<ul>
+<li>before attempt 2: <code>0.2 x 1 = 0.20 s</code></li>
+<li>before attempt 3: <code>0.2 x 2 = 0.40 s</code></li>
+<li>before attempt 4: <code>0.2 x 4 = 0.80 s</code></li>
+<li>before attempt 5: <code>0.2 x 8 = 1.60 s</code> — the cap is reached, and stays 1.60 afterwards.</li>
+</ul>
+<p>Three failures followed by a success therefore waits, in the worst case (jitter = 1 every time):</p>
+<p style="text-align:center"><code>0.20 + 0.40 + 0.80 = 1.40 s</code></p>
+<p>That is the number the script prints as "worst case without jitter". With the seeded jitter of the demo (<code>random.Random(7)</code>), each delay is a random fraction of its limit: the recorded sleeps are <code>0.065</code> (32.5% of 0.20), <code>0.060</code> (15% of 0.40) and <code>0.521</code> (65.1% of 0.80), totalling <strong>0.646 s</strong> against the 1.40 s maximum. The average jittered wait is half the limit, so the expected wait of this sequence is about 0.70 s — but any single run can land anywhere between 0 and 1.40 s. Jitter does not make retries faster on average; it spreads many callers' retries apart in time so a recovering service is not hit by all of them at the same instant.</p>
+<p>And the budget the caller must plan for: a function with <code>attempts=6</code> and this backoff can take up to <code>0.2+0.4+0.8+1.6+1.6 = 4.6 s</code> longer than its own runtime, and can call the service 6 times instead of once. "Decorate with retry" is never free; it is a contract with a number in it.</p>
+
+<h4>2. What readlines() does to a 1 GB file</h4>
+<p>The script writes a 20,000-line JSON Lines file and measures peak memory (with <code>tracemalloc</code>) for three ways of reading it. The measured line is 138 bytes, so the file is:</p>
+<p style="text-align:center"><code>20,000 lines x 138 bytes = 2,760,000 bytes = 2.6 MB</code></p>
+<p>The measured peaks, from the captured output below: <code>read_text().splitlines()</code> 6.19 MB (2.4x the file), <code>f.readlines()</code> 3.59 MB (1.4x), <code>for line in f</code> 0.02 MB (0.8%). Now scale to 1 GB, which is <em>arithmetic</em>, not a measurement — a 1 GB file of 138-byte lines holds:</p>
+<p style="text-align:center"><code>1,073,741,824 / 138 = 7,780,737 lines</code></p>
+<p>The ratio is what scales (this is the durable fact; the absolute bytes are for this Python build). One gigabyte is about 394 times the 2.6 MB test file, so:</p>
+<ul>
+<li><code>readlines()</code>: 3.59 MB x 394 = roughly <strong>1.4 GB of RAM</strong> — the entire file plus a list of line objects, on a machine with 16 GB shared with everything else. The script prints 1.4 GB for exactly this input.</li>
+<li>iterating the file: 0.02 MB x 394 = roughly <strong>8 MB</strong> (the script's unrounded figure prints 8.2 MB) — one line at a time, constant in file size.</li>
+</ul>
+<p>Same file, same data, same answer: two designs differing by a factor of about 170 in memory, decided by which read idiom you type. That measured 170x gap between <code>readlines()</code> and iteration is the number to remember, because it is what turns a "load the dataset" script into an out-of-memory crash on a laptop GPU machine.</p>
+</step>
+
+<step id="python" title="Running the experiment">
+<p>Two scripts, both standard library only, both run from <code>examples/m03</code>. Total runtime is well under a second; the only cost is reading this page slowly.</p>
+<codeblock lang="bash" title="Run it">
+cd examples/m03
+python pycore2_decorators_retry.py    # Windows: py pycore2_decorators_retry.py
+python pycore2_files_json.py
+</codeblock>
+<p>The first script's output is embedded in the internals step (timing, retry, <code>lru_cache</code> counters, <code>@wraps</code>). Its <code>lru_cache</code> demo is worth a second look, because the counters tell a story:</p>
+<ul>
+<li>8 calls with 5 distinct argument strings produced <strong>hits=3 misses=5</strong> — exactly 5 stored entries, one per distinct <em>argument as passed</em>.</li>
+<li>But the two spellings <code>"login"</code> and <code>"LOGIN"</code> both score 11.4, because the function lower-cases internally — the cache does not know that. <strong>The cache key is the argument as passed, not what the function does with it</strong>, so the two spellings are two entries doing the same work twice.</li>
+<li>A list argument cannot be a cache key at all: the call raises <code>TypeError</code> (shown in the same output). Cache keys must be immutable values; a mutable one would let a later in-place edit silently corrupt the cache.</li>
+<li>After the loop, <code>currsize=5</code>: until evicted or cleared, the cache keeps a reference to every argument and result it has seen. A cache on a function called with many distinct large inputs is a memory leak wearing a performance costume.</li>
+</ul>
+<p>The second script is four small sections — paths and encodings, JSON round trips, JSON Lines, and the memory measurement:</p>
+<codeblock src="examples/m03/pycore2_files_json.py" fn="measure_peak" level="learning" title="measure_peak(): the shared measurement, so the figure and the output always agree"/>
+<output id="m03/pycore2_files_json"/>
+<p>Read section B against the claim in the internals step: the round trip is exact for the types JSON has (dict, list, str, float, bool, None); <code>datetime</code> and <code>set</code> raise <code>TypeError</code> because JSON has no calendar type or set type; a tuple comes back as a list, because JSON has only one sequence type; <code>NaN</code> is written by default even though the JSON standard's grammar does not allow it (Python's <code>json</code> accepts and produces this extension by default — a leniency that portable code switches off with <code>allow_nan=False</code> when the file must be readable by strict parsers elsewhere); and integer dict keys come back as strings, because JSON object keys are always strings. Five silent-or-loud rules, all measured, all in eleven lines of output.</p>
+<p>Section C is the shape of a log file: records appended one per line, read one per line, and a truncated copy (a simulated mid-write crash, 370 of 382 bytes) losing only the broken line — 2 records read, 1 bad line skipped. Compare that with parsing the same content as one JSON array, where a truncated file is <em>zero</em> records plus an exception.</p>
+<diagram title="Reading a JSON Lines file safely: per-line containment" caption="Every line gets its own try/except, so a malformed line costs one record, not the file. The with block guarantees the close on every path, including the path where a line explodes. This is the same containment idea as per-request error handling in a backend service.">
+flowchart TB
+  F["tickets.jsonl on disk<br/>(20,000 lines, one is broken)"] --> W["with path.open(r, encoding=utf-8) as f<br/>close is guaranteed on every path"]
+  W --> IT["for line in f<br/>one line in memory at a time"]
+  IT --> P["try: json.loads(line)"]
+  P -->|"valid"| REC["record added to the list"]
+  P -->|"JSONDecodeError"| SK["log line number + first 40 chars,<br/>count it, skip it"]
+  REC --> NEXT{"more lines?"}
+  SK --> NEXT
+  NEXT -->|"yes"| IT
+  NEXT -->|"no"| SUM["summarise the records<br/>29 parsed, 1 skipped"]
+</diagram>
+<p>And the memory measurement, section D, as a picture — the figure is generated from the same <code>measure_peak</code> as the captured output, so the two always agree:</p>
+<figimg src="assets/img/m03/pycore2_files_memory.png" alt="Bar chart of peak memory for three ways of reading the same 20,000-line JSONL file: read_text plus splitlines 6.19 MB, readlines 3.59 MB, iterating the file 0.02 MB." title="Peak memory reading one 20,000-line JSONL file (2.6 MB on disk)" caption="Notice the y-axis scale: the third bar is not small, it is 170x smaller. Reading the whole file into memory first (two bars on the left) costs 2.4x and 1.4x the file size; iterating costs 0.8% of it, constant in file size. The bytes are for this Python build and this line length; the ratio is the durable fact."/>
+<callout type="note" title="What this experiment does and does not show">
+<p><strong>It shows</strong> that the three read idioms have measurably different peak memory on a real file of a realistic line shape, and that the difference scales with file size (the 1 GB numbers are arithmetic on the measured ratio, and the script labels them as such). <strong>It does not show</strong> speed: on this machine iteration was also the fastest way, but wall-clock ranking can change with disk, cache and line length, and we did not measure it here. The memory numbers are for CPython 3.13 on this build; a different interpreter or line length changes the absolute bytes, not the ordering.</p>
+</callout>
+</step>
+
+<step id="realworld" title="Where you will use each tool in AI work">
+<p>These four tools are not lesson-shaped; they are Tuesday-shaped. The places they will appear in the rest of this academy:</p>
+<ul>
+<li><strong>JSON Lines is the dataset and log format of the field.</strong> Model providers stream responses as JSON Lines; datasets ship as sharded JSON Lines; ingestion logs are written to be appended after crashes. Every Meridian stage from now on reads or writes one.</li>
+<li><strong>Retries belong at API boundaries.</strong> The decorator you wrote here is extended to HTTP status codes in <a href="lesson:m03/async-and-apis">the next lesson's async client</a>, and the same budget-plus-jitter reasoning reappears when rate limits arrive in <a href="lesson:m16/caching-rate-limits">Module 16</a>.</li>
+<li><strong>lru_cache is the free speedup of preprocessing.</strong> Tokenising, normalising or embedding the same texts repeatedly — the cache with the "argument as passed" rule from the counters above — appears in retrieval lessons later on the path.</li>
+<li><strong>Per-line containment is the difference between a pipeline and a crash.</strong> The exercise's loader, which survives one broken line out of thirty, is the pattern every ingestion job in <a href="lesson:m16/background-ingestion">Module 16's background jobs</a> will follow.</li>
+<li><strong>Timing decorators are how experiments are compared honestly.</strong> The same <code>timed</code> wrapper, pasted into one script after another, is how later lessons show that vectorised NumPy beats a Python loop, and by how much.</li>
+</ul>
+<p>Notice which of your Java habits transfer unchanged: wrap resources, contain failures at boundaries, name your encodings, cache behind an interface. What changes is the ceremony: each of these is a function or a keyword, not a framework.</p>
+</step>
+
+<step id="enterprise" title="Meridian: a loader that earns trust">
+<meridian title="Stage 1: the ticket loader's data contract">
+<p>Meridian's Python stage begins with a loader, and this lesson supplies its contract. The ticket archive is a JSON Lines file that (a) may have been written by a process that died mid-line, (b) sits behind a service that intermittently fails, and (c) feeds everything downstream. The loader therefore promises: <strong>every well-formed record reaches the summary; every malformed line is counted, logged with its line number and skipped; no secret ever appears in those logs</strong> (log the ticket id and the error, never the full text of a customer message). Retry only idempotent reads, with a stated budget, so a bad night cannot turn into a denial-of-service attack on the ticket service. When you write this loader in the exercise, you are writing Meridian's first production-shaped component.</p>
+</meridian>
+<p>Two enterprise concerns deserve their own paragraph, because both have bitten real teams:</p>
+<p><strong>Retries need idempotency and a budget.</strong> Retrying a <em>read</em> is always safe; retrying a <em>write</em> can duplicate its effect (the charge, the ticket, the sent email). The decorator cannot tell which it wraps — it just calls again — so the operator must. And every retry multiplies load on a struggling service exactly when it can least afford it, which is why <code>attempts</code> is a parameter with a default you can defend, and why the jitter exists.</p>
+<p><strong>Boundaries get validated; interiors get trusted.</strong> The moment data crosses from a file or a network response into your program, it is foreign until checked — that is the per-line <code>try/except</code>. Once loaded, records flow through your code without defensive re-parsing, exactly like validated DTOs inside a service boundary in Java. When an LLM produces JSON later in this academy, the same rule returns with teeth: <a href="lesson:m10/structured-outputs">structured outputs</a> exist because model-generated JSON is a boundary too.</p>
+</step>
+
+<step id="mistakes" title="Misconceptions and common mistakes">
+<callout type="misconception" title="`except Exception: pass` is handling">
+<p>It is deletion. The wrapped code can fail in dozens of ways, and this clause converts every one of them into a silent wrong answer downstream. The failure is still there; you have only lost the message. If some failures genuinely do not matter, catch the narrowest class and comment why, as the JSONL reader does with <code>JSONDecodeError</code>.</p>
+</callout>
+<callout type="misconception" title="`open()` without an encoding is fine because my files are ASCII">
+<p>Before Python 3.15, <code>open()</code> without an encoding uses the machine's locale encoding — commonly cp1252 on Windows, UTF-8 on most Linux and macOS machines. Your "ASCII" file is one cafe-accented customer name away from a <code>UnicodeDecodeError</code> on a colleague's laptop, or, worse, a mojibake write that corrupts data without raising. Always pass <code>encoding="utf-8"</code>; the lesson's scripts do it on every single call, and so should you.</p>
+</callout>
+<callout type="misconception" title="JSON round-trips Python objects">
+<p>As the measured output shows: tuples become lists, integer keys become strings, <code>datetime</code> and <code>set</code> refuse to go, and <code>NaN</code> goes by default even though the standard's grammar says it may not. If you never test the round trip, you meet these changes at 2 a.m. in a downstream job.</p>
+</callout>
+<ul>
+<li><strong>A broad <code>except</code> above a narrow one.</strong> <code>except Exception</code> first makes every later clause unreachable dead code; even <code>KeyboardInterrupt</code> hides behind a bare <code>except:</code>. Order clauses from specific to general, and never write a bare <code>except:</code>.</li>
+<li><strong>Decorating without <code>@wraps</code>.</strong> Every traceback and log line then reports <code>'wrapper'</code>, and docstrings disappear — the demo measured it. It is one line; add it always.</li>
+<li><strong>Caching a function with unhashable arguments.</strong> The <code>lru_cache</code> demo shows the list argument raising <code>TypeError</code>; the fix is to accept the tuple form, or cache explicitly on a key you choose.</li>
+<li><strong>Retrying a non-idempotent operation.</strong> The decorator retries the call, not the intent. Retry reads freely; think twice before retrying writes.</li>
+<li><strong>Reading a whole dataset to "process it".</strong> The memory section measured the cost: 2.4x the file to hold it, versus 0.8% to stream it. If the file is a gigabyte, this mistake is the outage.</li>
+<li><strong>Swallowing the original error when wrapping.</strong> When you translate an exception into your own type, chain it: <code>raise TicketParseError(...) from exc</code>. The operator debugging at 2 a.m. needs the root cause, not your summary of it.</li>
+</ul>
+</step>
+
+<step id="proscons" title="What each tool costs, and when it is unnecessary">
+<p>None of these four is free, and the honest lesson includes the bill.</p>
+<div class="cols-2">
+<div class="card"><h4>Decorators: pay with indirection</h4>
+<ul>
+<li><strong>Advantages.</strong> Cross-cutting behaviour written once, applied by a name; composable by stacking; testable through injected clock and RNG (measured: the whole retry demo runs in microseconds with a fake clock).</li>
+<li><strong>Costs.</strong> Reading a decorated function now means reading the wrappers too; stack traces have one extra frame each; behaviour is no longer entirely visible at the call site. Overused, a "decorator soup" hides control flow the way framework magic does.</li>
+<li><strong>Unnecessary when</strong> the behaviour is used once — paste the four lines inline and keep the code obvious.</li>
+</ul></div>
+<div class="card"><h4>JSON: pay with a type system you did not choose</h4>
+<ul>
+<li><strong>Advantages.</strong> Every language reads it; text is inspectable and debuggable; the Lines variant streams, appends and survives partial damage (measured: 2 of 3 records survived a truncated file).</li>
+<li><strong>Costs.</strong> Only six value types, so your types are silently reshaped (measured above); numbers are decimal text, so exact binary values (a float is not) need care at the boundary; whole-file JSON fails atomically — one bad character costs the whole parse; and it is not compact or typed like a binary format.</li>
+<li><strong>Unnecessary when</strong> the data stays inside one Python program: pass the objects, not their JSON. Serialise at real boundaries only.</li>
+</ul></div>
+</div>
+<p>Exceptions and <code>with</code> cost less debate: exceptions cost you the signature-level failure documentation Java gives you (compensated by custom hierarchies and chaining), and <code>with</code> costs nothing but the discipline of using it — the mistake is skipping it, not adopting it.</p>
+</step>
+
+<step id="alternatives" title="Choosing between the options, honestly">
+<div class="table-wrap"><table>
+<thead><tr><th>Need</th><th>Options, and when each wins</th></tr></thead>
+<tbody>
+<tr><td>Add behaviour around functions</td><td>A decorator when the same behaviour wraps several functions and is configurable; explicit inline code when it appears once; a framework's proxy/AOP machinery when you are already inside that framework and want it configured centrally. All three are the same mechanism at different ceremony levels.</td></tr>
+<tr><td>Signal failure</td><td>Exceptions (Python's idiom, cheap to raise, natural to thread through call stacks) versus returning sentinel values or <code>None</code>/<code>Result</code>-style tuples (no invisible control flow, but every caller must remember to check, and errors travel as easily-forgotten conventions). Python's standard library and the EAFP style lean on exceptions; use them.</td></tr>
+<tr><td>Guarantee cleanup</td><td><code>with</code> plus a context manager for anything with teardown; <code>finally</code> when there is no object to own the teardown; a class-based manager when setup/teardown is stateful, <code>contextlib.contextmanager</code> when it fits in one generator.</td></tr>
+<tr><td>Move data across a boundary</td><td>JSON when the other side is arbitrary (APIs, datasets, logs); JSON Lines when the file must grow, stream or survive crashes (both measured here); CSV for flat tabular data (Meridian's source dataset; the Pandas lessons read it); Python's <code>pickle</code> only between trusted, same-version Python programs — the official documentation warns plainly that it "is not secure" and to "only unpickle data that you trust"; binary columnar formats arrive with the data-engineering module, for files that need schema, compression and partial reads.</td></tr>
+<tr><td>Speed up repeated calls</td><td><code>lru_cache</code> when arguments are hashable and few (measured counters above); an explicit dict keyed by what your function <em>actually</em> considers the same input (the "LOGIN" trap); or restructure so the repetition disappears.</td></tr>
+</tbody></table></div>
+<p>The pattern in the table is one rule: choose the tool whose failure mode you can afford. JSON's failure mode at a broken byte is losing the parse (so use Lines); pickle's is executing untrusted data (so never accept it from outside); <code>lru_cache</code>'s is wrong-but-fast answers (so key on the true identity of the input).</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="What is a decorator in Python, and what does functools.wraps do?">
+<p>A decorator is a function that takes a function and returns a new function that wraps it; <code>@name</code> above a <code>def</code> rebinds the name to the wrapped version. The wrapper usually closes over the original function. <code>functools.wraps</code> copies the original's <code>__name__</code>, <code>__doc__</code> and other metadata onto the wrapper, so tracebacks, logging and <code>help()</code> still show the real function; without it every decorated function reports itself as <code>'wrapper'</code> — we demonstrated both cases in the captured output. It is the same idea as framework-built proxies around annotated beans in Java, unrolled into application code.</p>
+</qa>
+<qa level="fundamental" q="What does the with statement guarantee, and how does it compare to try-with-resources?">
+<p><code>with</code> calls the object's <code>__enter__</code> before the block and its <code>__exit__</code> after — including when the block raises, returns or breaks. For files that guarantees close on every path; we verified <code>f.closed</code> is True inside an exception handler raised in the block. It is <code>try-with-resources</code> with the lifecycle owned by the object rather than generated by the compiler, so any class can opt in by defining the two methods.</p>
+</qa>
+<qa level="intermediate" q="In what order do try, except, else and finally run, and when does each clause fire?">
+<p><code>try</code> runs first; if it raises, the first matching <code>except</code> runs; if it does not raise, the <code>else</code> clause runs. <code>finally</code> runs last in every case, including on the return path out of <code>try</code> or <code>except</code> — our four-clause demo printed the else line, then the finally line, before the function returned. <code>else</code> exists so success-path code stays out of the <code>try</code> body, where a failure in that code would be caught by accident.</p>
+</qa>
+<qa level="intermediate" q="What does a JSON round trip preserve, and what does it change or refuse?">
+<p>Preserved exactly: dicts (as objects), lists, strings, numbers, booleans and <code>None</code> — our full-ticket round trip came back equal. Changed silently: tuples become lists (one sequence type), integer dict keys become strings (object keys are strings). Refused loudly: <code>datetime</code> and <code>set</code> raise <code>TypeError</code>, fixable with <code>default=</code> or by converting to strings first (ISO format strings are the portable choice for timestamps). Extended leniently: Python writes <code>NaN</code> by default although the standard's grammar does not include it, and reads it back; <code>allow_nan=False</code> restores strictness. The professional habit is to test the round trip of anything you will store, not assume it.</p>
+</qa>
+<qa level="intermediate" q="Why does retry backoff need jitter, and how do you test a retry decorator without waiting?">
+<p>Without jitter, every client that failed on the same outage retries at the same moments, hammering the service in waves exactly as it recovers. Jitter multiplies each wait by a random fraction, spreading the retries. Testing without waiting is dependency injection: pass a fake clock whose <code>sleep</code> records the requested delay, and a seeded random source, then assert on the recorded delays — our demo ran six-attempt retry logic in microseconds and printed reproducible delays (0.065, 0.060, 0.521 s for one seed). The same pattern in Java is injecting <code>Clock</code> and <code>Random</code>.</p>
+</qa>
+<qa level="advanced" q="Your job reads a 1 GB JSON Lines file with f.readlines() and dies with out-of-memory on a 16 GB machine. Explain the numbers and the fix.">
+<p><code>readlines()</code> builds the whole file plus a Python string object per line at once; our measurement on a 20,000-line file (2.6 MB on disk) showed a peak of 3.59 MB, 1.4x the file, and scaling is linear in lines — so a 1 GB file of the same 138-byte lines (about 7.78 million of them) peaks near 1.4 GB of extra RAM, on top of the objects you then build from those lines, which is what actually kills the box. The fix is to iterate the file object (<code>for line in f</code>), which holds one line at a time — measured at 0.02 MB, about 170x less, constant in file size — and to parse per line, which also contains malformed-line damage to a single record.</p>
+</qa>
+<qa level="advanced" q="What does `raise NewError from old` add over plain re-raising, and when do you owe it to the caller?">
+<p>It sets the new exception's <code>__cause__</code>, so the traceback and the exception object carry both the translation layer and the root cause — our retry wrapper raised "gave up after 3 attempts" <code>from</code> the last <code>FlakyServiceError</code>, and the handler could read both. Without <code>from</code>, an exception raised during handling still links the original as <code>__context__</code>, but the traceback prints it as an accidental chain and the semantics are weaker; <code>from None</code> deliberately suppresses the link when the cause would only mislead. You owe it whenever you translate an exception at a boundary — a loader wrapping a parse error in its own type, a service wrapping an HTTP failure — because the caller's debugging starts at the root cause, not at your summary.</p>
+</qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: the Meridian loader">
+<p>One exercise, four parts, each building on the last: by the end you have Meridian's ticket loader, and every component of this lesson appears in it. Write your <em>prediction</em> before running each part. The data file <code>data/pycore2_tickets.jsonl</code> (30 lines, generated from the synthetic ticket dataset) is already in your <code>examples/m03</code> folder; it contains exactly one deliberately broken line. A reference solution is in <code>examples/m03/solutions/pycore2_decorators.py</code> — try to finish without it.</p>
+<ol>
+<li><strong>Timing without printing.</strong> Write a decorator like <code>timed</code> from the script, but instead of printing, store the elapsed seconds as an attribute on the wrapper (e.g. <code>read_tickets.last_elapsed</code>). Decorate a small function and print the recorded value. Why is "return it" not an option?</li>
+<li><strong>Retry, tested with a fake clock.</strong> Write <code>retry(attempts=..., base=..., factor=..., cap=..., clock=..., rng=...)</code> and a fake reader that fails twice then succeeds. Prove with the recorded sleeps that the delays follow the backoff schedule, and that a reader that always fails raises after exactly <code>attempts</code> calls, chained to the last underlying error.</li>
+<li><strong>A loader that survives a broken line.</strong> Read <code>data/pycore2_tickets.jsonl</code> with a <code>with</code> block; parse each line with <code>json.loads</code> inside its own <code>try</code>; define <code>TicketParseError</code> carrying the line number and the first 40 characters of the bad line. How many records survive? Which line was broken?</li>
+<li><strong>Summary and round trip.</strong> Count records per channel, write a summary object with <code>json.dumps(indent=2, sort_keys=True)</code> to a temp file, read it back with the same encoding, and assert the round trip is equal. Time the whole loader with your decorator from part 1.</li>
+</ol>
+<hint title="What the reference solution printed (look after you have tried)">
+<p>Part 1+2: the flaky read succeeded on attempt 3 after sleeps of 0.065 and 0.060 s (fake clock, seeded jitter). Part 3: 29 records parsed, 1 line skipped — line 12, which starts <code>'{"ticket_id": "T-BROKEN", "channel": "ch'</code>. Part 4: channels <code>chat: 10, email: 11, phone: 8</code>, 29 records, 1 skipped line, and the round trip came back equal; the whole loader recorded about 0.00004 s (machine-dependent). The reference solution's full output is embedded below.</p>
+</hint>
+<p>Run the reference solution yourself (from <code>examples/m03</code>):</p>
+<codeblock lang="bash" title="Run the reference solution">
+python solutions/pycore2_decorators.py    # Windows: py solutions/pycore2_decorators.py
+</codeblock>
+<output id="m03/pycore2_exercise_decorators"/>
+<p>Two details worth noticing when your output matches: the broken line is detected as invalid JSON, not as missing fields — per-line containment catches the failure where it happens; and the summary deliberately records <code>skipped_lines: 1</code>, because a loader that hides its losses is a loader nobody can trust.</p>
+</step>
+
+<step id="senior" title="What a senior engineer worries about">
+<callout type="senior" title="The boundary is where the engineering is">
+<p>Junior code trusts its inputs and handles exceptions at the top; senior code checks at the boundary and trusts the interior. Every tool in this lesson is a boundary tool: the retry guards the network boundary, the per-line parse guards the file boundary, the encoding argument guards the OS boundary, the round-trip test guards the format boundary. Get the four boundaries right and the middle of the program can be simple, because it never sees foreign data.</p>
+</callout>
+<ul>
+<li><strong>Retries are a contract, not a decoration.</strong> State the worst-case added latency (here: up to 4.6 s), the retry load multiplier (up to 6 calls per request), and the idempotency requirement, before the decorator goes on. A retry budget is a capacity-planning decision wearing a one-line syntax.</li>
+<li><strong>Encoding bugs corrupt instead of raising.</strong> A wrong encoding usually does not crash; it writes mojibake permanently. That is why the fix is a convention (always name <code>encoding="utf-8"</code>), not a debugging session. On the reader's machine it may look like the data was always broken.</li>
+<li><strong>Measure memory before blaming the language.</strong> The 170x ratio was five minutes of tracemalloc on a 2.6 MB file, and it predicted the 1 GB behaviour before anyone risked a gigabyte. "Python is slow/heavy" is usually an idiom choice, and you can measure which.</li>
+<li><strong>Caches are correctness decisions.</strong> The <code>LOGIN</code> counter demo is the whole category: a cache is correct only when its key equals the function's true notion of "same input". Every cache you meet, including model response caches later, deserves that question.</li>
+<li><strong>Losses must be visible.</strong> The loader's contract is not "29 of 30 records" but "29 records, 1 skipped, here is its line number". Silent degradation is how data pipelines rot: nothing fails, everything is slightly wrong.</li>
+<li><strong>Chain your exceptions.</strong> At every translation point, <code>raise ... from</code> the original. The next reader of the traceback is you, at 2 a.m., and the root cause is the difference between a five-minute and a five-hour fix.</li>
+</ul>
+<p>Next on the path, the plumbing becomes a project: <a href="lesson:m03/packaging-project-layout">dependencies, packaging and project layout</a> turns this lesson's loose scripts into an installable package with tests — and shows the import bug that punishes flat layouts. Before moving on, tick this lesson complete only when the exercise runs and its output matches yours, and write three lines in <code>LEARNING_NOTES.md</code>: what you can now explain, what is still shaky, and one question for a senior engineer.</p>
+</step>

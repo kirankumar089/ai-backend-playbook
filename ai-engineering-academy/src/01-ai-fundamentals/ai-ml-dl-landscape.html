@@ -1,0 +1,197 @@
+<lede>AI is a family name, not one kind of program. Learn how machine learning and deep learning fit inside it, why predictive and generative systems answer different questions, and what the word “general” does—and does not—promise.</lede>
+
+<objectives>
+<li>Explain the academy's practical definitions of artificial intelligence, machine learning and deep learning, including why the boundaries are not universal.</li>
+<li>Distinguish a narrow system's bounded task from the debated idea of general AI without making claims about current products.</li>
+<li>Compare a predictive model that chooses an answer with a generative model that creates a sequence of content.</li>
+<li>Explain what a model is in the examples, and connect a model's stored numbers to its memory cost.</li>
+<li>Run a small generator and identify why newly assembled fluent-looking text is not evidence of truth or understanding.</li>
+</objectives>
+<prereq>Read <a href="lesson:m01/what-is-ai">What is AI?</a> first. The examples use the synthetic Meridian support tickets and the counting classifier from that lesson. They use only Python's standard library; no package installation, network connection or GPU is needed.</prereq>
+
+<step id="what" title="A map of names, not a ladder of intelligence">
+<p>Artificial intelligence (AI) is the broad effort to make machines do tasks people associate with intelligence. Machine learning (ML) is one way to do that: give a program examples and let it find a rule in them instead of writing every rule by hand. Deep learning (DL) is a family of machine-learning methods that uses layered collections of simple calculations to learn patterns. This is the academy's working map, not a universally agreed taxonomy: people use “AI” and “intelligence” differently, and category boundaries shift with context.</p>
+<p>The picture is about <em>which methods sit inside which working category</em>, not about quality, capability, or a march toward human-like thought. AI includes approaches other than machine learning; machine learning includes approaches other than deep learning. Deep learning is still machine learning, and machine learning is still AI.</p>
+<p>A second distinction is <strong>narrow versus general AI</strong>. “Narrow AI” is a useful label for a system designed around a bounded task or set of tasks. “General AI” (often called artificial general intelligence, or AGI) is a debated idea about systems with much broader ability across different kinds of tasks. There is no single definition everyone accepts, and this lesson does not make a claim about whether any current product meets one. For engineering, treat “narrow” as a scope statement and “general” as an unsettled concept, not as a promise inferred from a product label.</p>
+<callout type="key" title="Use the labels to ask better questions">
+<p>When someone says “AI”, ask what task and method they mean. When they say “machine learning”, ask what examples and labels supply the learning signal. When they say “deep learning”, ask what the extra layered model costs and buys for this task. The family name alone answers none of those engineering questions.</p>
+</callout>
+</step>
+
+<step id="why" title="Why keep the categories separate">
+<p>The labels stop us from treating different engineering choices as interchangeable. A support-ticket keyword rule can be called AI in a broad working sense without being machine learning: its behavior is written directly by a person. The ticket counter from the previous lesson is machine learning because its word scores come from labelled examples. A layered network is deep learning because it has a different internal structure. The task may be similar while the method and its cost differ.</p>
+<p>In practice, method affects what you need to provide, what can be inspected, and what you need to measure. A person can read a short rule directly. For a learned model, you need suitable examples and a check on held-back examples. A larger or more elaborate method is not automatically more appropriate; a known, stable rule may already solve the problem.</p>
+<callout type="misconception" title="“Deeper” does not mean “more intelligent”">
+<p>Deep learning names a method family, not a verified level of understanding. The nested picture below expresses inclusion, not a score or a guarantee. Later lessons build the layered calculation idea properly; for now it is enough to know that a small model can have layers and that the name refers to how it is built. See <a href="lesson:m06/why-deep-learning">Why deep learning?</a> when the path reaches it.</p>
+</callout>
+</step>
+
+<step id="relevance" title="The distinction helps you set the right expectation">
+<p>As a backend engineer, you already know how to implement a contract: define accepted input, implement behavior and test the result. With a learned component, you also ask what examples supplied its behavior and how performance was measured. Calling both systems “AI” can hide that crucial difference.</p>
+<p>The predictive-versus-generative distinction is also useful when turning a product request into an interface. “Is this ticket urgent?” has a bounded answer from a fixed set. “Draft a reply to this ticket” asks for new content. The first output can be a label; the second is a sequence of text. They may be combined in a service, but they need separate expectations and checks.</p>
+<meridian title="Meridian: two different ticket features">
+<p>Meridian's existing ticket example predicts a routing label: urgent or not urgent. A later feature might draft a response. Keep those decisions separate in the design: a prediction can route a ticket to a queue, while generated text is a draft that a person reviews. Neither label tells you by itself whether the system is safe to ship.</p>
+</meridian>
+</step>
+
+<step id="internals" title="What changes inside the model">
+<p>In Lesson 1, training produced a table of word scores and one starting score, or bias. That table is a model: the stored information the fixed scoring code uses to produce an answer. A parameter is one of the stored numbers. Other approaches store their learned behavior in other forms, but the broad division remains: code describes the operations; the model carries values learned or supplied for those operations.</p>
+<p>A neural network is a model made from connected calculation stages. Its parameters are numbers used by those stages. “Deep” refers to using multiple such stages. You do not need the arithmetic yet, and this lesson does not ask you to build or train one; the deep-learning module introduces its structure later. Here, the main engineering point is that a model is not an invisible mind: it is an artifact consumed by code.</p>
+<p>The scale example counts parameters in a hand-written rule, the Lesson 1 ticket model, a small layered network, and a much larger published model. It compares an idealized two-byte-per-parameter memory estimate. That estimate counts parameter storage only: it does not include the program, temporary working memory, or other runtime needs. The published model's count is attributed in the script to the GPT-3 paper's abstract; it is not a model we train in this course.</p>
+<codeblock src="examples/m01/scale_ladder.py" fn="mlp_params,human,main" level="learning" title="Count stored parameters and estimate parameter storage"/>
+<output id="m01/scale_ladder"/>
+</step>
+
+<step id="lifecycle" title="Two questions, two different output paths">
+<p>Predictive and generative describe what a model is used to produce, not a guarantee about how it was trained. A predictive system takes an input and returns an answer from a defined set, such as an urgency label. A generative system produces content, such as a sequence of words. Both can be learned from data; both can fail; both need evaluation that matches their task.</p>
+<p>The distinction is easiest to see as two paths. In the first, the new ticket is turned into a score and a fixed label. In the second, a generator repeatedly chooses a next word, appends it to the growing text and continues until it stops. The next diagram shows the toy generator in the example; it uses counts instead of a layered network.</p>
+<diagram title="From ticket text to two kinds of answer" caption="The same input can feed separate tasks. Each arrow names what travels to the next stage; generation repeats its next-word step until its stopping condition.">
+flowchart TB
+  T["Ticket text"] -->|"score its words"| P["Predictive path"]
+  P -->|"choose from fixed labels"| L["Urgent / not urgent"]
+  T -->|"start a text sequence"| G["Generative path"]
+  G -->|"choose next word repeatedly"| W["New text draft"]
+</diagram>
+<p>This is a task-level distinction, not a claim that either output is correct. A ticket may be assigned the wrong label, or generated content may be plausible but unsuitable. For the latter risk, see <a href="lesson:m01/limitations">What AI cannot do</a>.</p>
+<svgdiagram title="A predictive decision and a generative sequence" caption="Prediction sends an input through scoring to one fixed label. Generation loops: each chosen next word becomes context for another choice until a stop condition. The arrows name each transition.">
+<svg viewBox="0 0 820 330" role="img" aria-label="Two side-by-side flow paths. Prediction: ticket text flows to score and then one fixed urgency label. Generation: current text flows to choose the next word, which is appended and fed back to choose another word until a stop condition." fill="currentColor" font-size="14" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:820px">
+<defs><marker id="landArr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="18" y="24" width="360" height="280" rx="14" fill="currentColor" fill-opacity="0.025" stroke="currentColor" stroke-opacity="0.42"/><text x="40" y="55" font-weight="700">Predictive: choose one label</text>
+<rect x="36" y="104" width="104" height="52" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/><text x="88" y="135" text-anchor="middle">Ticket text</text>
+<rect x="256" y="104" width="104" height="52" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/><text x="308" y="135" text-anchor="middle">Score words</text>
+<rect x="114" y="220" width="170" height="52" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/><text x="199" y="251" text-anchor="middle">One fixed label</text>
+<line x1="140" y1="130" x2="254" y2="130" stroke="currentColor" stroke-width="1.6" marker-end="url(#landArr1)"/><text x="198" y="119" text-anchor="middle" font-size="11">input to score</text>
+<path d="M308 156 V187 H199 V218" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#landArr1)"/><text x="253" y="181" text-anchor="middle" font-size="11">score selects</text>
+<rect x="400" y="24" width="402" height="280" rx="14" fill="currentColor" fill-opacity="0.025" stroke="currentColor" stroke-opacity="0.42"/><text x="422" y="55" font-weight="700">Generative: extend a sequence</text>
+<rect x="418" y="104" width="110" height="52" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/><text x="473" y="135" text-anchor="middle">Current text</text>
+<rect x="662" y="104" width="130" height="52" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/><text x="727" y="135" text-anchor="middle">Choose next word</text>
+<rect x="590" y="220" width="180" height="52" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/><text x="680" y="251" text-anchor="middle">Append or stop</text>
+<line x1="528" y1="130" x2="660" y2="130" stroke="currentColor" stroke-width="1.6" marker-end="url(#landArr1)"/><text x="594" y="118" text-anchor="middle" font-size="11">context guides choice</text>
+<line x1="727" y1="156" x2="708" y2="218" stroke="currentColor" stroke-width="1.6" marker-end="url(#landArr1)"/><text x="702" y="188" text-anchor="end" font-size="11">word or end</text>
+<path d="M590 246 H473 V158" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#landArr1)"/><text x="531" y="289" text-anchor="middle" font-size="11">append the word and repeat until stop</text>
+</svg>
+</svgdiagram>
+</step>
+
+<step id="visual" title="Diagram A: how the method families nest">
+<p>Read from the outside inward. Each inner region is contained by the larger working category around it. The figure makes no claim that a method in an inner region is better at a task.</p>
+<svgdiagram title="Working categories of AI, machine learning and deep learning" caption="The nested regions show category inclusion only: deep learning is within machine learning, and machine learning is within AI. The boundary is a working map, not an official definition.">
+<svg viewBox="0 0 760 410" role="img" aria-label="Three nested rounded regions: the outer region is artificial intelligence, inside it is machine learning, and inside that is deep learning. The regions indicate inclusion, not quality." fill="currentColor" font-size="17" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:760px">
+<rect x="16" y="16" width="728" height="378" rx="28" fill="currentColor" fill-opacity="0.025" stroke="currentColor" stroke-opacity="0.42" stroke-width="2"/>
+<text x="42" y="55" font-weight="700">Artificial intelligence (AI)</text>
+<text x="42" y="80" font-size="13" fill-opacity="0.78">Broad working category: tasks people associate with intelligence</text>
+<rect x="78" y="112" width="610" height="248" rx="24" fill="currentColor" fill-opacity="0.035" stroke="currentColor" stroke-opacity="0.58" stroke-width="2"/>
+<text x="106" y="150" font-weight="700">Machine learning (ML)</text>
+<text x="106" y="174" font-size="13" fill-opacity="0.78">Rules are found from examples rather than written in full by hand</text>
+<g style="color:var(--accent)"><rect x="165" y="215" width="454" height="104" rx="20" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.5"/></g>
+<text x="392" y="257" text-anchor="middle" font-weight="700">Deep learning (DL)</text>
+<text x="392" y="283" text-anchor="middle" font-size="13" fill-opacity="0.8">Machine learning with layered calculation stages</text>
+</svg>
+</svgdiagram>
+<p>Rules written by a person can sit in the broad AI region without being machine learning. A model can be predictive or generative in any relevant method family; those words describe output behavior, not another nested method boundary.</p>
+</step>
+
+<step id="analogy" title="A routing table and a sentence starter">
+<p>Think of the predictive model as a method that reads a request and returns an enum. It answers a constrained question: urgent or not urgent. The learned model may still be wrong, but its output contract is bounded and you can compare it with labelled examples.</p>
+<p>Think of a generator as a small phrase-completion tool. Given the words already written, it looks up which word tended to follow and continues. The output is not selected from a fixed list of complete answers; each local choice contributes to a longer result. This can produce novel combinations, but it can also join pieces that do not make sense together.</p>
+<callout type="note" title="Where the analogy stops">
+<p>A real language model is not just this lookup table with a bigger file. The toy does not capture the richer mechanisms taught later. The analogy is only about repeated next-piece generation. Follow <a href="lesson:m09/language-models">What a language model is</a> and <a href="lesson:m09/inference-sampling">Inference and sampling</a> later for the proper account.</p>
+</callout>
+</step>
+
+<step id="numeric" title="Work out one parameter count by hand">
+<p>Use the small network row from the captured scale output. It has 114 inputs, then a hidden layer with 16 units, then one output. Each connection has a weight, and each destination unit has a bias. Count the first layer as 114 times 16 weights plus 16 biases. Count the next as 16 times 1 weight plus 1 bias. Add the two counts: 1,824 + 16 + 16 + 1 = 1,857 parameters. The script prints the same expanded calculation, so you can check the hand arithmetic against the run.</p>
+<p>The model's parameter count is not the same as its full memory footprint. In the script's simplified estimate, two bytes are reserved for each parameter: 1,857 times 2 gives 3,714 bytes of parameter storage. The program states this assumption in its heading, and the table does not include temporary runtime memory. The point is the arithmetic, not a hardware benchmark.</p>
+<callout type="key" title="Parameter count answers one narrow question">
+<p>More parameters mean more stored values under this counting convention. That alone does not tell you whether a model is accurate, useful, unbiased, or worth operating. Evaluation and task fit still matter.</p>
+</callout>
+</step>
+
+<step id="python" title="Run a generator that chooses words from counts">
+<p>The toy generator learns a lookup table of how often one word followed another in the synthetic tickets. It then samples a next word according to those counts. The word <code>sample</code> here means make a choice using the observed counts as weights; it does not mean the result has been checked for truth. The script fixes its random seed for the displayed examples.</p>
+<codeblock src="examples/m01/bigram_generator.py" fn="train_bigrams,generate,main" level="learning" title="Count adjacent words, then repeatedly choose a continuation"/>
+<p>Run from the example folder. Outside a virtual environment, Windows uses the Python launcher command; on macOS use the installed interpreter command.</p>
+<callout type="note" title="Platform check">
+<p>The Windows command shown here is <strong>not tested on Windows / on an NVIDIA GPU by the author</strong>. The example is CPU-only and does not need a GPU; no Windows or GPU output is claimed.</p>
+</callout>
+<codeblock lang="text" title="Run from examples/m01">
+Windows PowerShell:  py bigram_generator.py
+macOS Terminal:      python3 bigram_generator.py
+</codeblock>
+<output id="m01/bigram_generator"/>
+<p>The captured sample includes newly assembled strings. That shows only that the program can recombine observed local word transitions. It is not a test of whether a statement is true, helpful, grammatical, or safe.</p>
+</step>
+
+<step id="realworld" title="A familiar service can mix prediction and generation">
+<p>A support workflow can use a predictive component to prioritize incoming work, and a generative component to draft a response for a person to review. Those are different operations with different output contracts. The label can be checked against labelled examples; a draft needs review criteria appropriate to its content and consequences.</p>
+<p>For Meridian, a safe architecture should not silently turn a draft into a sent reply. Treat generated content as proposed text, decide who approves it, and keep the final action explicit. The model family does not remove normal backend responsibilities such as authentication, authorization, logging, timeouts, and data handling.</p>
+<callout type="tip" title="Ask what is being produced">
+<p>If the output is one of a known set, describe it as a prediction or classification task. If the output is newly composed content, describe it as generation. If a system does both, name both parts and test them separately.</p>
+</callout>
+</step>
+
+<step id="enterprise" title="From a model file to a service contract">
+<p>A model is an artifact used by a program, rather than a replacement for the application around it. In an ordinary backend design, you would specify the interface and validate the output at the boundary. For a predictive result, a service can return the chosen label plus the model version and route to a human queue. For generated content, it can return a draft with status and provenance, then wait for approval before side effects.</p>
+<meridian title="Meridian: keep the two paths observable">
+<p>Record whether Meridian's response came from the urgency classifier or a text generator. Keep separate evaluation examples and acceptance criteria for the two. An urgent label should be measured against the human label; a suggested reply should be reviewed as content. The synthetic generator in this lesson is deliberately a teaching aid, not a ticket-response component to deploy.</p>
+</meridian>
+<p>The scale script's memory estimate helps explain one resource dimension: parameter storage. It is not a serving-cost calculation. Real operation also has software, hardware, latency, power, monitoring and people costs; this small script measures none of them. Later workstation and language-model lessons perform the relevant hardware arithmetic.</p>
+</step>
+
+<step id="mistakes" title="Mistakes that come from treating the labels as promises">
+<ul>
+<li><strong>“All AI is machine learning.”</strong> A hand-written rule can be AI in the academy's broad working definition without learning from examples.</li>
+<li><strong>“Deep learning is the most intelligent.”</strong> The name describes a method family, not a verified capability level.</li>
+<li><strong>“Generative means creative or true.”</strong> It means the system produces content. The toy demonstrates that new text can be assembled without a truth test.</li>
+<li><strong>“Predictive means forecasting the future.”</strong> Here it means producing a bounded prediction, including a current ticket label; not every prediction is about a later time.</li>
+<li><strong>“A parameter count is a quality score.”</strong> It is a count of stored values. It cannot establish usefulness on its own.</li>
+<li><strong>“A generator and classifier are alternatives for the same job.”</strong> One returns a bounded choice; the other composes content. A product may need both, neither, or only one.</li>
+</ul>
+<callout type="warn" title="Do not label a current product from memory">
+<p>Definitions and claims about what a current product can do need a source checked for that specific claim. This lesson makes no product capability claim. Product comparisons belong in the later, sourced product module.</p>
+</callout>
+</step>
+
+<step id="proscons" title="What the families make easier—and what they do not">
+<div class="cols-2"><div class="card"><h4>Predictive output</h4><ul><li>Often fits a clear interface with a fixed set of outcomes.</li><li>Can be compared against labelled examples and a simple baseline.</li><li>Can fail silently with a plausible but incorrect label.</li></ul></div><div class="card"><h4>Generative output</h4><ul><li>Can produce content that was not stored as a complete training example.</li><li>Supports tasks where a fixed label is not enough, such as drafting.</li><li>Needs checks on content, and fluent wording does not prove correctness.</li></ul></div></div>
+<p>Both incur implementation and operating costs; the model's size and serving setup influence resource use, while integration, evaluation and oversight also take engineering time. A small rule or ordinary backend code may be simpler and more dependable when the desired behavior is known exactly. The output type does not settle whether a model is appropriate.</p>
+</step>
+
+<step id="alternatives" title="Pick the simplest method that meets the need">
+<p>Use this as a first design conversation, not a universal ranking. Define the task and its acceptable errors, then compare candidate approaches with evidence. A known, stable rule deserves a serious baseline. A learned predictive model may be worth testing when examples contain a pattern you do not want to write down manually. Generation is relevant when the requirement is to produce content rather than choose a bounded answer.</p>
+<table><thead><tr><th>Need</th><th>Starting point</th><th>Question to settle</th></tr></thead><tbody>
+<tr><td>Apply an exact policy or validation rule</td><td>Ordinary code or a written rule</td><td>Can the behavior be specified and tested directly?</td></tr>
+<tr><td>Choose a label from examples</td><td>Baseline, then a learned predictor if it earns its cost</td><td>Are labels representative, and are the measured errors acceptable?</td></tr>
+<tr><td>Draft or transform content</td><td>Consider a generator with review and content checks</td><td>What must be factually correct, and who approves it?</td></tr>
+<tr><td>Combine decision and explanation</td><td>Keep prediction and generation as separate steps</td><td>Can each output be checked independently before action?</td></tr>
+</tbody></table>
+<p>Do not add complexity merely because a method has a fashionable family name. The smallest design that meets the requirement is often easier to test, operate, explain and change.</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="How are AI, machine learning and deep learning related?"><p>In this academy's working map, AI is the broad category, machine learning is one approach within it, and deep learning is a family of machine-learning methods using layered calculations. The labels are useful but not universally agreed. A hand-written ticket rule can be AI in the broad sense without being machine learning.</p></qa>
+<qa level="fundamental" q="What is the difference between predictive and generative AI?"><p>A predictive task returns an answer from a defined outcome set, such as a ticket label. A generative task produces content, such as a text draft. The distinction is about the output task, not a guarantee of correctness or a complete description of internal architecture.</p></qa>
+<qa level="intermediate" q="Is every AI system a learned model?"><p>No. A hand-written rule can fall under a broad working definition of AI, but its rules came from a person rather than a learning process. Ask how the behavior was obtained before assuming there is a trained model.</p></qa>
+<qa level="intermediate" q="What does a parameter count tell you, and what does it not tell you?"><p>It tells you how many stored values are being counted under the stated convention, and can support a rough parameter-storage calculation. It does not establish quality, truthfulness, safety, total runtime memory or operating cost. Those require separate evidence.</p></qa>
+<qa level="advanced" q="Can a predictive model be generative too?"><p>The words describe different aspects and are not necessarily mutually exclusive taxonomies. In this lesson they distinguish output tasks: choosing a bounded label versus composing content. A larger system may include both. Name the operation being evaluated rather than forcing the whole product into one label.</p></qa>
+<qa level="advanced" q="What would you ask before adding a generator to a ticket service?"><p>Clarify the output and consequences, define content acceptance checks, decide whether a person approves it, measure failure cases, and compare the cost with a simpler template or rule. Keep the generation step separate from actions that send messages or change state, so backend authorization and approval remain explicit.</p></qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: count, generate, and inspect">
+<p>Use the reference solution at <code>examples/m01/solutions/exercise_m01_l2.py</code> only after attempting the tasks. Run it from <code>examples/m01</code> with <code>py solutions/exercise_m01_l2.py</code> in Windows PowerShell, or <code>python3 solutions/exercise_m01_l2.py</code> in macOS Terminal.</p>
+<ol>
+<li>Before running the solution, use the printed formula in <code>scale_ladder.py</code> to count parameters for each listed network shape by hand. Compare your arithmetic with the program.</li>
+<li>Run the generator-to-classifier part. In your own words, explain why a generated ticket can be flagged urgent without being a good or true ticket.</li>
+<li>Compare the one-word and two-word memory generator outputs. Explain the trade-off the solution reports; do not generalize a synthetic demonstration into a real-world performance claim.</li>
+<li>Change the random seed in a temporary copy of the exercise, run it, and distinguish what changed from what the example does not measure. Do not edit the shared reference solution.</li>
+</ol>
+<p>The supplied reference solution prints its own results from this dataset. Read those results after you make your predictions; it is the solution's run, not a promised result for a modified experiment.</p>
+<output id="m01/exercise_m01_l2"/>
+</step>
+
+<step id="senior" title="What a senior engineer asks before choosing a model family">
+<callout type="senior" title="Start from the contract, not the category">
+<p>Write down the input, the output, what counts as a mistake and what happens after the output. If the desired output is exact and known, code may be enough. If a model is proposed, state what evidence would justify its added cost. If content is generated, keep approval and side effects explicit. Then compare with a baseline rather than inferring capability from the words “AI” or “deep learning”.</p>
+</callout>
+<p>The next lesson, <a href="lesson:m01/limitations">What AI cannot do</a>, follows the same Meridian model into failure cases: shortcut words, unknown vocabulary, labels, and a base-rate thought experiment. Later, the course builds deep-learning internals properly in <a href="lesson:m06/why-deep-learning">Module 6</a> and language-model generation in <a href="lesson:m09/language-models">Module 9</a>.</p>
+</step>

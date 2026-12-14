@@ -1,0 +1,1 @@
+7B parameters at 4bit: weights 3.50 GB, usable 5.2 GB -> 1.70 GB left for the KV cache and overhead

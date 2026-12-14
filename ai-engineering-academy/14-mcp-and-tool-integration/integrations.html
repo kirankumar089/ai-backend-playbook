@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integrations: databases, file systems, APIs and developer tools · AI Engineering Academy</title>
+<meta name="description" content="Almost every MCP server in the field is one of three shapes wrapped in the same small harness: a database (read-only, parameterised queries, the schema as a resource), a file system (one allowed root, traversal-proof), or an HTTP API (timeout, bounded retry, keys that never reach a log). This lesson builds all three offline against sqlite3 in memory, a temporary directory and a mock transport — and shows each shape&#x27;s characteristic attack on the way in: an SQL injection that arrives through a tool argument and returns 3 rows where the fixed tool returns 0, a ../ name that reads a file outside the allowed root until containment refuses it, and a log line that stays clean only because the key is redacted before it is printed.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 14 · MCP</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m14/why-mcp"><a href="why-mcp.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>What MCP is and why it was introduced<span class="nav-meta">2 h · phase 4</span></span></a></li><li class="nav-item" data-lesson="m14/mcp-architecture"><a href="mcp-architecture.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>MCP architecture: clients, servers, tools, resources and prompts (diagram I)<span class="nav-meta">3 h · phase 4</span></span></a></li><li class="nav-item" data-lesson="m14/mcp-vs-alternatives"><a href="mcp-vs-alternatives.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>MCP vs function calling, REST and A2A<span class="nav-meta">2.5 h · phase 4</span></span></a></li><li class="nav-item" data-lesson="m14/build-mcp-server"><a href="build-mcp-server.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Building an MCP server<span class="nav-meta">3.5 h · phase 4</span></span></a></li><li class="nav-item" data-lesson="m14/connect-client"><a href="connect-client.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Connecting an MCP server to an AI client<span class="nav-meta">2.5 h · phase 4</span></span></a></li><li class="nav-item current" data-lesson="m14/integrations"><a href="integrations.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Integrations: databases, file systems, APIs and developer tools<span class="nav-meta">3 h · phase 4</span></span></a></li><li class="nav-item" data-lesson="m14/mcp-security"><a href="mcp-security.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>MCP security<span class="nav-meta">2.5 h · phase 4</span></span></a></li><li class="nav-item" data-lesson="m14/a2a-protocol"><a href="a2a-protocol.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>The Agent2Agent protocol<span class="nav-meta">2 h · phase 4</span></span></a></li><li class="nav-item" data-lesson="m14/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 4</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item current"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 14</a></span><span>Lesson 6 of 8</span></p><h1>Integrations: databases, file systems, APIs and developer tools</h1><p class="lede">Almost every MCP server in the field is one of three shapes wrapped in the same small harness: a <strong>database</strong> (read-only, parameterised queries, the schema as a resource), a <strong>file system</strong> (one allowed root, traversal-proof), or an <strong>HTTP API</strong> (timeout, bounded retry, keys that never reach a log). This lesson builds all three offline against sqlite3 in memory, a temporary directory and a mock transport — and shows each shape's characteristic attack on the way in: an SQL injection that arrives through a <em>tool argument</em> and returns 3 rows where the fixed tool returns 0, a <code>../</code> name that reads a file outside the allowed root until containment refuses it, and a log line that stays clean only because the key is redacted before it is printed.</p><div class="meta-row"><span class="pill accent">3 h study + practice</span><span class="pill">Module 14 · MCP</span><span class="pill green">Phase 4</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Build a database MCP server: read-only tools with parameterised SQL, a clamped row limit, the schema as a resource, and <code>ToolError</code> messages a model can act on</li>
+<li>Show SQL injection through a tool argument with string formatting, then the parameterised fix, and hand-trace why the attack string works</li>
+<li>Gate write tools behind human approval on the client side, in a separate tool from every read</li>
+<li>Build a file-reading tool jailed under one allowed root, and refuse paths that resolve outside it (the measured <code>../</code> attack and the containment check)</li>
+<li>Wrap an HTTP API behind a tool with a timeout, bounded retry with seeded jitter, and a redaction helper that keeps the key out of logs (httpx MockTransport, no network)</li>
+<li>For each shape, decide what is a tool, what is a resource, how to keep results small, and what least privilege means here</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> This lesson assumes <a href="build-mcp-server.html">building an MCP server</a> (the SDK's <code>MCPServer</code>, <code>@s.tool()</code>, <code>ToolError</code>) and <a href="connect-client.html">connecting a client</a> (recorded sessions, <code>tools/list</code>, <code>tools/call</code>). The retry and backoff vocabulary — exponential backoff, jitter, retry only on 5xx and timeouts — is <a href="../16-ai-backend-engineering/caching-rate-limits.html">the caching and rate-limits lesson's</a>; the error-taxonomy idea (one shape the caller can act on) is <a href="../16-ai-backend-engineering/production-errors.html">the production-errors lesson's</a>; bearer keys are <a href="../16-ai-backend-engineering/auth-multitenancy.html">the auth lesson's</a>. Nothing here is re-taught, only applied to tools. Everything runs offline: sqlite3 in memory, a temporary directory, and <code>httpx.MockTransport</code> — no database server, no real files outside a temp dir, no network. Scripts run from <code>examples/m14</code> with the phase-4 environment.</p></header>
+
+
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">Three shapes, one harness</h2>
+<p>Look at what an MCP server is usually for: it stands between a model and <em>some system that already exists</em>. The system is almost always one of three kinds, and the harness around it is the same each time:</p>
+<ul>
+<li><strong>A database.</strong> The model needs rows: tickets, orders, records. You expose a few <em>named query tools</em> with fixed SQL and typed parameters, the schema as a <em>resource</em> the host can show for context, and — if writes exist at all — separate write tools the client gates behind approval.</li>
+<li><strong>A file system.</strong> The model needs to read documents under a project directory. You expose a read tool jailed under one allowed root, and nothing else until a need is proven.</li>
+<li><strong>An HTTP API.</strong> The model needs what some service offers. You wrap a small number of endpoints, each with a timeout and bounded retries, and you keep the API key out of every log line and error message.</li>
+</ul>
+<p>Developer tools — git commands, issue trackers — are combinations of the same three: a ticket tracker is a database shape plus an HTTP shape; a git server is a file-system shape plus commands. This lesson describes those two at the end and marks them honestly as <em>not run here</em>; the three underlying shapes are built and run.</p>
+<div class="table-wrap"><table>
+<tr><th>Shape</th><th>Tool or resource?</th><th>Characteristic attack</th><th>First defence</th></tr>
+<tr><td>Database</td><td>named query tools + schema resource</td><td>SQL injection through an argument</td><td>parameterised SQL, fixed statements</td></tr>
+<tr><td>File system</td><td>read tool (write only if proven)</td><td><code>../</code> path traversal</td><td>resolve, then require containment</td></tr>
+<tr><td>HTTP API</td><td>one tool per endpoint</td><td>secret leakage into logs and errors</td><td>redact before printing; timeout and bound retries</td></tr>
+</table></div>
+<div class="callout key"><p class="callout-title">The idea in one sentence</p>
+<p>Whatever the system behind it, an integration server exposes the narrowest read path first (fixed queries, clamped limits, one allowed root), makes every write a separate tool the client can gate, and turns every failure into a <code>ToolError</code> message a model can act on — the model never composes SQL, joins paths or holds secrets.</p>
+</div>
+<div class="callout warn"><p class="callout-title">What the stand-in does not show</p>
+<p>Every call in this lesson is scripted — a recorded session or a direct function call, no model choosing anything. A real model might call the read tool with surprising arguments (that is exactly why the injection and traversal demos matter: they show what happens when the <em>argument</em> is hostile), but no real model's tool-choice accuracy, planning quality or cost per task is measured here. Those claims need your own task and your own model; nothing in this course has them.</p>
+</div>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Why each shape has one attack you must meet first</h2>
+<p>Each shape fails in a characteristic way, and in each case the failure is cheap to demonstrate before any model is involved:</p>
+<ul>
+<li><strong>Database.</strong> If a tool glues its argument into the SQL text, the argument <em>is</em> the query. The attack string below arrives as an ordinary tool argument — from a confused user, a hostile document the model read, or a model that is paraphrasing badly — and the tool returns every row in the table: 3 rows where the fixed tool returns 0.</li>
+<li><strong>File system.</strong> If a tool joins a name onto a directory and trusts the result, <code>../secret.txt</code> reads a file outside the intended tree. The tool has no way to know the name was meant honestly.</li>
+<li><strong>HTTP API.</strong> A wrapper that prints or raises with the raw <code>Authorization</code> header puts a secret into logs and model-visible error text — the one place secrets must never reach.</li>
+</ul>
+<p>The failing run for the database shape — the run the rest of the lesson fixes:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>attack string : T-00001' OR '1'='1
+built SQL      : SELECT id, subject FROM tickets WHERE id = 'T-00001' OR '1'='1'
+vulnerable     : 3 rows -&gt; [('T-00001', 'cannot log in'), ('T-00002', 'export button broken'), ('T-00003', 'billing question')]
+safe           : 0 rows -&gt; []
+safe, honest id: [('T-00002', 'export button broken')]</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>Same argument, two tools: the glued one answers with the whole table, the parameterised one with an empty list. The file-system and HTTP failures appear in their own sections below, with the same shape: the attack first, the refusal or redaction second.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Where these servers actually appear</h2>
+<p>The three shapes are not toy categories. The protocol's own primitives map onto them directly: tools for the queries and endpoint wrappers a model should call, resources for the context a host should show without the model asking (a schema, a directory listing, a service description), prompts for the reusable argument templates. A server that exposes raw SQL or "run any shell command" is technically valid protocol and operationally the wrong design: the spec says tools are model-controlled, so every capability you list is something you expect a model to be able to choose. The narrowness of the tool <em>is</em> the security boundary — which is why the injection demo matters even though no attacker was in the room.</p>
+<p>For the running project this is the natural next step after <a href="build-mcp-server.html">the Meridian server</a>: Meridian's tickets are rows in a table, its notes are files, and a billing lookup would be an HTTP call. The three servers in this lesson are Meridian-shaped on purpose.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">The harness inside every integration tool</h2>
+<p>Strip the three servers down and the same skeleton is inside each tool:</p>
+<ol>
+<li><strong>Validate the input against a small closed set.</strong> A status must be one of two values; a limit must be an integer you clamp yourself. Raise <code>ToolError</code> with the accepted values in the message — <em>"status must be one of ('open', 'closed'), got 'deleted'"</em> is a message a model can act on; a bare <code>ValueError</code> reaches the model as only the generic line, as <a href="build-mcp-server.html">the server lesson</a> measured.</li>
+<li><strong>Do the work with the argument as data, never as code.</strong> SQL parameters, path containment, an endpoint you chose — not one the argument chose.</li>
+<li><strong>Bound the result before returning it.</strong> A row limit clamped on the server (the demo clamps 1..50); a directory listing cut to a page; an HTTP response reduced to the fields the task needs. Unbounded results are a context-window bug and a cost bug at once.</li>
+<li><strong>Return small structured values.</strong> Lists of two-field dicts, not joined blobs — the model reads them, and so do your tests.</li>
+</ol>
+<p>One measured detail that is easy to miss: the MCP SDK runs tool functions in worker threads, so an sqlite connection opened on the main thread raises <code>SQLite objects created in a thread can only be used in that same thread</code> the first time a tool touches it. Both database scripts open with <code>sqlite3.connect(":memory:", check_same_thread=False)</code> for exactly that reason — the comment in the script names it.</p>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">What happens per call, in each shape</h2>
+<p>A tool call is stateless from the protocol's side (the 2026-07-28 revision removed sessions — <a href="mcp-architecture.html">the architecture lesson</a> shows the <code>_meta</code> block that replaced the handshake), so each shape manages its own resources per call, and each has a different answer to "what survives between two <code>tools/call</code>s?":</p>
+<ul>
+<li><strong>Database:</strong> the connection is opened once and kept (with <code>check_same_thread=False</code>); each call executes one fixed statement with parameters and fetches a bounded set. No transaction spans calls — a call that writes commits before it returns, so a later call either sees it or ran before it; the protocol gives you nothing in between, and pretending otherwise is the classic integration bug.</li>
+<li><strong>File system:</strong> nothing is held between calls at all; each call resolves one path, checks containment, reads, returns. If the directory changes under you between two calls, that is the file system's normal life, not an error.</li>
+<li><strong>HTTP:</strong> one request per call, with the client's timeout already set; retries happen inside the tool, bounded, so the model sees one tool result, not four attempts. The wrapper's whole retry budget (0.12 s, 0.23 s in the capture) is spent inside a single <code>tools/call</code> — from the host's point of view the slow endpoint simply took a second and came back with an honest failure.</li>
+</ul>
+<p>The order inside one call is the diagram above: validate, work, bound, return. When something fails the tool has exactly two exits worth having — a normal small result, or a <code>ToolError</code> whose text names the accepted values. Everything else (a bare exception, a crash, a hang) becomes either the generic line or a timeout, and both waste the model's turn.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TD
+  CALL[&quot;client: tools/call&lt;br/&gt;arguments from the model&quot;] --&gt; VAL[&quot;validate the arguments&lt;br/&gt;closed sets, clamped limit&quot;]
+  VAL --&gt; BAD[&quot;ToolError: what was wrong&lt;br/&gt;and what the accepted values are&quot;]
+  VAL --&gt; DB[&quot;database tool: one fixed statement&lt;br/&gt;parameters carry the values&quot;]
+  VAL --&gt; FS[&quot;file tool: resolve the path&lt;br/&gt;refuse anything outside the root&quot;]
+  VAL --&gt; HTTP[&quot;api tool: one endpoint&lt;br/&gt;timeout, at most N retries&quot;]
+  DB --&gt; SMALL[&quot;bound the result: row limit 1..50&quot;]
+  FS --&gt; SMALL2[&quot;bound the result: one file, one page&quot;]
+  HTTP --&gt; SMALL3[&quot;bound the result: the fields the task needs&quot;]
+  SMALL --&gt; RET[&quot;small structured result&quot;]
+  SMALL2 --&gt; RET
+  SMALL3 --&gt; RET
+  BAD --&gt; MODEL[&quot;isError: true - the model reads it and corrects itself&quot;]" role="img" aria-label="One tools/call through each of the three servers"></div><noscript><pre>flowchart TD
+  CALL["client: tools/call&lt;br/&gt;arguments from the model"] --&gt; VAL["validate the arguments&lt;br/&gt;closed sets, clamped limit"]
+  VAL --&gt; BAD["ToolError: what was wrong&lt;br/&gt;and what the accepted values are"]
+  VAL --&gt; DB["database tool: one fixed statement&lt;br/&gt;parameters carry the values"]
+  VAL --&gt; FS["file tool: resolve the path&lt;br/&gt;refuse anything outside the root"]
+  VAL --&gt; HTTP["api tool: one endpoint&lt;br/&gt;timeout, at most N retries"]
+  DB --&gt; SMALL["bound the result: row limit 1..50"]
+  FS --&gt; SMALL2["bound the result: one file, one page"]
+  HTTP --&gt; SMALL3["bound the result: the fields the task needs"]
+  SMALL --&gt; RET["small structured result"]
+  SMALL2 --&gt; RET
+  SMALL3 --&gt; RET
+  BAD --&gt; MODEL["isError: true - the model reads it and corrects itself"]</pre></noscript></div><figcaption><strong>One tools/call through each of the three servers.</strong> All three tools run the same four-stage harness - validate, do the work with the argument as data, bound the result, return a small structure - but the middle stage is what makes each server its own kind: fixed SQL with parameters, resolved-path containment, one endpoint with timeout and bounded retry. The write tool exists only in the database server and the approval gate lives on the client side, before the call is ever sent.</figcaption></figure>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">The three servers side by side</h2>
+<p>What the host sees of each server: the database server advertises one read tool and a schema resource (its write tool exists but is dashed, because the approval gate that guards it lives on the client side); the file server advertises exactly one jailed read tool and nothing else; the API wrapper advertises one tool per endpoint, with the secret's handling shown separately because the key is the one thing that must never appear in a result or a log. Notice what is <em>absent</em> from every box: no tool takes SQL, no tool takes a directory, no tool takes a URL. That absence is the design — every argument a model can send is checked against a closed set or a boundary the argument cannot move.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg fill="currentColor" viewBox="0 0 760 330" role="img" aria-label="Three MCP servers: a database server exposing top_tickets and a schema resource plus an approval-gated close_ticket tool; a file server exposing read_safe under one allowed root; an API server exposing get_account with timeout and retry and a redacted key">
+  <rect x="10" y="30" width="230" height="270" fill="none" stroke="currentColor" stroke-width="2"/>
+  <rect x="250" y="30" width="230" height="270" fill="none" stroke="currentColor" stroke-width="2"/>
+  <rect x="490" y="30" width="260" height="270" fill="none" stroke="currentColor" stroke-width="2"/>
+  <text x="125" y="22" text-anchor="middle" font-size="15" fill="currentColor">meridian-db (sqlite3)</text>
+  <text x="365" y="22" text-anchor="middle" font-size="15" fill="currentColor">meridian-notes (temp dir)</text>
+  <text x="620" y="22" text-anchor="middle" font-size="15" fill="currentColor">billing-api (httpx mock)</text>
+  <rect x="25" y="45" width="200" height="46" fill="none" stroke="currentColor"/>
+  <text x="125" y="64" text-anchor="middle" font-size="13" fill="currentColor">tool: top_tickets(status, limit)</text>
+  <text x="125" y="82" text-anchor="middle" font-size="12" fill="currentColor">fixed SQL + parameters, limit 1..50</text>
+  <rect x="25" y="100" width="200" height="36" fill="none" stroke="currentColor"/>
+  <text x="125" y="123" text-anchor="middle" font-size="13" fill="currentColor">resource: db://schema</text>
+  <rect x="25" y="145" width="200" height="52" fill="none" stroke="currentColor" stroke-dasharray="5 4"/>
+  <text x="125" y="164" text-anchor="middle" font-size="13" fill="currentColor">write tool: close_ticket(id)</text>
+  <text x="125" y="182" text-anchor="middle" font-size="12" fill="currentColor">approval gate is on the CLIENT</text>
+  <text x="125" y="270" text-anchor="middle" font-size="12" fill="currentColor">read path needs no trust</text>
+  <text x="125" y="290" text-anchor="middle" font-size="12" fill="currentColor">write path needs a human</text>
+  <line x1="10" y1="300" x2="240" y2="300" stroke="currentColor" stroke-width="5"/>
+  <rect x="265" y="45" width="200" height="52" fill="none" stroke="currentColor"/>
+  <text x="365" y="64" text-anchor="middle" font-size="13" fill="currentColor">tool: read_safe(name)</text>
+  <text x="365" y="82" text-anchor="middle" font-size="12" fill="currentColor">resolve, then containment check</text>
+  <text x="365" y="123" text-anchor="middle" font-size="12" fill="currentColor">read-only by default</text>
+  <text x="365" y="143" text-anchor="middle" font-size="12" fill="currentColor">no listing, no writing</text>
+  <line x1="250" y1="300" x2="480" y2="300" stroke="currentColor" stroke-width="5"/>
+  <rect x="505" y="45" width="230" height="52" fill="none" stroke="currentColor"/>
+  <text x="620" y="64" text-anchor="middle" font-size="13" fill="currentColor">tool: get_account()</text>
+  <text x="620" y="82" text-anchor="middle" font-size="12" fill="currentColor">timeout 1.0 s, at most 3 tries</text>
+  <rect x="505" y="105" width="230" height="52" fill="none" stroke="currentColor"/>
+  <text x="620" y="124" text-anchor="middle" font-size="13" fill="currentColor">secret: Bearer key</text>
+  <text x="620" y="142" text-anchor="middle" font-size="12" fill="currentColor">redacted in every log line</text>
+  <line x1="490" y1="300" x2="750" y2="300" stroke="currentColor" stroke-width="5"/>
+</svg></div><figcaption><strong>Three servers, what each exposes, and where the boundary sits.</strong> Each box is what tools/list would advertise. The heavy line under each server is its security boundary: fixed SQL statements, one allowed root, one chosen endpoint list. The write tool sits in the database server but is never in the model's default path - the approval gate on the client side decides whether its calls are sent at all.</figcaption></figure>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">The bank branch</h2>
+<p>Think of a bank branch. The <strong>reading room</strong> has catalogues anyone may browse — that is the resource: context you can look at, priced at nothing. The <strong>teller window</strong> takes a filled-in slip with fixed fields, and the teller — not you — does the query: that is the named query tool with parameterised SQL; you never get to write the query yourself. The <strong>signature desk</strong> is a separate counter where a human checks your ID before anything changes in the ledger: that is the write tool behind the client's approval gate. And the branch does not let customers phone the head office "about anything" — it phones specific departments on a short list, and never reads your account number aloud on the line: that is the endpoint list and the redacted log. One building, four boundaries — and the boundaries are counters, not signs on the wall.</p>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Hand-tracing the injection, and the clamp</h2>
+<p>The attack string is <code>T-00001' OR '1'='1</code>. Walk it by hand against the glued statement, which becomes:</p>
+<div class="code-block" data-lang="sql"><div class="code-bar"><span class="code-title">The statement the vulnerable tool actually runs</span><span class="level learning">Learning implementation</span><span class="code-lang">sql</span><button class="copy-btn" type="button">Copy</button></div><pre><code>SELECT id, subject FROM tickets WHERE id = 'T-00001' OR '1'='1'</code></pre></div>
+<p>The single quote in the argument closes the literal the tool opened; the rest of the argument is now <em>SQL</em>, not data. The <code>WHERE</code> clause is two conditions joined by <code>OR</code>:</p>
+<ul>
+<li><code>id = 'T-00001'</code> — true for row 1 (<code>T-00001</code>), false for rows 2 and 3.</li>
+<li><code>'1'='1'</code> — true for every row, always, by itself. It mentions no column at all.</li>
+<li><code>false OR true</code> is <code>true</code>, so rows 2 and 3 pass too. That is the whole trick: 1 row intended, 3 returned — the table only has 3 rows, so the attack returned <em>everything</em>.</li>
+</ul>
+<p>Now the parameterised statement: <code>WHERE id = ?</code> with the <em>full</em> attack string as the value bound to <code>?</code>. There is no second condition, because the string never became SQL — it is one value compared against three ids, matches none, and the tool returns 0 rows. And with the honest id <code>T-00002</code>, the same statement returns exactly that row. Nothing about the fix is clever; the point is <em>where the argument travels</em>: as a value, never as text.</p>
+<p>The row-limit clamp is the same hand arithmetic: <code>limit = max(1, min(limit, 50))</code>. A call with <code>limit=10000</code> becomes 50; <code>limit=0</code> or <code>limit=-5</code> becomes 1 (an empty result reads as "nothing found", which is usually a lie). Clamp on the server, not the client — the server is the one that pays for a large fetch.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">The three servers, run</h2>
+<h3 class="page-h3">Database: read-only tools, schema resource, ToolError</h3>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">mcp2_db_server.py: top_tickets, schema</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>@s.tool()
+def top_tickets(status: str, limit: int = 5) -&gt; list:
+    """Return at most `limit` tickets with the given status, newest first (limit clamped to 50)."""
+    if status not in STATUSES:
+        raise ToolError("status must be one of %s, got %r" % (STATUSES, status))
+    limit = max(1, min(limit, 50))
+    rows = DB.execute("SELECT id, subject FROM tickets WHERE status = ? ORDER BY id LIMIT ?",
+                      (status, limit)).fetchall()
+    return [{"id": r[0], "subject": r[1]} for r in rows]
+
+@s.resource("db://schema")
+def schema() -&gt; str:
+    """The CREATE TABLE statement of the support database."""
+    return "CREATE TABLE tickets (id TEXT, subject TEXT, status TEXT)"</code></pre></div>
+<p>The tool's SQL is a fixed string; both values travel as parameters, even the limit. The status check raises the SDK's <code>ToolError</code>, so the failure crosses the wire as a result the model can read. The schema lives as a resource (<code>db://schema</code>) — context for the host to show, not something the model must call a tool to see. Run through a real client session:</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>top_tickets(2) : isError=False text={   "id": "T-00001",   "subject": "subject 1" }
+bad status      : isError=True  text=Error executing tool top_tickets: status must be one of ('open', 'closed'), got 'deleted'
+schema resource : CREATE TABLE tickets (id TEXT, subject TEXT, status TEXT)
+
+[stderr]
+Tool 'top_tickets' failed: "Error executing tool top_tickets: status must be one of ('open', 'closed'), got 'deleted'"</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, mcp 2.3.0, macOS (Apple silicon).</div></div>
+<p>The bad-status call is the payoff of <code>ToolError</code>: <code>isError=True</code> with the accepted values in the text — a model that reads it can retry with <code>"open"</code> without any human in the loop. The same failure as a plain exception would have reached the model as only <em>"Error executing tool top_tickets"</em>.</p>
+<h3 class="page-h3">Database: writes are a separate, gated tool</h3>
+<p>The approval gate cannot live in the server — a server cannot see who is typing. It lives in the host, <em>before</em> <code>tools/call</code> is sent:</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">mcp2_db_write.py: close_ticket, work</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>@s.tool()
+def close_ticket(ticket_id: str) -&gt; str:
+    """Mark a ticket closed. CHANGES STATE: gate this behind human approval on the client."""
+    if not ticket_id.startswith("T-0000"):
+        raise ToolError("ticket_id must look like T-00001, got %r" % ticket_id)
+    DB.execute("UPDATE tickets SET status='closed' WHERE id=?", (ticket_id,))
+    return "closed " + ticket_id
+
+async def work(client):  # the host's approval gate runs BEFORE tools/call is sent
+    args = {"ticket_id": "T-00001"}
+    out = []
+    for approve in (lambda: False, lambda: True):
+        if approve():
+            r = await client.call_tool("close_ticket", args)
+            out.append((r.content[0].text, snapshot()))
+        else:
+            out.append(("DENIED by approval gate - never sent", snapshot()))
+    return out</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>gate says no : DENIED by approval gate - never sent | rows [('T-00001', 'open'), ('T-00002', 'open')]
+gate says yes: closed T-00001 | rows [('T-00001', 'closed'), ('T-00002', 'open')]</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, mcp 2.3.0, macOS (Apple silicon).</div></div>
+<p>The gate says no: the call is never sent, the rows are untouched. The gate says yes: exactly one row changes. The write tool is separate from every read tool so the host can allow-list the read path alone — a model with only <code>top_tickets</code> listed cannot even attempt <code>close_ticket</code>.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TD
+  PICK[&quot;the model picks close_ticket&lt;br/&gt;with ticket_id T-00001&quot;] --&gt; GATE{&quot;the host&#x27;s approval gate:&lt;br/&gt;show the exact arguments&quot;}
+  GATE --&gt;|&quot;no&quot;| STOP[&quot;no tools/call sent&lt;br/&gt;rows unchanged&quot;]
+  GATE --&gt;|&quot;yes&quot;| SEND[&quot;tools/call close_ticket&quot;]
+  SEND --&gt; ROW[&quot;exactly one row changes:&lt;br/&gt;T-00001 open -&gt; closed&quot;]" role="img" aria-label="The approval gate: one decision, two very different wires"></div><noscript><pre>flowchart TD
+  PICK["the model picks close_ticket&lt;br/&gt;with ticket_id T-00001"] --&gt; GATE{"the host's approval gate:&lt;br/&gt;show the exact arguments"}
+  GATE --&gt;|"no"| STOP["no tools/call sent&lt;br/&gt;rows unchanged"]
+  GATE --&gt;|"yes"| SEND["tools/call close_ticket"]
+  SEND --&gt; ROW["exactly one row changes:&lt;br/&gt;T-00001 open -&gt; closed"]</pre></noscript></div><figcaption><strong>The approval gate: one decision, two very different wires.</strong> The gate is host-side code that runs before tools/call is ever sent, which is why the 'no' branch never appears in the server's log at all. Note what the gate is shown: the exact argument values (ticket_id T-00001) - a gate that showed only the tool name would approve everything and stop nothing.</figcaption></figure>
+<h3 class="page-h3">File system: read under one root</h3>
+<p>Two functions, one attack. The safe one resolves the path and requires containment; the tricky last line shows why <em>resolve first, check second</em> is the right order — a name with <code>../</code> inside can still land <em>inside</em> the root, and that is fine:</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">mcp2_fs_root.py: read_vulnerable, read_safe</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def read_vulnerable(name):  # BAD: the argument is joined, then trusted
+    path = ROOT / name
+    return path.read_text(encoding="utf-8")
+
+def read_safe(name):  # GOOD: resolve, then require containment
+    path = (ROOT / name).resolve()
+    if not path.is_relative_to(ROOT.resolve()):
+        raise ValueError("refusing to read %r: it resolves outside the allowed root" % name)
+    return path.read_text(encoding="utf-8")</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>allowed root : .../&lt;temp&gt;/notes
+outside file : .../&lt;temp&gt;/secret.txt
+honest name  : meeting notes, nothing secret
+attack name  : ../secret.txt
+vulnerable   : salary data for everyone
+safe         : refused (refusing to read '../secret.txt': it resolves outside the allowed root)
+safe, tricky : meeting notes, nothing secret</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>Walk the attack line by line, the same way the injection was walked. <strong>What the attacker sends:</strong> the name <code>../secret.txt</code>. <strong>What the vulnerable code does:</strong> <code>ROOT / name</code> joins to <code>.../notes/../secret.txt</code>, which is a perfectly legal path — for the <em>operating system</em>, that is the file one level above the root, and <code>read_text</code> happily returns "salary data for everyone". The join operator never promised containment; it promised arithmetic. <strong>What the safe code does:</strong> <code>(ROOT / name).resolve()</code> flattens the <code>..</code> away and yields the true landing place, <code>.../secret.txt</code>, which <code>is_relative_to(ROOT.resolve())</code> rejects — one directory above the root is not the root or inside it — so the tool raises instead of reading. <strong>What changed after the fix:</strong> not the name checking, not the permission on the file — only that the tool now judges where the path <em>lands</em> after resolution, not how it is spelled. The tricky last line is the proof that this is a location check rather than a blacklist: <code>sub/../../notes/app.md</code> <em>contains</em> <code>..</code> yet resolves to <code>.../notes/app.md</code>, inside the root, and the safe tool reads it.</p>
+<p>The refusal message quotes the <em>argument</em>, not an absolute path — a real refusal that printed the resolved path would leak the machine's directory layout into text a model reads.</p>
+<h3 class="page-h3">HTTP API: timeout, bounded retry, redaction</h3>
+<p>The wrapper never opens a socket: <code>httpx.MockTransport</code> answers from a handler function — a 500 once then a 200, and a <code>/slow</code> endpoint that raises the same exception a real timeout would. Everything else is the real client: a 1-second timeout, at most 3 attempts, backoff doubled with seeded jitter so the run is deterministic:</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">mcp2_api_wrap.py: redact, call_api</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def redact(text):
+    return text.replace(KEY, "sk-live-****")
+
+def call_api(path, retries=3):
+    for attempt in range(1, retries + 1):
+        print("GET %s  Authorization: %s" % (path, redact("Bearer " + KEY)))
+        try:
+            r = client.get(path)
+            if r.status_code &gt;= 500 and attempt &lt; retries:  # 5xx: worth another try
+                raise httpx.HTTPStatusError("server %d" % r.status_code, request=r.request, response=r)
+            return r.json()
+        except (httpx.HTTPError, httpx.TimeoutException) as e:
+            wait = 0.1 * (2 ** (attempt - 1)) + rng.random() * 0.05
+            print("  attempt %d failed (%s); would back off %.2f s" % (attempt, str(e), wait))
+    raise RuntimeError("giving up on %s after %d attempts" % (path, retries))</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>GET /v1/account  Authorization: Bearer sk-live-****
+  attempt 1 failed (server 500); would back off 0.12 s
+GET /v1/account  Authorization: Bearer sk-live-****
+flaky endpoint : {'plan': 'pro', 'seats': 25}
+GET /slow  Authorization: Bearer sk-live-****
+  attempt 1 failed (read timed out); would back off 0.11 s
+GET /slow  Authorization: Bearer sk-live-****
+  attempt 2 failed (read timed out); would back off 0.23 s
+slow endpoint  : gave up -&gt; giving up on /slow after 2 attempts</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, httpx 0.29.0, macOS (Apple silicon).</div></div>
+<p>Read the two endpoints' logs against each other. The flaky endpoint: attempt 1 fails with a 500 (retryable — worth another try), backs off 0.12 s, attempt 2 succeeds, and the model sees one clean result. The slow endpoint: both attempts time out, the tool gives up after 2 and raises — one bounded failure instead of a hang. And the <code>Authorization</code> line is printed through <code>redact()</code>, which is why the key appears nowhere, not even in the failure lines; the same helper would scrub it out of any error text before it reaches a result the model reads.</p>
+<div class="callout tip"><p class="callout-title">Why retry only 5xx and timeouts</p>
+<p>A 429 carries the server's own instruction (<a href="../16-ai-backend-engineering/caching-rate-limits.html">Retry-After</a>, taught there) and a 4xx means <em>you</em> are wrong — retrying your own bug wastes the budget and can hammer a service. The wrapper's rule — retry a 5xx or a timeout, never a 4xx — is the m16 rule applied inside a tool, where the caller (a model) cannot apply it itself.</p>
+</div>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">What real deployments add on top</h2>
+<p>The offline servers are honest skeletons; production versions of the same three shapes add the following, none of which is run here:</p>
+<ul>
+<li><strong>Database:</strong> the server connects with a <em>read-only</em> database user (least privilege enforced by the database, not by your code); the schema resource is generated from the catalog rather than retyped; large tables get a named <code>search_tickets</code>-style tool with pagination (a page argument, a stable sort) rather than a bigger limit.</li>
+<li><strong>File system:</strong> the allowed root is a project directory, and listing is often a second resource (<code>notes://index</code>) so the model can discover names without a wildcard read; writes, if they exist at all, go to a scratch subdirectory only.</li>
+<li><strong>HTTP API:</strong> the key lives in an environment variable or a vault, never in the source; the wrapper maps upstream error bodies to <code>ToolError</code> messages in <em>your</em> vocabulary; the timeout and retry budget are per-endpoint because endpoints differ; a circuit-breaker idea (stop retrying while an endpoint keeps failing) is <a href="../16-ai-backend-engineering/production-errors.html">the production-errors lesson's</a> to teach.</li>
+</ul>
+<p>Developer-tool servers in the field follow the same harness with the middle stage swapped: a git server is a file-system shape plus specific named commands (<code>log</code>, <code>diff</code>, <code>blame</code> — reads) with writes gated; a ticket-tracker server is a database shape over someone's API with the API key treated exactly as above. Both are descriptions of designs, not code run in this lesson — <em>Not run here</em>.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Least privilege as a checklist, not a slogan</h2>
+<p>Inside a company, the three shapes meet the same questions, and the answers are boring on purpose:</p>
+<ul>
+<li><strong>Who does the server act as?</strong> Not you: the server needs its own credential with the fewest grants that make the read path work — a read-only database role, a scoped directory, an API key with one endpoint's scope. <a href="../16-ai-backend-engineering/auth-multitenancy.html">The auth lesson's</a> tenant isolation applies: the server must not become a way around it, so if it sees tenants, every query carries the tenant from the verified caller, never from an argument the model chose.</li>
+<li><strong>What is audited?</strong> Every write tool's calls, with the argument values — the approval gate is the natural place to log, and the log line must pass through the same redaction as everything else.</li>
+<li><strong>What is rate-limited?</strong> The server, on its own tools — the spec's Tools-page requirements for servers (validate inputs, access controls, rate-limit invocations) are quoted in full in <a href="mcp-security.html">the next lesson</a>, where they belong.</li>
+<li><strong>Who can add a server?</strong> Not the person chatting with the model: server configuration with its startup commands and credentials is an admin decision, and <a href="mcp-security.html">the security lesson</a> shows why.</li>
+</ul>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">The mistakes, each already demonstrated once</h2>
+<ul>
+<li><strong>Gluing an argument into SQL.</strong> 3 rows instead of 0 — the first demo of the lesson. The fix is not to filter the argument (some innocent strings look hostile); it is to stop composing SQL.</li>
+<li><strong>Checking the spelling of a path instead of its landing place.</strong> Rejecting any name containing <code>..</code> is a blacklist, and it also rejects the honest <code>sub/../../notes/app.md</code>, which resolved <em>inside</em> the root. Resolve, then check containment — location, not spelling.</li>
+<li><strong>Trusting the limit the caller sent.</strong> Clamp on the server. A model that invents <code>limit=10000</code> is not attacking; it is guessing.</li>
+<li><strong>Raising a plain exception for something the model can fix.</strong> The generic line "Error executing tool X" tells the model nothing; the accepted values in a <code>ToolError</code> tell it exactly what to do next.</li>
+<li><strong>Printing before redacting.</strong> One debug <code>print</code> of the raw header and the key is in a terminal scrollback forever. The wrapper redacts at the one place text leaves the tool for a human.</li>
+<li><strong>Forgetting the SDK's worker threads.</strong> An sqlite connection opened without <code>check_same_thread=False</code> dies on the first tool call — a measured failure earlier authors of this script hit and left a comment about.</li>
+<li><strong>Absolute paths in error text.</strong> A refusal that prints the real resolved path leaks the machine's layout into model-visible text; the safe tool quotes the <em>argument</em> instead.</li>
+</ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">What each shape buys and costs</h2>
+<ul>
+<li><strong>Named query tools (fixed SQL):</strong> buy precision, small results and no injection surface; cost one tool per query the model legitimately needs — a server with 30 near-identical query tools is its own failure (see the alternatives step).</li>
+<li><strong>A raw-SQL tool (never built here):</strong> would buy flexibility for free of maintenance; costs the whole database as blast radius — the model composes the query, so nothing is fixed. Rejected, and the injection demo is the reason.</li>
+<li><strong>File read under a root:</strong> buys the simplest possible server (one tool, one check); costs honesty about what is in the root — anything secret in the tree is readable, so the root is chosen before the tool is written.</li>
+<li><strong>HTTP wrapper per endpoint:</strong> buys control of timeout, retry and redaction per endpoint; costs maintenance when the upstream adds an endpoint. A generic <code>call_api(method, path, body)</code> tool would remove the maintenance and with it every boundary — the argument would choose the endpoint, which is the traversal mistake wearing a different coat.</li>
+</ul>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">The design choices inside each shape</h2>
+<ul>
+<li><strong>Schema as resource vs. schema in a tool description:</strong> the resource is fetchable context the host can show on demand; a description is always in the prompt. For a 3-column demo either works; for a real schema the resource keeps the prompt small — the "keep results small" rule applied to the schema itself.</li>
+<li><strong>Resource vs. tool for a directory listing:</strong> a listing is context (resource); reading a chosen file is an action with an argument (tool). The same split decides almost every "is this a tool?" question: does the model choose the argument, or does the host show the data?</li>
+<li><strong>Pagination vs. a bigger limit:</strong> a page argument plus a stable sort scales; a bigger limit only moves the cliff. Named here because the spec's Tools-page guidance on pagination is what production servers converge on.</li>
+<li><strong>Inline retry vs. surfacing the failure:</strong> the wrapper retries invisibly up to its bound and only then raises — one tool result from the model's point of view. The alternative (fail on the first 500) is simpler and honest, but turns every transient upstream blip into a model-visible failure it can do nothing about.</li>
+</ul>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions on integrations</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why does an SQL-injection attack work through an MCP tool argument, and what is the fix?</summary><div class="answer">The tool composes SQL by gluing the argument into the statement text, so the argument's quotes close the literal and the rest of the argument becomes SQL — the demo string 'T-00001' OR '1'='1 turned a one-row lookup into all 3 rows. The fix is a fixed statement with parameters (?): the argument then travels as a value, matches no id, and returns 0 rows. Filtering or escaping the argument is the wrong answer — the composition is the bug.</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>In the file-server demo, why does read_safe accept 'sub/../../notes/app.md' but refuse '../secret.txt'?</summary><div class="answer">Because it checks where the path lands, not how it is spelled: it resolves the joined path, and 'sub/../../notes/app.md' resolves to a file inside the allowed root, while '../secret.txt' resolves outside it. A check that rejects any string containing '..' is a blacklist that also refuses honest names.</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why is the schema exposed as a resource rather than printed into a tool description?</summary><div class="answer">Resources are context the host fetches when useful; descriptions ride in every prompt. A schema in a description taxes every call with text the model usually does not need; the db://schema resource costs nothing until it is read. It is the same keep-results-small rule applied to context.</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Why can the approval gate for write tools not live in the MCP server?</summary><div class="answer">The server sees a tools/call request and nothing about who caused it — no user, no typed confirmation. The host is the component that knows the human, so the gate runs host-side, before the request is sent: the demo's denied branch never puts the write on the wire. A server can and should still validate and rate-limit, but the human decision point is the host's.</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>The API wrapper retries a 500 but not a 401. Why the difference?</summary><div class="answer">A 5xx says the server is unhealthy — worth another attempt after a backoff (the flaky endpoint succeeded on attempt 2). A 4xx says the request is wrong as sent: a 401 means the credential is bad, and retrying the identical request fails identically while looking like an attack. Retry the things that change (transient states), never the things that do not.</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Why does the database server open its sqlite connection with check_same_thread=False?</summary><div class="answer">The MCP SDK executes tool functions in worker threads, so a connection created on the main thread raises 'SQLite objects created in a thread can only be used in that same thread' the first time a tool touches it — a measured failure, not a theory. The flag moves the discipline onto the server's own code (fixed statements, short calls), which is acceptable for a demo; a production server would use a per-call connection or a pool instead.</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>A teammate proposes one generic tool call_api(method, path, body) to wrap an API. Argue against it with this lesson's evidence.</summary><div class="answer">The argument would choose the endpoint — the same structure as the traversal and injection failures, where the argument chose the query or the file. Every boundary built in this lesson disappears at once: no per-endpoint timeout, no bounded retry budget, no endpoint-scoped key, and an attack surface that includes every endpoint the key can reach, including ones nobody audited. The per-endpoint maintenance cost is the price of the boundary.</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>How would you keep a real database MCP server from becoming a tenant-isolation hole?</summary><div class="answer">By making the server carry the tenant, never the arguments: the verified caller's tenant (validated like the auth lesson's token claims) is bound into every fixed query as a parameter, so a model cannot even express a cross-tenant read — the query shape forbids it. Read-only credentials, tenant-scoped grants and audit logging come on top, but the load-bearing fix is that the tenant is not an argument.</div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Exercise: the bounded search tool</h2>
+<p>Write <code>search_tickets(fragment, status, limit)</code> as one tool that satisfies all four harness rules at once:</p>
+<ul>
+<li>the status is validated against a closed set, and a bad value raises <code>ToolError</code> whose text names the accepted values — not a plain exception, which the SDK reduces to the generic line;</li>
+<li>the fragment and the limit travel as SQL parameters in a <em>fixed</em> statement — the statement is a string constant, and the demo's injection string sent as the fragment must return 0 rows, not the table;</li>
+<li>the limit is clamped on the server (<code>max(1, min(limit, 50))</code>), so a call with <code>limit=10000</code> returns at most 50 rows;</li>
+<li>the result is a small list of two-field dicts, not a joined string.</li>
+</ul>
+<p>Then add the containment check <code>inside_root(root, name)</code> from the file-server demo and prove both with asserts: the injection string returns 0 rows, the clamp holds at both ends, <code>../secret.txt</code> is refused and an honest name is read. That is the whole acceptance check — every claim the exercise invites you to make is one <code>assert</code>. If your tool raises the SDK's <code>ToolError</code> and the demo's attack string answers with an empty list, it is done.</p>
+<p>A reference solution is in <code>examples/m14/solutions/mcp2_integration_solution.py</code> — it also exposes the tool through a recorded session to show the <code>ToolError</code> crossing the wire. Try it yourself first, then run:</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run the reference solution</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m14
+python solutions/mcp2_integration_solution.py</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>local checks passed (injection string returns 0 rows, limit clamped, containment works)
+through MCP: search isError=False; bad status isError=True text=Error executing tool search_tickets: status must be one of ('open', 'closed'), got 'deleted'
+
+[stderr]
+Tool 'search_tickets' failed: "Error executing tool search_tickets: status must be one of ('open', 'closed'), got 'deleted'"</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, mcp 2.3.0, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">What a senior engineer asks next</h2>
+<ul>
+<li><strong>"Your read tool returns 50 rows of two fields. What does the model do with 50?"</strong> — Probably summarise badly or call again narrower. The honest answer is that the right limit is a measurement, not a default: run it on your task. This course measured nothing about real model behaviour, and says so.</li>
+<li><strong>"The write gate asks a human every time. Won't they click yes forever?"</strong> Approval fatigue is real and not demonstrated here — no human was in this loop. What the demo does show is that the gate sees the exact argument values before they are sent; what your product does with a tired human is a UX question the protocol cannot answer.</li>
+<li><strong>"Retries inside the tool — what if two clients retry at once?"</strong> Then the upstream sees a thundering herd, which is why real backoff has jitter (the seeded kind here only makes the demo deterministic) and why the m16 rate-limit material applies upstream of the tool too.</li>
+<li><strong>"Why sqlite for the demo and not Postgres?"</strong> Because everything must run offline on one machine; the injection and clamp mechanics are identical, and the Postgres-specific parts (connection pools, role grants) are named in the realworld step instead of pretended.</li>
+</ul>
+</section>
+
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Meridian: three servers where one was</header>
+<p>Meridian's support operation now has all three shapes in miniature: the ticket database (the read tool plus gated write from the database sections), the notes directory (the jailed read tool), and the billing lookup that would be an HTTP call (the mock wrapper). The natural next exercise for the running project is to merge the read tools into one Meridian MCP server — one <code>tools/list</code> advertising <code>top_tickets</code>, <code>read_note</code> and <code>get_account</code>, with the schema and the notes index as resources — and to keep the write path out of that list until a human has a gate in front of it. What that merged server teaches next is <a href="mcp-security.html">the security lesson's</a>: what a hostile server or a hostile argument can still do to a host that trusts it.</p>
+</div>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m14/integrations" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="connect-client.html"><span class="dir">Previous</span><span class="ttl">Connecting an MCP server to an AI client</span></a><a class="next" href="mcp-security.html"><span class="dir">Next</span><span class="ttl">MCP security</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

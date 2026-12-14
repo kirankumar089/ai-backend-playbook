@@ -1,0 +1,7 @@
+host cached from v1     : ['search_kb', 'legacy_search'] -> legacy_search isError=False
+updated server offers   : ['search_kb']
+cached call against v2  : isError=True text='Unknown tool: legacy_search'
+fix: re-run tools/list on (re)connect; offer only what the server still lists
+
+[stderr]
+Tool 'legacy_search' failed: 'Unknown tool: legacy_search'

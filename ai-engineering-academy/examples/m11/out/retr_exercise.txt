@@ -1,0 +1,18 @@
+1) cosine ranking with the GloVe-average stand-in (scores are not production scores):
+  1. cos=0.885 Refund forms must be signed by the account owner.
+  2. cos=0.872 Refund requests are handled by the support team after a review.
+  3. cos=0.868 Refunds are available within 30 calendar days after purchase.
+  4. cos=0.759 The portal shows refund status.
+  5. cos=0.536 Invoices can be downloaded from the billing page.
+2) rule-rerank order: [0, 2, 4, 1, 3]; top-1 changed: True
+   the rule reads query+chunk together as term sets; a real cross-encoder reads them as one text.
+3) MMR lambda=0.7: picks=[4, 1, 0] -> ['Refund forms must be signed by the', 'Refunds are available within 30 ca', 'Refund requests are handled by the']
+3) MMR lambda=0.3: picks=[4, 1, 0] -> ['Refund forms must be signed by the', 'Refunds are available within 30 ca', 'Refund requests are handled by the']
+4) budget=120 reserve=30: fit 5 chunks, 88 tokens used
+   [doc#chunk1] Refund forms must be signed by the account owner.
+   [doc#chunk2] Refund requests are handled by the support team after a review.
+   [doc#chunk3] Refunds are available within 30 calendar days after purchase.
+   [doc#chunk4] The portal shows refund status.
+   [doc#chunk5] Invoices can be downloaded from the billing page.
+   the whole prompt with the instruction line costs 100 tokens
+   with a tighter budget of 85 only 2 chunks fit; the relevant chunk at semantic rank 3 would be cut - the debugging story.

@@ -1,0 +1,11 @@
+# Phase 1 packages (Modules 0 and 3). Install into an ACTIVATED virtual environment:
+#     python -m pip install -r requirements/phase1.txt
+# Versions are what PyPI offered on 12 December 2026; the lessons say which ones their examples were actually run against.
+numpy==2.5.5
+pandas==3.1.2
+matplotlib==3.11.2
+seaborn==0.13.2
+httpx==0.29.0
+jupyterlab==4.6.7
+pytest==9.2.0
+mypy==2.4.1

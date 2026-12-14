@@ -1,0 +1,138 @@
+<lede>A reproducible Python setup is not an installation checkbox: it is a small system you can explain, recreate, and debug. We will pin the course interpreter, isolate packages, run a notebook and a script, and use Git to keep experiments recoverable.</lede>
+<objectives><li>Create and activate a project virtual environment with Python 3.13, then recreate its packages from a requirements file</li><li>Explain which interpreter and package installer a command actually uses</li><li>Run a Python script and JupyterLab, and save work as Git commits</li><li>Diagnose common environment mismatches without guessing at Windows menus</li></objectives>
+<prereq>Read <a href="lesson:m01/what-is-ai">What is AI?</a> first. You need a terminal, the academy folder, and permission to install software. This lesson's Windows commands have not been tested on the learner's machine; see the visible callouts.</prereq>
+
+<step id="what" title="An environment is a recipe plus the interpreter that runs it">
+<p>A Python environment is the Python interpreter and the packages visible to that interpreter. Your project is more than its source code: it also depends on the versions of Python and libraries. A script can be correct and still fail when a different interpreter imports different packages.</p>
+<p>This course uses Python 3.13, even though the current Python download page lists 3.15.3. The verified reason is practical compatibility: on 12 December 2026, two packages the RAG module uses (onnxruntime and faiss-cpu) had Windows wheels for 3.13 and 3.14 but not for 3.15. Recheck this choice when you start the course later; it is a compatibility decision, not a claim that 3.13 is newer or universally better.</p>
+<callout type="key" title="Keep the recipe, not the environment folder"><p>A virtual environment is deliberately disposable. Keep the dependency recipe (<code>requirements/phase1.txt</code>) and your code; recreate the environment from those. Do not copy a virtual-environment folder between machines: installed scripts contain absolute interpreter paths.</p></callout>
+</step>
+
+<step id="why" title="Why isolate packages before installing them">
+<p>Without isolation, a project may change packages used by another project or by system tools. A virtual environment creates a project-specific place for installed packages, which makes accidental cross-project changes less likely. It does not make code correct, secure an untrusted package, or make two operating systems identical.</p>
+<p>The second reason is diagnosis. When you run <code>python -m pip</code>, the <code>pip</code> module is invoked by that exact <code>python</code>. This avoids the classic mismatch where a bare <code>pip</code> command belongs to a different Python. The familiar Java analogy is a project-specific dependency classpath, not a separate operating system or container.</p>
+<callout type="warn" title="Not tested on Windows"><p>The commands and PowerShell activation sequence below follow the checked Python documentation, but the author has not run them on Windows 11. Do not rely on exact installer screens or menu labels; those may differ. The facts that matter are Python 3.13 selected, an activated environment, and <code>python</code> resolving to its interpreter.</p></callout>
+</step>
+
+<step id="relevance" title="Reproducibility is the first production habit">
+<p>Meridian will eventually compare outputs across code changes and model choices. If a package silently changed between runs, a surprising result could come from the environment instead of the experiment. A pinned environment lets you ask a better question: what changed in my code or data?</p>
+<p>Git records changes to code and the dependency recipe, not the environment itself. A teammate can clone the repository, make a fresh environment, install the same requirements, and inspect the changes. That is not bit-for-bit reproducibility across every platform, but it is an auditable starting point.</p>
+</step>
+
+<step id="internals" title="The interpreter, environment and package installer form one chain">
+<p>Activating a virtual environment changes the shell's command lookup so that <code>python</code> points into the environment. <code>python -m pip</code> then installs into the interpreter that ran it. A requirements file is a list of package constraints; it does not install Python itself.</p>
+<diagram title="How the environment is selected" caption="The activation step changes command lookup; python -m pip uses that selected interpreter; the requirements file constrains what is installed.">
+flowchart TB
+  A["Activate venv"] -->|"puts venv scripts first on command lookup"| B["python resolves to venv interpreter"]
+  B -->|"-m runs pip inside this interpreter"| C["python -m pip install -r requirements/phase1.txt"]
+  D["requirements file"] -->|"supplies package names and pins"| C
+  C -->|"installs packages visible to venv"| E["project imports the selected packages"]
+</diagram>
+<p>When you close a terminal, activation does not turn a system-wide switch permanently on. A new terminal starts with its ordinary command lookup; activate again before using the course environment.</p>
+</step>
+
+<step id="lifecycle" title="Create, use, record, recreate">
+<p>The lifecycle is short enough to practice now. First install/select Python 3.13. Create <code>.venv</code> in the academy root; activate it in the current shell; install the checked requirements; inspect the interpreter; use tools; then leave with <code>deactivate</code>. If the environment breaks, remove and recreate it rather than patching unknown state.</p>
+<diagram title="Environment lifecycle" caption="The source and requirements file persist; the local environment can be rebuilt when it is damaged or on a new computer.">
+flowchart TB
+  A["Python 3.13 installed"] -->|"create in project root"| B[".venv directory"]
+  B -->|"activate in this terminal"| C["python points to .venv"]
+  C -->|"install pinned dependencies"| D["run scripts and notebooks"]
+  D -->|"record code and recipe"| E["Git commit"]
+  E -->|"recreate on another machine"| B
+</diagram>
+</step>
+
+<step id="visual" title="Diagram: the clean-machine command path">
+<p>The order matters: install a Python runtime first, create an environment from it, activate, then install project packages. Git is an independent tool used to record the project; it does not provide Python packages.</p>
+<diagram title="From a clean workstation to a runnable project" caption="Solid flow is the setup sequence; Git records project files, while requirements recreate packages. The author did not execute the Windows commands.">
+flowchart TB
+  A["Install Git for Windows"] -->|"provides git command"| F["clone or open academy folder"]
+  B["Install/select Python 3.13"] -->|"provides py launcher and runtime"| C["create .venv"]
+  F -->|"from academy root"| C
+  C -->|"activate PowerShell environment"| D["python resolves inside .venv"]
+  D -->|"install requirements file"| E["run python and Jupyter"]
+</diagram>
+<p>Git for Windows' checked site listed version 2.56.1.2 on 12 December 2026; the Python and Git versions may change, so the course does not depend on those exact versions.</p>
+</step>
+
+<step id="analogy" title="A virtual environment is a project-local tool cabinet">
+<p>Think of the system Python as a shared workshop. Installing a package globally is like replacing a shared tool. A virtual environment is a labelled cabinet for one project: activation points your current terminal at that cabinet. The requirements file is the inventory card that lets you stock a fresh cabinet again.</p>
+<p>The analogy breaks because packages are not physical tools: they can include native code and platform-specific files, and the same version may behave differently across operating systems. The cabinet does not move from Mac to Windows; the recipe does.</p>
+</step>
+
+<step id="numeric" title="Hand-check package identity rather than trusting the prompt">
+<p>Suppose a shell reports an environment name in its prompt. That is a clue, not proof. The decisive check is the interpreter path and whether <code>sys.prefix</code> differs from <code>sys.base_prefix</code>. The environment report script below makes this observable; run it from the academy root with the active environment.</p>
+<codeblock src="examples/m00/env_report.py" fn="main" level="learning" title="Inspect the active interpreter and installed packages"/>
+<codeblock lang="python" title="Check whether a virtual environment is active" level="learning">import sys
+print(sys.prefix != sys.base_prefix)</codeblock>
+<p>The output below is an actual capture from the author's Mac. The exact Python version, package list and path are not a prediction of your Windows report.</p>
+</step>
+
+<step id="python" title="Windows setup commands and a Python check">
+<callout type="warn" title="Not tested on Windows"><p>The author used a Mac with Python 3.13.18. The following is the intended Windows 11 sequence, not a transcript of a Windows run. Python's documentation says the install manager provides <code>python</code>, <code>py</code> and <code>pymanager</code>; it recommends <code>python</code> to launch and <code>py</code> to manage/select runtimes. The precise install screens are not verified.</p></callout>
+<p>From a clean machine, install Git for Windows from its official download site, and install the Python install manager from the official Python downloads page. The manager command pattern in the checked documentation is <code>py install 3.15</code>; the course-specific command <code>py install 3.13</code> follows that pattern to install the pinned runtime, and was not executed by the author. The installer screens and exact install buttons are not verified. After installation, type these commands in PowerShell, replacing the folder path with the actual academy location:</p>
+<codeblock lang="powershell" title="Course environment: from the academy folder">py install 3.13
+cd "C:\path\to\ai-engineering-academy"
+py -3.13 --version
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python --version
+python -m pip install -r requirements/phase1.txt
+python examples\m00\env_report.py
+python -m jupyter lab</codeblock>
+<p>To exit the environment, type <code>deactivate</code>. On macOS, the equivalent author-tested pattern is <code>python3 -m venv .venv</code>, <code>source .venv/bin/activate</code>, then <code>python -m pip install -r requirements/phase1.txt</code>. The package list includes NumPy, Pandas, Matplotlib, Seaborn, HTTPX, JupyterLab and test/type-check tools; PyTorch is installed separately in the GPU lesson.</p>
+<p>JupyterLab is a notebook authoring and editing environment. A notebook stores code cells and their outputs; use it to make a short exploration, then move reusable logic into a versioned Python module or script. To inspect the installed version, run <code>python -m jupyter lab --version</code>.</p>
+<output id="m00/env_report"/>
+</step>
+
+<step id="realworld" title="A small habit for every experiment">
+<p>Keep inputs, code, dependency constraints and results distinguishable. Commit the code and requirements file; keep generated outputs only when they are useful evidence, and never treat a notebook's old output as proof that its current code ran. Record the command and environment next to a surprising result.</p>
+<p>Every file read or written by course examples should name its encoding. Python documentation states that text mode without an explicit encoding uses a platform-dependent default in Python 3.13. Explicit UTF-8 makes a file's expected representation part of the code rather than a machine-specific assumption. The encoding demonstration writes a temporary file and compares interpretations.</p>
+<codeblock src="examples/m00/encoding_demo.py" fn="main" level="learning" title="Make text encoding explicit"/>
+<output id="m00/encoding_demo"/>
+</step>
+
+<step id="enterprise" title="Meridian: keep the experiment reviewable">
+<meridian title="Stage 0: make the workbench reproducible"><p>Before processing Meridian's ticket data, create the project environment and record the requirements recipe in Git. When a result changes, a reviewer can inspect the code diff and the environment recipe instead of asking which global package changed. Do not commit <code>.venv</code>: it is machine-specific and reproducible from the recipe.</p></meridian>
+<p>Git basics for this stage are <code>git status</code> (inspect changed files), <code>git add</code> (select files for the next snapshot), <code>git commit</code> (record that snapshot), and <code>git log</code> (inspect prior snapshots). Git for Windows is a separate install; its official site was checked for version 2.56.1.2, but no package-manager identifier or install command was shown there.</p>
+</step>
+
+<step id="mistakes" title="Troubleshooting: verified causes versus possibilities">
+<table><thead><tr><th>Symptom</th><th>What is verified</th><th>Try</th></tr></thead><tbody>
+<tr><td><code>python</code> or <code>py</code> is not found</td><td>Python's Windows docs say to check app execution aliases and that the WindowsApps directory is on PATH.</td><td>Try <code>py</code>; inspect the documented aliases/PATH settings. Exact UI path not verified.</td></tr>
+<tr><td>PowerShell cannot run <code>Activate.ps1</code></td><td>Python docs say an execution-policy change may be required.</td><td><code>Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser</code>, only if appropriate for your machine's policy.</td></tr>
+<tr><td>Package installed but import fails</td><td>Using different interpreter and installer is a known mismatch addressed by invoking pip as a module.</td><td>Activate again; use <code>python -m pip show PACKAGE</code> and <code>python -m pip install ...</code>.</td></tr>
+<tr><td>Other errors</td><td>Not verified for your machine.</td><td>Copy the full command and error into your learning notes; do not guess at menu names.</td></tr>
+</tbody></table>
+<callout type="note" title="A wheel is not a guarantee"><p>A package can lack a prebuilt file for a particular Python/platform combination. This is one reason the course pins 3.13, but an individual install failure on your computer is not diagnosed by that fact alone.</p></callout>
+</step>
+
+<step id="proscons" title="Isolation has a cost, but usually pays for itself">
+<p>A virtual environment consumes disk space and requires an activation step in each new terminal. Pinning versions requires occasional maintenance as dependencies update. In return, it avoids accidental global package changes and gives the team a declared way to rebuild the project. It is unnecessary for a one-file standard-library experiment; it becomes worthwhile when a project has dependencies or needs to be repeated.</p>
+<p>Git also has a learning cost: small, well-named commits and resolving conflicts take attention. It is still cheaper than reconstructing a working experiment from an overwritten folder.</p>
+</step>
+
+<step id="alternatives" title="When a venv is enough, and when it is not">
+<p>For this course's local Python packages, a virtual environment is the simple default. A container can additionally isolate operating-system dependencies, but adds setup and resource cost; it is not required here. A global Python installation is easier for a throwaway script with no third-party imports, but becomes a poor home for multiple projects with different dependencies.</p>
+<p>Python's requirements file is not a lock of every transitive artifact, compiler, driver or operating-system setting. Treat it as a useful package recipe, not as a complete machine image.</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="Why use python -m pip instead of a bare pip command?"><p>The module invocation runs pip through the Python interpreter named by the command. After activation, <code>python -m pip</code> therefore targets that environment. A bare pip can resolve to another installation, creating a confusing import mismatch.</p></qa>
+<qa level="fundamental" q="What belongs in Git, and what should be recreated?"><p>Commit source code, the dependency recipe and useful small test data. Recreate the virtual environment on each machine: its scripts refer to absolute interpreter paths and it contains platform-specific files.</p></qa>
+<qa level="intermediate" q="Why does this course choose Python 3.13 when a newer release exists?"><p>The verified compatibility check found that two packages the RAG module uses (onnxruntime and faiss-cpu) had Windows wheels for 3.13 and 3.14 but not 3.15. The pin reduces avoidable packaging friction; recheck the package ecosystem when beginning the course because this evidence can age.</p></qa>
+<qa level="intermediate" q="Does an activated venv make code reproducible?"><p>It narrows which interpreter and packages are used, but does not pin the operating system, hardware, data, external services, or every transitive build detail. It is a reproducibility aid, not a proof of identical results.</p></qa>
+<qa level="advanced" q="A package import works in one terminal but not another. What do you inspect first?"><p>Check which Python each terminal runs, whether the environment is active, then use that interpreter's <code>python -m pip show package</code>. This tests interpreter identity before changing package versions or reinstalling blindly.</p></qa>
+<qa level="advanced" q="Why not commit .venv to guarantee identical packages?"><p>Because an environment can contain absolute paths and platform-specific binaries. It may fail when moved. Commit dependency constraints and recreate an environment in the destination context instead.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: create a repeatable environment report">
+<p>Activate your environment, run <code>python examples/m00/solutions/setup_env_solution.py</code>, and inspect the text file it writes. Then deactivate, open a new terminal, activate again, and run <code>python examples/m00/env_report.py</code>. Record the interpreter path, active status, Python version and one installed package in your learning notes. Reference solution: <code>examples/m00/solutions/setup_env_solution.py</code>. Its output below was captured on the author's Mac; it is not a prediction of your Windows report.</p>
+<output id="m00/setup_env_solution"/>
+</step>
+
+<step id="senior" title="The senior engineer owns the environment contract">
+<callout type="senior" title="Make the easy path the correct path"><p>Write setup instructions from a clean checkout and test them on the platform you support. This lesson's Windows instructions are not tested on Windows by its author, so a team supporting Windows should verify them before treating them as a runbook. Keep dependency changes reviewable, avoid ambient global state, and report exactly which interpreter produced a result.</p></callout>
+<p>Course slot: 2 hours. A beginner may need about 2.5 hours including installation, first-time shell activation, reading the environment report and exercise; setup friction is the uncertainty that the slot does not reflect. Continue with <a href="lesson:m00/hardware-reality">CPU vs GPU and the limits of the laptop</a>.</p>
+</step>

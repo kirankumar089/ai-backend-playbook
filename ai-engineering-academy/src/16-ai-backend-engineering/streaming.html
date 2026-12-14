@@ -1,0 +1,161 @@
+<lede>A model call that takes several seconds can still feel responsive if the answer arrives in pieces. This lesson builds both forms of two-way choice: Server-Sent Events (SSE), a standard server-to-browser stream, and WebSockets, a full-duplex connection where the reader can press Stop while generation is in progress. You will read the SSE wire format, observe a real client disconnect cancel the upstream stream, and implement a WebSocket stop button — all offline against the academy's FakeServer.</lede>
+<objectives><li>Explain why a normal HTTP response waits for completion and how SSE emits incremental events over one response</li><li>Read SSE's event, data, id and comment lines and reassemble the text pieces</li><li>Choose SSE for server-to-client updates and WebSockets when the client must send control messages on the same connection</li><li>Explain and test cancellation when the reader disconnects, distinguishing in-process tests from a real socket</li><li>Run both streaming routes against the offline FakeServer without a real provider</li></objectives>
+<prereq>Know FastAPI route and async-client basics from <a href="lesson:m16/fastapi-llm">FastAPI for LLM applications</a> and model request shapes from <a href="lesson:m10/provider-apis">provider APIs</a>. This lesson uses FastAPI's built-in <code>EventSourceResponse</code> (available since FastAPI 0.135.0) and its TestClient. No provider, key or network access is used.</prereq>
+
+<step id="what" title="One answer, many events">
+<p>A normal HTTP handler usually returns a value only after the model call finishes. A streaming handler returns an <em>async generator</em>: each yielded piece is flushed as it is available, so the reader sees the answer build instead of waiting for the last token. That changes the response lifecycle — the server is still doing work after the first bytes reach the client.</p>
+<callout type="key" title="The load-bearing idea: a stream is a live request lifecycle">
+<p>Streaming is not just a faster-looking response. It changes the contract: there is no single completed body at the moment the first piece is sent; the server must decide what to emit on completion or error, what state is committed, and what to do when the reader disconnects. SSE carries server-to-client events over HTTP. WebSockets carry messages both ways, which lets a client send <code>stop</code> over the same connection. Pick the transport by direction of control, not by fashion.</p>
+</callout>
+<p>We use the real Anthropic SDK's streaming interface against the local FakeServer, then re-emit each text piece through FastAPI. No model provider is contacted.</p>
+</step>
+
+<step id="why" title="Why show partial work">
+<p>For an answer that takes several seconds, time-to-first-piece matters separately from total time-to-answer. A user can start reading while the rest is being generated, and can stop reading when they have enough. Streaming can improve perceived latency without reducing the model's total generation time.</p>
+<p>It also creates new responsibilities. A partial answer is not necessarily a valid completed answer; the client must know that the stream ended successfully. The server must close the upstream model stream if its reader goes away. If the service stores chat history, it should not commit a half-finished assistant message as a completed turn. These are not cosmetic UX details: keeping upstream generation alive after the reader closes can waste time and money.</p>
+</step>
+
+<step id="relevance" title="Spring MVC streaming, SSE and WebSockets">
+<p>The closest Spring analogy for a server-to-client stream is an SSE endpoint (for example, emitting a stream of server events from a controller). The wire format is an HTTP response with <code>Content-Type: text/event-stream</code>; it does not require a separate socket protocol. FastAPI's <code>EventSourceResponse</code> turns yielded <code>ServerSentEvent</code> values into those lines.</p>
+<p>WebSocket is a different protocol and the better analogy is a long-lived duplex channel: the server can send generated pieces while the client sends a stop message on that same connection. SSE cannot receive client messages, so an SSE client wanting to stop must close its response or use a second control endpoint.</p>
+<p>Where the analogy breaks: streaming model output also means managing a second stream from the model provider. Cancellation has to travel through the application generator, the SDK's model stream and the HTTP connection to the upstream. A frontend that simply stops rendering does not prove the upstream stopped.</p>
+</step>
+
+<step id="internals" title="SSE on the wire: event lines and a terminating blank line">
+<p>SSE is deliberately plain text. An event can contain a named event, data, an id and comments; a blank line ends the event. The browser's EventSource API treats comment lines as keep-alive traffic and ignores them as messages.</p>
+<svgdiagram title="SSE wire format for one text piece" caption="The server emits UTF-8 text lines. event identifies the event type, data contains the payload, id can be used by clients to identify/reconnect from an event, and the blank line terminates the event. A line beginning with a colon is a comment and is ignored by the browser; this app emits a completion comment as a final keep-alive-friendly marker.">
+<svg viewBox="0 0 820 340" role="img" aria-label="Annotated SSE event: event: piece, data: JSON containing index 0 and text He, id: 0, blank line ending the event. A comment line begins with colon.">
+<rect x="8" y="8" width="804" height="320" rx="8" fill="none" stroke="currentColor"/>
+<text x="32" y="42" font-size="18" font-weight="bold" fill="currentColor">One event on the wire</text>
+<rect x="28" y="64" width="470" height="190" rx="6" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="52" y="101" font-family="monospace" font-size="17" fill="currentColor">event: piece</text>
+<text x="52" y="137" font-family="monospace" font-size="17" fill="currentColor">data: {"index":0,"text":"He"}</text>
+<text x="52" y="173" font-family="monospace" font-size="17" fill="currentColor">id: 0</text>
+<line x1="40" y1="190" x2="478" y2="190" stroke="currentColor" stroke-dasharray="4 4"/>
+<text x="52" y="224" font-family="monospace" font-size="17" fill="currentColor">(blank line)</text>
+<text x="530" y="102" font-size="14" fill="currentColor">event name: client can listen for</text>
+<text x="530" y="124" font-size="14" fill="currentColor">a specific kind of update</text>
+<text x="530" y="160" font-size="14" fill="currentColor">payload: data is text (JSON here)</text>
+<text x="530" y="196" font-size="14" fill="currentColor">id: event position for replay</text>
+<text x="530" y="230" font-size="14" fill="currentColor">blank line: event is complete</text>
+<rect x="28" y="270" width="750" height="38" rx="5" fill="none" stroke="currentColor"/>
+<text x="48" y="295" font-family="monospace" font-size="15" fill="currentColor">: stream complete</text>
+<text x="360" y="295" font-size="13" fill="currentColor">comment / keep-alive; browser does not dispatch it</text>
+</svg>
+</svgdiagram>
+<p>The app sends each model text piece in a JSON <code>data</code> field and marks it <code>event: piece</code>. A final <code>usage</code> event contains input/output token counts. The <code>id</code> is the zero-based piece index. An empty line separates each event on the wire; the final comment begins with a colon.</p>
+<codeblock src="examples/m16/apps/chat_sse.py" fn="sse_pieces" level="learning" title="Pull pieces from the model stream and yield SSE events"/>
+<p>The route itself must use FastAPI's SSE response class and yield events. Returning a list would buffer the events; a generator body is what lets the framework send each event as it arrives.</p>
+</step>
+
+<step id="lifecycle" title="One piece, from model stream to browser, and back to cancellation">
+<p>There are two streaming links: the SDK consumes the upstream model stream; the FastAPI route yields downstream SSE events. The route owns both links. If downstream ends early, cancellation should unwind the generator and its <code>async with</code> model stream, closing the upstream response.</p>
+<diagram title="Piece flow and the cancellation path" caption="The reader receives one piece at a time while the app pulls from the model stream. When the reader closes the HTTP connection, the route generator is cancelled; leaving the SDK stream's async context closes the upstream model response. The cancellation edge matters as much as the data edge: without it, generation may continue after the user left.">flowchart TD
+  MODEL["FakeServer / model"] -->|"piece"| SDK["SDK async stream"]
+  SDK -->|"text piece"| GEN["FastAPI async generator"]
+  GEN -->|"SSE event"| READER["browser / client"]
+  READER -.->|"disconnect / cancellation"| GEN
+  GEN -.->|"exit async context"| SDK
+  SDK -.->|"close upstream response"| MODEL</diagram>
+<p>One important test detail: FastAPI's in-process TestClient and HTTPX ASGITransport are useful for checking the event wire format, but this transport does not deliver a mid-response <code>http.disconnect</code> to the ASGI application. To prove the actual disconnect cancellation path, the lesson starts Uvicorn on a real loopback socket, reads two events and closes the socket. It then checks the generator's <code>finally</code> outcome and stops Uvicorn cleanly.</p>
+<callout type="warn" title="What the stand-in does not show">
+<p>The FakeServer's text pieces are deterministic scripted output, not tokens generated over time by a real model. The examples add small delays to expose sequencing and cancellation. The in-process test transport cannot simulate a real client disconnect mid-response; only the dedicated loopback-socket demonstration does. The measured 0.2-second cancellation time is a local test observation, not a provider guarantee.</p>
+</callout>
+</step>
+
+<step id="visual" title="SSE for one-way flow, WebSocket for a stop button">
+<p>Choose based on which side must send messages while the connection is open:</p>
+<diagram title="SSE and WebSocket compared by direction of control" caption="SSE is one-way: server events travel to the reader over an HTTP response; the reader can end it by closing the connection, but cannot send a stop message on that response. A WebSocket is full duplex: the server sends pieces and the reader sends stop over the same connection. Use SSE for simple progress/output feeds, WebSockets when live client control belongs on the same channel.">flowchart LR
+  subgraph SSE["SSE: one-way over HTTP"]
+    S["server"] -->|"events: piece, usage"| C["client"]
+    C -. "close response only" .-> S
+  end
+  subgraph WS["WebSocket: full duplex"]
+    W["server"] -->|"piece messages"| D["client"]
+    D -->|"start / stop"| W
+  end</diagram>
+<p>The WebSocket handler runs two tasks over one connection: a producer writes pieces, and a listener waits for <code>stop</code>. The first task to finish decides the outcome; on stop the server cancels the model-stream producer, acknowledges the stop, and closes the socket.</p>
+<codeblock src="examples/m16/apps/chat_ws.py" fn="produce_pieces" level="learning" title="WebSocket producer streams until completion or cancellation"/>
+<p>The route uses the framework's typed <code>WebSocket</code> parameter. A missing type annotation would make FastAPI treat it as a query parameter rather than a socket dependency — a small declaration with a large behavioral effect.</p>
+</step>
+
+<step id="analogy" title="A printer feed vs a phone call">
+<p>SSE is like a printer's status feed: the server reports progress and the client listens. If the client no longer cares, it closes the feed. WebSocket is like a phone call: either participant can speak at any time — the server reads the question, the client can interrupt with "stop", and the server can reply.</p>
+<p>Where the analogy breaks: a browser EventSource automatically reconnects on a dropped connection and may send <code>Last-Event-ID</code>, but that does not magically make your model generation resumable. Your application must retain/replay events if it promises resumption. WebSockets also do not guarantee that a client has received or rendered a message just because the server's send completed. Build only the delivery guarantees the product actually needs.</p>
+</step>
+
+<step id="numeric" title="By hand: time to first piece and early cancellation">
+<p>For a controlled illustration, suppose a fake answer has four pieces and the demo pauses 0.1 seconds between pieces. The exact code path has a real model-call setup overhead too, but the simple arithmetic gives the scale:</p>
+<ol><li>First piece is available after the initial upstream setup, then it is emitted immediately; the reader starts seeing output before the whole answer has arrived.</li><li>Four pieces with three 0.1-second gaps take about <strong>3 x 0.1 = 0.3 seconds</strong> of paced streaming time, plus request and transport overhead.</li><li>If a reader closes after piece 2, generation of pieces 3 and 4 is unnecessary. The real-socket capture records cancellation at about <strong>0.20 seconds</strong> from disconnect on this machine, and confirms the Uvicorn thread stopped.</li><li>For a whole-response endpoint, the reader sees none of the four pieces until all four have been generated. Streaming changes time-to-first-piece, not total generation work.</li></ol>
+<p>These are the demo's pacing assumptions and one measured loopback run, not claims about a model provider's token rate. Run both scripts to see exact captured output for this environment.</p>
+<output id="m16/streaming_sse_wire"/>
+<output id="m16/streaming_disconnect"/>
+</step>
+
+<step id="python" title="Run the SSE and WebSocket examples">
+<p>Run the SSE wire demonstration first; it prints every line as a Python representation so blank lines and comment lines remain visible. Then run the real-socket disconnect and the WebSocket stop demonstration:</p>
+<codeblock lang="bash" title="Run the examples">cd examples/m16
+python streaming_sse_wire.py
+python streaming_disconnect.py
+python streaming_ws_stop.py</codeblock>
+<p>The SSE script uses FastAPI TestClient because it is ideal for inspecting the event format. The disconnect script starts an in-process Uvicorn server bound only to <code>127.0.0.1</code>, reads two complete events, closes its raw client socket, waits for cancellation, and shuts the server down. The WebSocket script uses TestClient's <code>websocket_connect</code> to test both natural completion and client stop.</p>
+<output id="m16/streaming_ws_stop"/>
+<p>For a local route run, the app factory is in <code>examples/m16/apps/chat_sse.py</code> and <code>chat_ws.py</code>; the scripts own the FakeServer and app lifespan so the endpoint remains offline and closes cleanly.</p>
+</step>
+
+<step id="realworld" title="Disconnect is a product decision, not an exception">
+<p>When an SSE reader disconnects, cancellation is usually a good default for an interactive chat: there is no reader to show the answer to, so close the upstream generation. A queued job is different: it may be meant to finish even when a particular browser tab closes. Decide based on ownership of the work, not on a generic "cancel everything" rule.</p>
+<p>Streaming state also changes what may be committed. The client may already have rendered a partial answer that later fails; the server cannot retract those bytes. Your UI should signal that the stream did not complete. For conversation history, append the assistant turn only once the stream has completed successfully, or store an explicit partial/failed status that the next request knows how to handle.</p>
+<p>For resumable SSE, include event ids and maintain a replay buffer keyed by a stream/session id; honour <code>Last-Event-ID</code> only when the app can actually replay from that point. For a WebSocket, manage heartbeats, close codes and authentication before accepting the connection. Those production concerns are not provided by the deterministic stand-in.</p>
+</step>
+
+<step id="enterprise" title="Meridian stage 9: pick the public contract">
+<meridian title="Stage 9: streaming chat experience">
+<p>Meridian's chat endpoint uses SSE when the browser only needs generated answer pieces and completion/usage events. It uses WebSocket when the reader must stop or interact over the same live channel. The choice is a product contract: stream event names and payload schema are versioned, completion is explicit, and a disconnected interactive request cancels its upstream model stream. The exercises below add a small reconnect demonstration without claiming durable replay.</p>
+</meridian>
+<p>For production, define and document at least: event/message names, piece ordering, completion marker, error representation after headers have been sent, reconnect policy, idempotency/stream id, cancellation semantics, authentication and maximum connection duration. An HTTP status code cannot change after the first SSE event has been flushed, so errors after streaming starts must be expressed in the stream contract itself.</p>
+<p>Do not log piece content. Log a stream id, event count, time-to-first-piece, total duration, completion or cancellation outcome and safe usage metadata. Those metrics tell an operator whether streaming is healthy without copying private conversations into logs.</p>
+</step>
+
+<step id="mistakes" title="Common streaming mistakes">
+<callout type="misconception" title="Streaming means the model call is faster">
+<p>False. The model still generates the same answer and takes its time. Streaming changes when the client sees each part and can let it stop early. It may reduce wasted generation after a disconnect; it does not accelerate the provider's token generation.</p>
+</callout>
+<ul><li><strong>Returning a list of events.</strong> That buffers the whole result. Yield events from an async generator with the SSE response class.</li><li><strong>Confusing an HTTP stream with WebSocket.</strong> SSE is one-way; it cannot carry a stop text message back on the same response.</li><li><strong>Testing disconnect only with TestClient.</strong> The in-process ASGI transport does not deliver the mid-stream disconnect used by a real browser socket. Test the wire in-process; test cancellation with a real local socket.</li><li><strong>Never cancelling the upstream.</strong> The browser tab is gone, but generation continues and may still consume resources.</li><li><strong>Committing a partial assistant turn.</strong> Partial display is not a completed conversation response.</li><li><strong>Assuming an event id gives replay.</strong> An id is only a label unless the server retains events and implements reconnect semantics.</li><li><strong>Trying to change HTTP status after the first event.</strong> The headers have already gone; send a defined in-band error event instead.</li></ul>
+</step>
+
+<step id="proscons" title="Streaming trade-offs">
+<div class="cols-2"><div class="card"><h4>Benefits</h4><ul><li>Lower time-to-first-visible-text for multi-second output.</li><li>Reader can stop waiting and close the connection early.</li><li>SSE uses ordinary HTTP and has a simple event format.</li><li>WebSocket enables server output and client control on one connection.</li><li>Piece events can carry usage, status or structured progress separately.</li></ul></div><div class="card"><h4>Costs and gaps</h4><ul><li>Connection stays open while generation runs; concurrency and proxy timeouts matter.</li><li>Errors after first bytes require an in-band contract.</li><li>Cancellation, partial state, reconnect and replay become application decisions.</li><li>Streaming makes moderation and output validation harder because content is already visible.</li><li>WebSockets add connection lifecycle, heartbeat and authorization complexity.</li></ul></div></div>
+<p>Use a whole response for short, machine-oriented outputs where completion is the useful unit. Use SSE for one-way progress or text. Use WebSocket when the client genuinely needs live control messages, not merely because chat sounds interactive.</p>
+</step>
+
+<step id="alternatives" title="SSE, WebSocket, or polling">
+<p>There are three common choices:</p>
+<ul><li><strong>SSE:</strong> server-to-client text events over HTTP. Browser-native reconnect behavior is useful for progress feeds. One-way control; stop by closing the response or calling a separate endpoint.</li><li><strong>WebSocket:</strong> full duplex messages over a persistent connection. Use when the client needs to send stop, edits or other controls while the server is generating. More lifecycle and infrastructure work.</li><li><strong>Polling:</strong> client asks for job status periodically. Less connection-state complexity, but adds request traffic and latency; a good fit for queued work with a durable job id.</li></ul>
+<p>For simple chat token delivery, SSE is often enough even if the product calls it "chat." For a generation UI with same-connection controls, WebSocket may earn its cost. For work that should survive tab closure, use a job id and polling/notification rather than treating a live stream as durable work.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What makes SSE different from an ordinary HTTP response?"><p>The server sends a response with event-stream content type and flushes named text events incrementally. The stream stays open until completion or disconnect. It remains server-to-client only; the client cannot send a message on that response.</p></qa>
+<qa level="fundamental" q="What terminates one SSE event on the wire?"><p>A blank line. Lines can specify event, data, id or retry; a line starting with a colon is a comment. A browser ignores comments, which makes them useful as keep-alives.</p></qa>
+<qa level="intermediate" q="When would you choose WebSocket rather than SSE for model output?"><p>When the client must send controls such as stop over the same live connection while the server is streaming. SSE is simpler for one-way server updates; closing its response stops reading but is not a client message to the server.</p></qa>
+<qa level="intermediate" q="Why does closing an SSE client need to cancel the model SDK stream?"><p>Otherwise the app may keep reading/generated content upstream after there is no reader, wasting resources and potentially billed tokens. Cancellation should unwind the generator and its SDK stream context.</p></qa>
+<qa level="intermediate" q="Why is an in-process TestClient not enough to prove mid-stream disconnect behavior here?"><p>The ASGI in-process transport used in this environment does not deliver a mid-response http.disconnect to the route generator. It can verify event formatting, but the lesson uses a real loopback socket and Uvicorn to verify disconnect cancellation.</p></qa>
+<qa level="advanced" q="Can you return HTTP 500 after sending the first SSE event? What should the app do instead?"><p>No: response headers/status have already been sent. Define an in-band error event and a completion/failure contract, and let the client mark the partial answer as failed. For errors before the stream begins, ordinary HTTP statuses still apply.</p></qa>
+<qa level="advanced" q="Does setting id on SSE events make a model stream resumable?"><p>No. The id lets the client report its last event id on reconnect. The server must retain or regenerate a stream and implement Last-Event-ID handling to replay; otherwise the client has a position but the server has no event to send.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: add reconnectable event ids">
+<p>Run the reference solution. It caches a deterministic sequence of pieces under a stream id, assigns ids, accepts the client's <code>Last-Event-ID</code> on reconnect and replays only the remaining pieces. First read the first connection's ids; predict the starting index on reconnect after id <code>1</code>; then run the script and compare.</p>
+<p>This is a small in-memory replay demo, not durable resumability: the process restart loses it, and there is no multi-worker shared store. Your production contract would need to define expiry, authorization and what happens when the requested id is no longer retained.</p>
+<codeblock lang="bash" title="Run the reference solution">cd examples/m16
+python solutions/streaming_exercise.py</codeblock>
+<hint title="Reference output"><output id="m16/streaming_exercise"/></hint>
+</step>
+
+<step id="senior" title="Senior review: streaming is a contract">
+<p>Before deploying a stream, ask:</p>
+<ul><li><strong>What does completion mean?</strong> Explicit final event, usage metadata, and client-visible distinction between completed and interrupted output.</li><li><strong>What happens on disconnect?</strong> Cancel interactive generation or let a durable job finish? State the rule and prove it with the transport that represents real clients.</li><li><strong>Can we resume?</strong> If yes, what stream id, retention, replay store, ownership and maximum gap? If no, tell the client to restart.</li><li><strong>How are errors reported after bytes are sent?</strong> In-band event schema, not an impossible status rewrite.</li><li><strong>Is partial output safe to show?</strong> Streaming can expose content before final validation or moderation; the product must own that trade-off.</li><li><strong>What do operations need to observe?</strong> Time to first piece, duration, event count, disconnect/cancel outcomes, errors and usage without content logs.</li></ul>
+<p>A stream endpoint is not "an endpoint with yield." It is an interaction protocol that owns completion, cancellation and partial state.</p>
+<div class="callout warn"><p class="callout-title">Not production-ready</p><p>The demo has no authentication or authorization on streams, no maximum connection lifetime, heartbeat policy, distributed replay buffer, durable job semantics, per-tenant concurrency limit, moderation, structured tracing, or production error event schema. Its fake output and 0.1/0.2-second delays illustrate mechanics only. The real loopback socket is local to the machine and sends no traffic outside it.</p></div>
+</step>

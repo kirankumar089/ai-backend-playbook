@@ -1,0 +1,13 @@
+1) ranks for the query 'refund window' on the 4-document toy corpus (GloVe-average stand-in; not production scores):
+  kb-1: dense=1 bm25=2 dense_cos=0.652 bm25=0.000
+  kb-2: dense=4 bm25=3 dense_cos=0.604 bm25=0.000
+  kb-3: dense=2 bm25=4 dense_cos=0.637 bm25=0.000
+  kb-4: dense=3 bm25=1 dense_cos=0.621 bm25=0.865
+2) naive 50/50 sum order=[3, 0, 2, 1]; RRF order=[0, 3, 2, 1]
+   BM25's raw scale (up to ~3.4 here) dwarfs cosine (<=1); the rank-based fusion avoids mixing scales.
+3) RRF k=0: order=[0, 3, 2, 1] top-2 score gap=0.1667
+3) RRF k=10: order=[0, 3, 2, 1] top-2 score gap=0.0064
+3) RRF k=60: order=[0, 3, 2, 1] top-2 score gap=0.0003
+4) owner=support pre-filter -> ['kb-1', 'kb-2']; newest refund policy=kb-1 dated 2025-06-01
+   a filter that forgets the tenant predicate returns ['kb-1', 'kb-2', 'kb-3', 'kb-4']; kb-4 is another tenant's document: a leak.
+   pre-filter happens before top-k; a post-filter can return fewer than k results.

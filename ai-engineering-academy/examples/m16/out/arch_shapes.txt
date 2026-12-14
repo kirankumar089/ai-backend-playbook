@@ -1,0 +1,6 @@
+layer 1 protocol boundary   : accepted text: 'This ticket looks urgent.'
+layer 2 context assembly    : messages sent: 3 (2 history + 1 new)
+layer 3 model call          : reply: 'This ticket looks urgent.'
+layer 3 model call          : stand-in usage: {"input_tokens": 37, "output_tokens": 5}
+layer 4 output validation   : {"length_chars": 25, "non_empty": true}
+layer 5 cost and log        : {"event": "turn_complete", "input_tokens": 37, "output_tokens": 5, "request_bytes": 25, "response_bytes": 25}

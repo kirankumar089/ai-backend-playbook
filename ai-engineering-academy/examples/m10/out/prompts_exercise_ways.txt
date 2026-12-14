@@ -1,0 +1,16 @@
+Part 1: same 200 test tickets, two system prompts that differ only in wording:
+
+  A 'Reply urgent or not-urgent only.'
+    replies: {'I do not have a scripted answer for that.': 180, 'This ticket looks urgent.': 20}
+    replies containing 'urgent': 20 of 200   output tokens over the first 20 calls: 195
+  B 'Be terse.'
+    replies: {'I do not have a scripted answer for that.': 180, 'Urgent.': 20}
+    replies containing 'urgent': 20 of 200   output tokens over the first 20 calls: 192
+
+Part 2: the same client pointed at a port with nothing listening (connection refused):
+  max_retries=0: APIConnectionError after 0.00s (APIConnectionError is what your retry wrapper must catch)
+  max_retries=2: APIConnectionError after 1.34s (APIConnectionError is what your retry wrapper must catch)
+
+What the numbers above do NOT show: the stand-in's replies are scripted, so the two wordings give
+  the same classification here for a scripted reason. On a real model, wording can change behaviour;
+  measuring THAT is the evaluation work of Module 18, not something this offline run can decide.

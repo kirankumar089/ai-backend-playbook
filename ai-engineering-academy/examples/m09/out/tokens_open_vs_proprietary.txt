@@ -1,0 +1,7 @@
+offline decision dimensions:
+open weights: control=numbers can be inspected and hosted by you; data consideration=can potentially stay on your machine; operational dependencies=file storage, hardware, operations, licence review
+proprietary API: control=provider controls the model; you integrate through an API; data consideration=request leaves your process unless the deployment says otherwise; operational dependencies=network, credentials, provider terms, recurring usage cost
+GPT-2 weights file arithmetic: 548105171 bytes / 4 bytes per float32 value = 137026292 values (roughly 137 million by decimal arithmetic)
+This division does not establish GPT-2's parameter count; headers and format details also matter.
+stand-in context limit demonstration: error (prompt is 22 tokens, over the 5 limit)
+A model card is documentation to inspect for intended use, evaluation and limitations; it is not a guarantee.

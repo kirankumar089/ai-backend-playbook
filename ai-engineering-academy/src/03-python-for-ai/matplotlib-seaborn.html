@@ -1,0 +1,289 @@
+<lede>The cleaned ticket table has 2,000 rows and thirteen columns; no stakeholder, and no you-next-week, can read a table that size. This lesson draws the four plots that answer the four questions you will actually have &mdash; is ticket volume changing, what relates to what, how are response times distributed, which plan is served worst &mdash; and then draws the same data three more ways, each a lie a chart can tell, with the honest version beside it. Along the way: how matplotlib really works (Figure, Axes, Axis), why the object-oriented style wins, and how a figure makes it into these pages reproducibly.</lede>
+
+<objectives>
+<li>Match a question to a plot type &mdash; change over time, relationship, distribution, comparison &mdash; and justify the match</li>
+<li>Use the object-oriented matplotlib API: create <code>fig</code> and <code>ax</code> explicitly, draw, label with units, and save</li>
+<li>Explain the Figure/Axes/Axis hierarchy and what <code>plt.subplots()</code> returns</li>
+<li>Do a histogram's binning by hand and check a chart's bins against your counts</li>
+<li>Recognise three ways a chart lies &mdash; a truncated axis, a tuned dual axis, overplotting &mdash; and draw the honest alternative for each</li>
+<li>Read a log axis: know what 12.2&times; looks like (1.09 decades) and when log is the honest choice</li>
+</objectives>
+
+<prereq><a href="lesson:m03/pandas-cleaning">Pandas II</a> &mdash; every figure here is drawn from the cleaned 2,000-row ticket table (<code>clean(load_raw())</code>) or the penguins. Matplotlib and seaborn are already in <code>requirements/</code>. Run the scripts from <code>examples/m03</code>; they write PNGs into <code>assets/img/m03/</code> and print nothing else.</prereq>
+
+<step id="what" title="Four questions, four plots">
+<p>Matplotlib is the Python plotting library almost everything else is built on: it turns numbers into the pixels of a Figure. Seaborn is a layer on top of it with better defaults and a vocabulary for statistical plots. Neither is a magic chart chooser &mdash; that part is on you, and it is easier than it looks, because almost every question you will ask of a dataset is one of four:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>The question</th><th>The default plot</th><th>Our example, on this module's data</th></tr></thead>
+<tbody>
+<tr><td>How does something change over time?</td><td>line chart</td><td>tickets opened per week (a point per week, joined)</td></tr>
+<tr><td>Do two measures move together?</td><td>scatter plot</td><td>penguin flipper length vs body mass, one colour+marker per species</td></tr>
+<tr><td>What values does one variable take, and how often?</td><td>histogram (or box plot)</td><td>penguin body mass, binned</td></tr>
+<tr><td>How do categories compare on one number?</td><td>bar chart</td><td>median first response by plan, zero-based axis</td></tr>
+</tbody></table></div>
+<figimg src="assets/img/m03/pandas_plot_models.png" alt="Four-panel figure: top left a line chart of tickets opened per week with the final partial week annotated; top right a scatter plot of flipper length versus body mass for three penguin species with different colours and markers and a legend; bottom left a histogram of penguin body mass in 20 bins; bottom right a bar chart of median first-response time by plan with value labels of 19, 89 and 238 minutes and the y-axis starting at zero" title="Four questions, four plots" caption="One figure, four jobs. Line for time (note the annotated partial last week &mdash; data ends 4 May); scatter for a relationship (colour and marker together distinguish species, so the chart survives greyscale printing and colour-blind readers); histogram for a distribution; bar for comparing categories, with the axis starting at zero because bars encode value by length. Every axis has units in its label. This figure is one plt.subplots(2, 2) call plus four short drawing blocks &mdash; the object-oriented API of step 4."/>
+<p>Read the figure as a menu, and the discipline as the lesson: <strong>one plot, one question.</strong> The most common bad chart in industry is not an ugly one; it is a chart answering two questions at once, or none (step 7 shows what that looks like when it is done to you deliberately).</p>
+<p>Where seaborn enters: everything above is matplotlib's own API, styled once by <code>figstyle.setup()</code>, which calls <code>sns.set_theme(style="whitegrid", palette="colorblind")</code>. Seaborn also contributes higher-level statistical plots &mdash; <code>sns.histplot</code>, <code>sns.boxplot</code>, <code>sns.scatterplot</code> &mdash; which map DataFrame columns directly and handle grouping and legends for you. For this lesson the plain matplotlib calls stay visible on purpose, so that what seaborn automates is something you have done by hand first.</p>
+</step>
+
+<step id="why" title="Because a table of 2,000 rows cannot be stared at, and a summary can hide anything">
+<p>The cleaning lesson ended with numbers: enterprise tickets get a median first response in 19.4 minutes, pro 89.2, free 237.8 &mdash; a 12.2&times; gap. That sentence is already a finding. But it is one number, and numbers chosen by <em>you</em> are exactly the ones a reader should distrust: did you look at the distribution, or only at the median? Is the weekly volume steady, or is that mean of 113 per week hiding a spike? The plots answer what the summaries cannot: <strong>shape</strong>. Where the mass sits, whether there is a tail, whether the pattern is one trend or two clusters, whether the outlier is a lone point or a second population.</p>
+<p>And the opposite pressure exists: a stakeholder will believe a chart faster than a table. That is precisely why this lesson spends three full steps (6, 7 and the exercise) on charts that mislead &mdash; because the same property that makes a chart persuasive makes a bad chart dangerous. A chart is an argument drawn by someone; you will spend your career both making and receiving those arguments, and the defence is to know the mechanics well enough to check the axes before believing the picture.</p>
+<p>The machine-learning reason, which later modules lean on: before you train anything, you look. Feature distributions, class balance, drift between months &mdash; all of it is quicker through a histogram or a scatter than through any table of statistics, and "I looked at the data" is the honest version of a claim that otherwise hides a dozen skipped steps.</p>
+</step>
+
+<step id="relevance" title="Two APIs, one habit: explicit state">
+<p>For the AI engineer this lesson is a working tool: exploratory analysis, model diagnostics, and every "here is what the data says" moment in a review. But for you specifically there is a second reason to slow down here, and it is in the code's shape.</p>
+<p>Matplotlib has two APIs. The <strong>pyplot style</strong> relies on a hidden global: <code>plt.plot(...)</code> draws into "the current figure" that pyplot is implicitly managing. The <strong>object-oriented style</strong> creates the objects and calls methods on them: <code>fig, ax = plt.subplots()</code>, then <code>ax.plot(...)</code>. Matplotlib's own Quick start guide (matplotlib.org/stable/users/explain/quick_start.html, Matplotlib 3.11.2 documentation, read 12 December 2026) describes the two as: <em>"Explicitly create Figures and Axes, and call methods on them (the 'object-oriented (OO) style')"</em> versus <em>"Rely on pyplot to implicitly create and manage the Figures and Axes, and use pyplot functions for plotting"</em> &mdash; and recommends: <em>"In general, we suggest using the OO style, particularly for complicated plots, and functions and scripts that are intended to be reused as part of a larger project."</em></p>
+<p>You have met this design decision before, in a different costume. Pyplot's implicit current-figure state is the plotting equivalent of a process-wide singleton: fine in a throwaway script, a source of wrong-figure bugs the moment two figures or two threads are in play, and untestable by construction. The OO style is dependency injection: the figure and axes are objects you create, hold and pass; nothing depends on which call happened last. Every script in this lesson and every figure in this academy is OO for that reason, and the habit &mdash; <em>make the state explicit</em> &mdash; transfers to backend code far beyond plotting.</p>
+</step>
+
+<step id="internals" title="Figure, Axes, Axis: what a plot is made of">
+<p>Matplotlib's vocabulary confuses everyone once, so here it is once, from the library's own Quick start guide (read 12 December 2026): the <strong>Figure</strong> is <em>"the whole figure"</em> and "keeps track of all the child Axes"; an <strong>Axes</strong> is <em>"an Artist attached to a Figure that contains a region for plotting data"</em> and "usually includes two (or three in the case of 3D) Axis objects" &mdash; note the singular/plural trap: <em>Axes</em> is the plotting region, an <em>Axis</em> is one scale; an <strong>Axis</strong> "set[s] the scale and limits and generate[s] ticks... and ticklabels", with a Locator object choosing tick positions and a Formatter making the strings. In one sentence: <strong>Figure = the whole image; Axes = one plot; Axis = one edge's scale.</strong></p>
+<svgdiagram title="The object hierarchy behind one figure" caption="One Figure (the PNG) contains two Axes (the two panels), each with two Axis objects (x and y scales, drawn as the ticks and labels you see) and the Artists drawn inside (line, markers, bars). plt.subplots(2, 1) returns the Figure and an array of the two Axes; every drawing command is a method on one Axes, and every label or limit is a set_ method on the Axes or its Axis. Agg is the renderer that turns all of it into the PNG's pixels.">
+<svg viewBox="0 0 900 400" role="img" aria-label="A Figure box contains two Axes boxes stacked vertically. Each Axes box contains a plot area with a line and points drawn inside, an x Axis along the bottom with ticks and tick labels, and a y Axis on the left with ticks and tick labels. Arrows show that plt.subplots returns the figure and the axes, that ax.plot draws into an axes, that ax.set_ylabel and set_ylim configure the axes and its axis, and that the Agg renderer saves the figure to a PNG file." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="arrF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="30" y="20" width="520" height="360" rx="10" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.35"/>
+<text x="48" y="46" font-weight="700">Figure &mdash; the whole image (the PNG)</text>
+
+<rect x="60" y="64" width="460" height="130" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="140" y="88" font-weight="600">Axes (panel 1) &mdash; one plot</text>
+<line x1="120" y1="168" x2="180" y2="118" stroke="currentColor" stroke-width="1.6" marker-end="url(#arrF)"/>
+<circle cx="160" cy="150" r="3" fill="currentColor"/>
+<circle cx="240" cy="130" r="3" fill="currentColor"/>
+<circle cx="330" cy="112" r="3" fill="currentColor"/>
+<circle cx="420" cy="98" r="3" fill="currentColor"/>
+<line x1="110" y1="176" x2="480" y2="176" stroke="currentColor" stroke-width="1"/>
+<line x1="110" y1="176" x2="110" y2="80" stroke="currentColor" stroke-width="1"/>
+<text x="478" y="190" text-anchor="end" font-size="9.5" fill-opacity="0.75">x Axis: ticks + ticklabels (Locator, Formatter)</text>
+<text x="104" y="112" text-anchor="end" font-size="9.5" fill-opacity="0.75">y Axis</text>
+<text x="478" y="150" text-anchor="end" font-size="10" fill-opacity="0.85">Artists: the line, the markers, the title</text>
+
+<rect x="60" y="214" width="460" height="130" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="140" y="238" font-weight="600">Axes (panel 2) &mdash; one plot</text>
+<line x1="130" y1="318" x2="470" y2="260" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 3"/>
+<circle cx="200" cy="306" r="3.2" fill="currentColor"/>
+<circle cx="290" cy="290" r="3.2" fill="currentColor"/>
+<circle cx="390" cy="272" r="3.2" fill="currentColor"/>
+<line x1="110" y1="326" x2="480" y2="326" stroke="currentColor" stroke-width="1"/>
+<line x1="110" y1="326" x2="110" y2="230" stroke="currentColor" stroke-width="1"/>
+<text x="300" y="322" text-anchor="middle" font-size="9.5" fill-opacity="0.75">x Axis</text>
+<text x="104" y="262" text-anchor="end" font-size="9.5" fill-opacity="0.75">y Axis</text>
+
+<rect x="590" y="40" width="280" height="176" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="610" y="66" font-weight="600">the code that made it</text>
+<text x="610" y="92" font-size="12">fig, axes = plt.subplots(2, 1)</text>
+<text x="610" y="114" font-size="12">axes[0].plot(x, y)</text>
+<text x="610" y="136" font-size="12">axes[0].set_ylabel("tickets")</text>
+<text x="610" y="158" font-size="12">axes[0].set_ylim(0, 260)</text>
+<text x="610" y="180" font-size="11" fill-opacity="0.75">OO style: state is explicit,</text>
+<text x="610" y="196" font-size="11" fill-opacity="0.75">no global "current figure"</text>
+<line x1="588" y1="110" x2="524" y2="130" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrF)"/>
+
+<rect x="590" y="230" width="280" height="120" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="610" y="256" font-weight="600">Agg renderer</text>
+<text x="610" y="280" font-size="11.5">matplotlib.use("Agg"): draw to</text>
+<text x="610" y="298" font-size="11.5">pixels in memory &mdash; no window,</text>
+<text x="610" y="316" font-size="11.5">works on a server and in CI</text>
+<text x="610" y="338" font-size="12">fig.savefig("...png")</text>
+<line x1="588" y1="285" x2="524" y2="285" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrF)"/>
+</svg>
+</svgdiagram>
+<p>The OO recipe is always the same four moves, and every script in this module's <code>examples/m03</code> follows it:</p>
+<codeblock lang="python" level="learning" title="The four moves of the OO API (from pandas_fig_tickets.py)">
+fig, ax = plt.subplots(figsize=(7.6, 3.9))   # 1. create Figure + Axes explicitly
+ax.bar(weekly.index, weekly.values, color=PALETTE[0])   # 2. draw into THIS Axes
+ax.set_title("Tickets opened per week (17 full weeks)")
+ax.set_ylabel("tickets opened")              # 3. label: title, axis labels WITH units, limits
+fig.tight_layout()
+save(fig, "m03/pandas_tickets_weekly")       # 4. save to a file (Agg renders pixels; no window opens)
+</codeblock>
+<p>Two internals worth knowing by name. The <strong>backend</strong> is the renderer; <code>matplotlib.use("Agg")</code> (the first line of <code>figstyle.py</code>) selects the non-interactive one that draws to files &mdash; which is why these scripts run unchanged on a server, over ssh, or in CI where no display exists. And <strong>rcParams</strong> are matplotlib's global style table; <code>sns.set_theme(...)</code> sets a curated bundle of them (grid, colours, font sizes), which is how one <code>setup()</code> call makes every figure in the academy look like it belongs to the same course &mdash; while <code>svg.hashsalt</code> and fixed dpi make the output bytes reproducible.</p>
+</step>
+
+<step id="lifecycle" title="From script to published figure, reproducibly">
+<p>A figure in these pages has a lifecycle, and it is deliberately boring &mdash; the boring-ness is the reproducibility:</p>
+<diagram title="The lifecycle of a figure in this academy" caption="Every figure is the output of a versioned script run with a seeded, fixed setup: figstyle.setup() pins the theme, the Agg backend and the dpi; save() writes the PNG into assets/img/m03/ and closes the figure; the lesson references it by path with alt text. Nothing is drawn by hand, nothing is screenshotted from a window, and the same command regenerates the same bytes on the same library versions.">
+flowchart TB
+  D[("cleaned data<br/>clean(load_raw()) or penguins.csv")] --> S["figstyle.setup()<br/>whitegrid · colorblind palette<br/>fixed dpi · Agg backend"]
+  S --> F["build the Figure<br/>fig, ax = plt.subplots(...)<br/>ax.plot / ax.bar / ax.hist / ax.scatter"]
+  F --> L["label it<br/>title · axis labels with units<br/>legend or direct labels · limits from 0"]
+  L --> SV["figstyle.save(fig, 'm03/name')<br/>writes assets/img/m03/name.png"]
+  SV --> P["the lesson references it<br/>figimg with alt text + caption"]
+  P --> CHK["screenshot in light AND dark theme<br/>and read it like a code review"]
+</diagram>
+<p>Two steps of that flow are the ones beginners skip and seniors never do. <strong>The labels step:</strong> a chart without units in its axis labels is not finished, and a chart whose meaning depends on remembering which line is which is not readable &mdash; this academy's <code>figstyle</code> also fixes the markers and line styles per series so that colour is never the only carrier of meaning (the lesson's <a href="lesson:m03/matplotlib-seaborn#step-mistakes">mistakes step</a> shows the failure). <strong>The look step:</strong> the same script that makes the figure makes the lie possible, so the figure gets looked at &mdash; in both themes &mdash; the way a diff gets reviewed: axes, labels, overlaps, clipped text.</p>
+<p>Because the scripts are deterministic (fixed data, fixed style, no randomness), the PNGs are re-runnable: <code>python pandas_fig_tickets.py</code> tomorrow produces the same two files. That property is what allows this lesson to quote the scripts' printed numbers as facts &mdash; the same rule as every other captured output in the academy.</p>
+</step>
+
+<step id="visual" title="The lies, drawn deliberately: same data, two choices">
+<p>Now the part most tutorials skip: charts that mislead, drawn from this module's own data so you can check every number against the CSVs. Each bad panel below was produced by <code>pandas_fig_lying.py</code> from the <em>same</em> frame as the good one &mdash; only the drawing changed.</p>
+<p><strong>Lie 1: the truncated axis.</strong> A bar chart encodes value by length measured from zero. Start the axis above zero and every bar is shortened by the same absolute amount &mdash; which inflates small differences:</p>
+<figimg src="assets/img/m03/pandas_lie_truncated.png" alt="Two bar charts of the same medians: enterprise 19, pro 89, free 238 minutes. The left panel's y-axis starts at 80 minutes, so the enterprise bar is invisible below the axis floor and is labelled 'enterprise: 19 - below the axis start, so invisible'; the right panel's y-axis starts at 0 and shows all three bars to scale" title="Same data, two axis choices" caption="Left, the lie: with the axis starting at 80 minutes, free (238) looks about 2&times; pro (89) instead of 2.7&times;, and enterprise (19.4) is not drawn at all &mdash; it is below the axis floor, annotated on the panel. The by-hand arithmetic is in step 8: the free bar shows 188 of its 238 minutes, 79% of its true height. Right, the same data from zero. There is one narrow exception &mdash; a line chart of a stock price &mdash; and bars are never it."/>
+<p><strong>Lie 2: the tuned dual axis.</strong> Two series, two y-axes, one panel. Each axis has its own scale, so whoever draws it chooses how much of the panel each series spans &mdash; and by tuning both, any two series can be made to look related:</p>
+<figimg src="assets/img/m03/pandas_lie_dualaxis_bad.png" alt="One panel with two lines: weekly ticket counts on the left axis stretched from 85 to 145, and weekly median resolution hours on the right axis squeezed from 24.5 to 39.5, so both lines span the full panel height and weave around each other as if related" title="Bad: two y-axes, each tuned until both lines span the panel" caption="The script prints the truth it hides: the two weekly series correlate at r = &minus;0.13 over the 17 full weeks &mdash; essentially unrelated. Nothing here is fabricated: both lines are real data, each axis is real, and the visual relationship is manufactured purely by the two scale choices. A reader who sees two lines rising and falling together assumes one axis, one story."/>
+<figimg src="assets/img/m03/pandas_lie_dualaxis_good.png" alt="The same two weekly series in two stacked panels sharing the x-axis: tickets per week on top with its own scale from about 85 to 145, median resolution hours below with its own scale from about 24 to 40, the correlation coefficient r equals minus 0.13 printed in the title" title="Good: the same two series, stacked, one scale each" caption="The honest alternative: two panels sharing the time axis, each with its own clearly-labelled scale, and the correlation printed in the title so the reader knows the relationship is weak. Now the eye sees two separate stories &mdash; which is the truth. The rule: one plot, one y-axis; two measures of different scale go in stacked panels or get indexed to a common base."/>
+<p><strong>Lie 3: overplotting.</strong> The scatter of first response vs resolution time for all 2,000 tickets, drawn twice:</p>
+<figimg src="assets/img/m03/pandas_lie_overlap.png" alt="Two log-scale scatter plots of 2,000 tickets, first response in minutes against resolution in hours. The left panel draws large fully-opaque points and reads as a solid black mass; the right panel draws smaller points at 22 percent opacity where the dense band and the sparse tails are both visible" title="The same 2,000 tickets, drawn opaque and drawn honestly" caption="Left: 2,000 opaque points at s=42 &mdash; the plot shows that there are many points and nothing else. Right: the same points at s=11, alpha=0.22 &mdash; now the dense band (short responses resolving in minutes-to-hours) and the sparse upper tail are both visible. This is not a style preference; opacity changes what the plot can show. Both axes are log scale here (step 8 explains why that is honest)."/>
+<p>None of these three requires a dishonest author &mdash; each is one keystroke away from innocence: <code>ax.set_ylim(80, ...)</code>, <code>ax.twinx()</code>, and a default marker size. That is exactly why the reader's habit &mdash; read the axes before the shapes &mdash; and the author's habit &mdash; one axis, zero-based bars, tuned transparency &mdash; are the lesson.</p>
+</step>
+
+<step id="analogy" title="Two analogies from code you already write">
+<p><strong>The OO API is dependency injection; pyplot is a singleton.</strong> In a backend, you do not let every module write to one shared "current request"; you pass the request (or a context) explicitly. <code>fig, ax = plt.subplots()</code> then <code>ax.plot(...)</code> is that discipline: the objects are created, held, and passed, and <code>save(fig, ...)</code> works on exactly the object you named. Pyplot's <code>plt.plot(...)</code> writes into whatever figure pyplot last touched &mdash; the plotting equivalent of a process-wide singleton, convenient in a REPL, wrong in a library. Matplotlib's own guide (quoted in step 3) recommends the OO style for anything reusable, and the reason is the same reason you avoid global state anywhere.</p>
+<p><strong>figstyle is a design system.</strong> <code>sns.set_theme(...)</code> plus a handful of rcParams is a one-place definition of how this course's figures look &mdash; palette, grid, sizes &mdash; exactly like a token file or shared stylesheet in frontend work. The plot code then references the tokens (<code>PALETTE[0]</code>, <code>MARKERS[i]</code>) instead of hard-coding hexes, so restyling is a one-file change and every figure inherits it. The encoding rules (colour plus marker plus linestyle) are the accessibility requirement, stated once, in the token file, instead of remembered per plot.</p>
+<callout type="warn" title="Where the analogies break">
+<p>A Figure is not a DOM: there is no re-layout, no events, and drawing is immediate &mdash; <code>ax.plot</code> mutates the Axes now, it does not schedule a render. And seaborn is not a separate engine: it produces matplotlib objects you then keep adjusting with matplotlib calls. The layering is real but the boundaries are thinner than in web stacks.</p>
+</callout>
+</step>
+
+<step id="numeric" title="Doing three charts' arithmetic by hand">
+<p><strong>1. A histogram's bins, counted by hand.</strong> Take the penguins' <code>flipper_length_mm</code> (342 values after dropping 2 NaN) and bins 10 mm wide starting at 170. A value goes into the bin whose left edge it meets and whose right edge it does not (170 counts in [170,180), 180 in [180,190)). Counting the file by hand &mdash; and <code>np.histogram</code> with the same edges, which is what <code>hist()</code> computes &mdash; gives:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>bin (mm)</th><th>170&ndash;180</th><th>180&ndash;190</th><th>190&ndash;200</th><th>200&ndash;210</th><th>210&ndash;220</th><th>220&ndash;230</th><th>230&ndash;240</th></tr></thead>
+<tbody><tr><td>penguins</td><td>8</td><td>69</td><td><strong>113</strong></td><td>38</td><td>71</td><td>35</td><td>8</td></tr></tbody></table></div>
+<p>8+69+113+38+71+35+8 = 342. The tallest bar is 190&ndash;200 mm with 113 penguins; the histogram is bimodal (a dip at 200&ndash;210) &mdash; a fact the species scatter explains (Gentoo flippers run long) and a <code>describe()</code> would not. If your plotted histogram disagrees with this table, the bins &mdash; not the data &mdash; are what changed; and the number of bins is a real choice, not a default to accept (the exercise counts them out).</p>
+<p><strong>2. The truncated bar, in arithmetic.</strong> The medians are enterprise 19.4, pro 89.2, free 237.8 minutes. With the y-axis starting at 50 (the exercise's variant) the free bar is drawn from 50 up to 237.8: it shows 237.8 &minus; 50 = <strong>187.8 of 237.8 minutes &asymp; 79%</strong> of its true height. Enterprise, at 19.4, is <em>below the axis start</em> &mdash; drawn as nothing. In the lesson's figure the axis starts at 80, so free shows 157.8 of 237.8 (66%) and pro shows 9.2 of 89.2 (10%). The rule the arithmetic states: <strong>a bar's value is its length from zero; cut the length and you have cut the value.</strong></p>
+<p><strong>3. The log axis, in decades.</strong> Free's median response is 12.2&times; enterprise's (237.8 &divide; 19.4 = 12.26). On a linear axis a 12&times; gap means enterprise's box is crushed against zero while free's tower &mdash; you see the gap and lose the shapes. A log axis measures in <em>orders of magnitude</em>: one decade is one 10&times; step, and log<sub>10</sub>(12.26) = <strong>1.09 decades</strong> &mdash; a gap of barely more than one readable step. That is why the response-time box plot (step 9) uses log with labelled ticks at 10, 30, 100, 300, 1000: the medians sit one readable step apart, and the boxes' shapes survive. Log is honest when the quantity spans orders of magnitude (response times, prices, counts of events); it is not a style choice &mdash; and a log <em>bar</em> chart is never OK, because bars must start at zero and a log scale has no zero.</p>
+</step>
+
+<step id="python" title="Running the figure scripts">
+<p>Two scripts produce this lesson's five data figures (plus the lying figure's four panels from step 6). From <code>examples/m03</code>:</p>
+<codeblock lang="bash" level="learning" title="Run the lesson's scripts">
+cd examples/m03
+python pandas_fig_models.py     # the four-question figure (step 1)
+python pandas_fig_tickets.py    # the weekly bars + the log-scale box plots (step 9)
+python pandas_fig_lying.py      # the four lie/fix panels (step 6)
+python pandas_fig_cleaning.py   # the cleaning lesson's two figures
+</codeblock>
+<p><strong>The weekly bar chart.</strong> One resample and one <code>ax.bar</code>. The script drops the final partial week (data ends 4 May) before drawing &mdash; a bar for a two-day week would read as a collapse in volume &mdash; and annotates the mean of the 17 full weeks:</p>
+<output id="m03/pandas_fig_tickets"/>
+<p>(That mean, 113 tickets/week, is over the 17 <em>full</em> weeks; the cleaning lesson's resample output printed 111.1 because its 18 buckets included the partial one. Same data, different buckets &mdash; which is why a chart's caption must state what is in it.)</p>
+<figimg src="assets/img/m03/pandas_tickets_weekly.png" alt="Bar chart of tickets opened per week for 17 full weeks, from about 99 to 139 tickets per week, with a dashed horizontal mean line labelled 'mean 113/week' and the x-axis rotated week labels" title="Tickets opened per week (17 full weeks)" caption="The bar chart of step 1's first question, on the cleaned data: volume is steady around the mean of 113 per week (dashed line), with no trend and no spike. The partial final week was dropped before drawing, and the caption says so &mdash; the discipline from step 5's look step, applied."/>
+<p><strong>The response-time box plots, and why log.</strong> A box plot draws five numbers per group: the box spans the middle half of the data with a line at the median, whiskers reach to the rest. The script draws one box per plan on a log axis, hides the extreme points (<code>showfliers=False</code> &mdash; said in the caption, not hidden silently) and labels each median:</p>
+<figimg src="assets/img/m03/pandas_response_log.png" alt="Box plots of first-response time in minutes on a log-scale y-axis for enterprise, pro and free plans, with the medians labelled 19, 89 and 238 minutes, log ticks at 10, 30, 100, 300 and 1000, and extreme points hidden" title="First-response time by plan (log scale)" caption="The 12.2&times; gap from the cleaning lesson, drawn: the three medians (19.4, 89.2, 237.8 minutes) sit 1.09 decades apart on a log axis &mdash; one readable step &mdash; and each plan's spread stays visible, which a linear axis would crush. Fliers are hidden and the caption says so; the medians are labelled so the chart can be checked against the numbers in the text. Seaborn's boxplot gives the same picture with DataFrame-shaped arguments; this is the matplotlib call, so you know what seaborn is automating."/>
+<p>Both figures come from the four-move OO recipe of step 4; the only difference from a scratch script is that <code>figstyle.setup()</code> set the style once and <code>save()</code> handles the writing. That is the whole machinery &mdash; the rest of the lesson's effort went into choices (<em>which</em> plot, <em>which</em> scale, <em>what</em> to label), which is where chart quality actually lives.</p>
+</step>
+
+<step id="realworld" title="Where these figures do real work">
+<p>The four plots of step 1 are the daily instruments of applied work:</p>
+<ul>
+<li><strong>Exploring before modelling.</strong> Every later module in this academy opens with the look: distributions of features, scatter of signals, counts per class &mdash; usually a histogram, a scatter and a bar before any model exists.</li>
+<li><strong>Incident and metric reviews.</strong> The weekly-volume bar and the per-plan box plot are, with nothing added, the figures of an ops review: volume steady, but free-plan customers wait 12.2&times; longer &mdash; a chart that starts a conversation about a queueing problem.</li>
+<li><strong>Model diagnostics.</strong> Confusion matrices, calibration curves, error rates over time: all of them are the four plot types wearing domain clothes, and matplotlib is the canvas every library (scikit-learn plots included) draws them on.</li>
+<li><strong>Papers, reports and documentation.</strong> The PNG-producing lifecycle of step 5 &mdash; script, fixed style, versioned output &mdash; is how figures end up reproducible in reports and papers rather than lost in someone's clipboard.</li>
+</ul>
+<p>Seaborn's own niche in that list: statistical exploration. When the question is "distribution of X, split by Y" or "relationship with a fitted line per group", seaborn's higher-level calls (<code>histplot</code>, <code>boxplot</code>, <code>lmplot</code>, <code>heatmap</code>) get there in one line with the grouping handled. Learn both layers, default to matplotlib's when the exact drawing matters.</p>
+</step>
+
+<step id="enterprise" title="Meridian: the report, and the style that survives it">
+<meridian title="Stage 2: figures a stakeholder can check, not just admire">
+<p>The cleaned table answered "which plan is served worst" with a 12.2&times; median gap. The report stage of Meridian turns that into figures: the weekly volume bar (nothing is on fire), the per-plan response box plots (something is), and &mdash; the habit this lesson exists for &mdash; every figure carrying its own axes-from-zero, units, and a caption stating what was dropped. The style file makes the whole report look like one author wrote it, and the marker/linestyle rules make it readable to the colour-blind reviewer and in the greyscale printout.</p>
+</meridian>
+<p>In a company, the same two mechanisms scale: a shared style module (or a charting library preset) so a hundred people's figures look like one product; and a review culture in which charts are checked the way PRs are &mdash; axes read first, sources stated, "what did this drop?" asked before the meeting. Teams that skip both get the dual-axis slide that launches a wrong initiative on the strength of a tuned <code>set_ylim</code>. The cost of doing it right is one extra import and one extra read; the cost of doing it wrong is a decision made on 1.09 decades of adjustment.</p>
+</step>
+
+<step id="mistakes" title="Misconceptions and common mistakes">
+<callout type="misconception" title="'The default chart is fine'">
+<p>Matplotlib's defaults are a starting point, not a finished chart: no units in labels, colours cycling regardless of meaning, grid and tick sizes tuned for screens not pages. The fix is not taste, it is a checklist &mdash; axis labels with units, one question per plot, limits from zero for bars, a legend or direct labels, and a look at the result in both themes.</p>
+</callout>
+<callout type="misconception" title="'A dual axis is the efficient way to compare two series'">
+<p>It is the way to manufacture a relationship: each of the two scales is a free parameter, and the step-6 figure shows two <em>uncorrelated</em> series (r = &minus;0.13) made to weave together by tuning both. The honest versions &mdash; stacked panels sharing an x-axis, or indexing both series to a common base &mdash; are one <code>plt.subplots(2, 1)</code> away.</p>
+</callout>
+<callout type="misconception" title="'Colour carries the meaning'">
+<p>Colour is one channel, and readers see it differently (seaborn's "colorblind" palette in <code>figstyle</code> exists for that reason) or print it in grey. Any series distinction that matters is also carried by marker shape or line style &mdash; which is why the scatter in step 1 uses three colours <em>and</em> three markers. A chart that only works in full colour is a chart that fails for some of its audience, with no error message.</p>
+</callout>
+<callout type="misconception" title="'pyplot is fine for my quick script'">
+<p>It is, until the script draws two figures, or is imported by another, at which point the implicit current-figure state is where the wrong data lands. The OO style costs one line (<code>fig, ax = plt.subplots()</code>) and removes the failure class &mdash; matplotlib's own guide recommends it for anything reusable (quoted in step 3).</p>
+</callout>
+<ul>
+<li><strong>Histogram bins by default.</strong> The bin count is a modelling choice of the view, not of the data; two honest bin choices can tell different stories, and the exercise counts one histogram by hand to break the spell.</li>
+<li><strong>Silently dropping points.</strong> <code>showfliers=False</code>, <code>dropna()</code>, or a filtered range are all legitimate &mdash; and all must be said in the caption. A chart whose exclusions are unstated is a claim without a scope.</li>
+<li><strong>Forgetting the look.</strong> Overlapping labels, clipped annotations and legends covering data are visible only when you render and look &mdash; in light and dark themes &mdash; before calling it done.</li>
+<li><strong>Log scale on a bar chart.</strong> Bars encode length from zero; a log axis has no zero. Box plots, lines and scatters can go log honestly (step 8); bars cannot.</li>
+</ul>
+</step>
+
+<step id="proscons" title="Matplotlib, seaborn, and what each costs">
+<div class="cols-2">
+<div class="card"><h4>Advantages</h4><ul>
+<li>Matplotlib: complete control of every artist; the substrate everything else plots onto; publication-quality vector and raster output; headless-friendly (Agg).</li>
+<li>Seaborn: better defaults and DataFrame-shaped statistical plots; grouping, legends and palettes handled for you.</li>
+<li>Both: free, offline, scriptable, deterministic with fixed styles &mdash; figures become reproducible artifacts.</li>
+</ul></div>
+<div class="card"><h4>Disadvantages</h4><ul>
+<li>Matplotlib's API surface is enormous and its defaults are not presentation-ready; every label is your job.</li>
+<li>Seaborn's magic obscures the mechanics &mdash; which is why this lesson did everything by hand first.</li>
+<li>Static images only: no hover, no drill-down; interactivity needs another tool.</li>
+<li>The trap density is real: three separate ways to lie, each one default-adjacent (step 6).</li>
+</ul></div>
+</div>
+<p>The cost question: this lesson's figures took more time in <em>decisions</em> than in code &mdash; which plot, which scale, what to label, what to drop. That is the right place for the cost, and it is unavoidable in any tool. What is avoidable is re-deciding per figure: the style file and the four-question menu make decisions 3 through 30 free.</p>
+</step>
+
+<step id="alternatives" title="What else draws charts in Python">
+<div class="table-wrap"><table>
+<thead><tr><th>Alternative</th><th>What it is</th><th>Prefer it when</th></tr></thead>
+<tbody>
+<tr><td>Seaborn (used here)</td><td>Statistical plots on matplotlib with better defaults</td><td>Exploratory analysis of DataFrames; grouped distributions and regressions in one call.</td></tr>
+<tr><td>Plotly</td><td>Interactive, browser-based charts (hover, zoom, pan)</td><td>The reader needs to interrogate the data &mdash; dashboards and exploratory tools. Outputs HTML, not a PNG in a document.</td></tr>
+<tr><td>plotnine</td><td>A grammar-of-graphics API (ggplot2 ported to Python)</td><td>You think in ggplot layers, or want declarative, composable specifications of statistical charts.</td></tr>
+<tr><td>Library built-ins (e.g. <code>df.plot</code>, sklearn's plotting)</td><td>Convenience wrappers over matplotlib</td><td>A quick look &mdash; though you still inherit the labelling and honesty duties of this lesson.</td></tr>
+<tr><td>Spreadsheets and BI tools</td><td>Chart building outside code</td><td>One-off viewing by non-engineers &mdash; with the same axes-from-zero and labelling rules, which BI defaults do not all enforce.</td></tr>
+</tbody></table></div>
+<p>The transfer point: everything conceptual in this lesson &mdash; one question per chart, one axis, units in labels, honesty checks &mdash; is tool-independent, and the four-question menu of step 1 is the same in every tool. Learn the mechanics once here, in the tool with the fewest layers between you and the pixels.</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="What is the difference between a Figure, an Axes and an Axis in matplotlib?">
+<p>Figure is the whole image &mdash; it keeps track of all child Axes. Axes (one object despite the plural) is one plotting region &mdash; "a plot" &mdash; with a title, x-label and y-label, containing the drawn artists. An Axis (singular) is one edge's scale object: it sets limits and generates ticks and tick labels via a Locator and a Formatter. <code>fig, ax = plt.subplots()</code> returns the Figure and the Axes; <code>ax.set_ylim</code>, <code>ax.set_ylabel</code> configure the Axes and its Axis objects.</p>
+</qa>
+<qa level="fundamental" q="pyplot or the object-oriented API &mdash; which, and why?">
+<p>The OO API: <code>fig, ax = plt.subplots()</code>, then methods on those objects. Matplotlib's own guide recommends it for anything reusable or complicated, because pyplot manages an implicit global "current figure" &mdash; convenient interactively, but a source of wrong-figure bugs the moment a script draws more than one figure or is imported elsewhere. The OO style makes state explicit and testable, the same reason you avoid singletons in backend code.</p>
+</qa>
+<qa level="fundamental" q="When should a chart use a log scale?">
+<p>When the data spans orders of magnitude and you need to see small values' structure without crushing them: response times, latencies, event counts, prices. A 12.2&times; gap is 1.09 decades on a log axis &mdash; one readable step &mdash; whereas a linear axis flattens everything small against zero. Log is for lines, scatters and box plots; never for bars, because bars encode length from zero and a log scale has no zero.</p>
+</qa>
+<qa level="intermediate" q="Why is a truncated y-axis on a bar chart misleading even when every number printed is true?">
+<p>Because a bar encodes its value by <em>length from zero</em>. Start the axis at 50 and a 237.8-minute bar draws 187.8 units tall &mdash; 79% of its true height &mdash; and a 19.4-minute bar is not drawn at all. Every label can be correct while the visual ratio is wrong by 20% or more, and the smallest category can vanish below the floor. Line charts of prices are the accepted exception; bars are never it. The reader's defence is to read the axis start before believing any bar comparison.</p>
+</qa>
+<qa level="intermediate" q="Your colleague's chart shows weekly ticket volume and median resolution time on one dual-axis panel, moving together. What do you check?">
+<p>The correlation, computed honestly, and the axes' ranges. In this lesson's data the two weekly series correlate at r = &minus;0.13 &mdash; unrelated &mdash; yet a dual axis with the left stretched to 85&ndash;145 and the right squeezed to 24.5&ndash;39.5 makes both lines span the panel and look locked together. Ask for the same data as stacked panels with one scale each and the correlation in the title; if the relationship was real, it survives that drawing.</p>
+</qa>
+<qa level="intermediate" q="A histogram of 342 flipper lengths looks different from the one in the documentation. What are the first two things to check?">
+<p>The bins and the exclusions. Bin edges change the story: with 10 mm bins from 170, the counts are 8, 69, 113, 38, 71, 35, 8 and the tallest bar is 190&ndash;200 mm with 113 penguins; a different bin count regroups those 342 values and can manufacture or hide the bimodality. Exclusions second: were the 2 NaN rows dropped (they must be &mdash; histograms need numbers), and is that stated? Counting one histogram by hand against the plotted one settles both questions in minutes.</p>
+</qa>
+<qa level="advanced" q="You must present first-response times for three plans where the medians differ 12.2&times; and one plan has heavy tails. Design the chart, and defend each choice.">
+<p>Box plots per plan on a log y-axis with labelled ticks (10, 30, 100, 300, 1000), medians annotated, fliers hidden and the hiding stated in the caption. Defences: boxes show all five numbers per group, so tails are visible as shape rather than crushed to invisibility; the log axis makes the 12.2&times; median gap 1.09 decades &mdash; readable, and honest because the data spans orders of magnitude; annotations let the chart be checked against the numbers; stating the flier exclusion keeps the claim scoped. A linear box plot would hide the two fast plans against zero; a log bar chart would be dishonest on principle (bars need zero); a table would be accurate but hide the spread &mdash; the thing the tails are.</p>
+</qa>
+<qa level="advanced" q="What does 'a chart is an argument' imply for how you review one?">
+<p>That the reviewer's job is to find what the drawing chose, not just what the data says. Concretely: read axes first (does a bar axis start at zero? are both axes of a dual panel scaled independently?); ask what was dropped (partial weeks? fliers? NaN rows?) and whether the caption says so; check that meaning survives greyscale and colour-blind viewing (markers or linestyles, not colour alone); and recompute one number from the underlying data to keep the chart honest. The review checklist is short precisely because the failure modes are: truncation, dual axes, overplotting, unlabelled exclusions.</p>
+</qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: count a histogram, check a box plot, and price out a lie">
+<p>Work from <code>examples/m03</code>. Draw in your own script with <code>figstyle.setup()</code> and <code>save()</code>; the reference solution <code>solutions/pandas_plots_exercise.py</code> prints the numbers a correct figure must show. Predict before each part.</p>
+<ol>
+<li><strong>The histogram, counted first.</strong> Bin penguin <code>flipper_length_mm</code> by hand into 10 mm bins from 170 to 240 (left edge included, right excluded), then draw the histogram with those exact edges. Which bin is tallest, and how many penguins does it hold? Check your hand counts against <code>np.histogram</code>.</li>
+<li><strong>The box plot, checked against five numbers.</strong> Draw first-response time by plan for the cleaned tickets. What five numbers does the enterprise box span &mdash; min, q1, median, q3, max?</li>
+<li><strong>Price out the truncated-axis lie.</strong> Take the per-plan medians. If you drew the bar chart with the y-axis starting at 50 minutes, what fraction of the free bar's true height survives, and what happens to the enterprise bar? Write the one-sentence rule this arithmetic proves.</li>
+<li><strong>Resample monthly instead of weekly.</strong> Re-bucket the cleaned tickets per calendar month. How many full months do you get, which one is partial, and does the monthly view change the "steady volume" story?</li>
+</ol>
+<hint title="Check your answers (reference solution output, pandas 3.1.2)">
+<output id="m03/pandas_plots_exercise"/>
+</hint>
+</step>
+
+<step id="senior" title="What a senior engineer worries about">
+<callout type="senior" title="Read the axes before you believe the picture">
+<p>The senior's reflex with any chart &mdash; theirs or yours &mdash; is to read scales and labels before shapes: where does the bar axis start, are the two axes of this panel scaled independently, what units, what was dropped, what does the caption exclude. It costs seconds and it is the difference between receiving an argument and receiving a claim. The reflex exists because every lie in step 6 is one honest-looking keystroke deep, and because the person misled most easily by a tuned <code>set_ylim</code> is the one who has never drawn one.</p>
+</callout>
+<ul>
+<li><strong>One question per chart, and a caption that scopes the claim.</strong> What is plotted, from what data, with what dropped. The caption is part of the figure; an unscoped figure is an unscoped claim.</li>
+<li><strong>Style is a shared file, not a per-plot decision.</strong> Palette, markers, sizes and the save path live in one place (<code>figstyle.py</code> here); a hundred consistent figures beat thirty bespoke ones, and the accessibility rules (never colour alone) get enforced once instead of remembered often.</li>
+<li><strong>Render and look, in both themes, before shipping.</strong> Overlaps, clipped labels and legends covering data are invisible to the code and obvious in the PNG. The lesson's own figures were fixed twice by this rule.</li>
+<li><strong>Prefer the honest structure to the clever one.</strong> Stacked panels over dual axes; opacity over smaller claims from opaque blobs; annotations over implied messages. The clever version wins the meeting and loses the decision.</li>
+<li><strong>Keep the figure reproducible.</strong> Script, fixed style, versioned output, printed numbers in the capture &mdash; the same standard as any other artifact in this academy. A figure nobody can regenerate is an anecdote.</li>
+</ul>
+<p>That closes module 3's core path: Python fluency, NumPy's arrays, pandas' tables, and the pictures that keep you honest about all three. The optional <a href="lesson:m03/scipy-sklearn-map">SciPy and scikit-learn map</a> sits in the backfill; the next phase moves from tools to data itself.</p>
+</step>

@@ -1,0 +1,16 @@
+bucket: capacity 2, refills 1 token per second, clock moved by hand
+  t= 0.0s  ->  allowed (wait was 0.00s)
+  t= 0.1s  ->  allowed (wait was 0.00s)
+  t= 0.2s  ->  DENIED, retry after 0.80s
+  t= 0.6s  ->  DENIED, retry after 0.40s
+  t= 1.5s  ->  allowed (wait was 0.00s)
+  t= 1.6s  ->  DENIED, retry after 0.40s
+  t= 1.7s  ->  DENIED, retry after 0.30s
+burst of 2, then denials until a token refills; steady rate becomes 1/s
+
+through the service, with the clock still under our control:
+  t= 0.0s -> HTTP 200  Retry-After: -  (model called)
+  t= 0.1s -> HTTP 200  Retry-After: -  (model called)
+  t= 0.2s -> HTTP 429  Retry-After: 1
+  t= 1.5s -> HTTP 200  Retry-After: -  (model called)
+a denied request never reaches the model: being limited is free

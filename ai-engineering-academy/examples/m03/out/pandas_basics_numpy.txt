@@ -1,0 +1,25 @@
+== build a frame from NumPy arrays ==
+   ticket  minutes  over_hour
+r1    T-1    194.7       True
+r2    T-2     88.2       True
+r3    T-3     21.9      False
+r4    T-4     14.8      False
+ticket           str
+minutes      float64
+over_hour       bool
+
+== vectorised NumPy works on the columns, because they ARE arrays ==
+df['minutes'].to_numpy() * 60 -> [11682.0, 5292.0, 1314.0, 888.0]
+np.round(df['minutes'].to_numpy(), 0) -> [195.0, 88.0, 22.0, 15.0]
+
+== back the other way: df.to_numpy() ==
+float + bool columns -> object (a NumPy array has ONE dtype, so mixed columns widen to object)
+one float column -> float64 and shape (4, 1)
+
+== a column shares the index; a Series can be built from an array + labels ==
+same data as the column, and df['minutes'].to_numpy() is identical
+   ticket  minutes  over_hour     hours
+r1    T-1    194.7       True  3.245000
+r2    T-2     88.2       True  1.470000
+r3    T-3     21.9      False  0.365000
+r4    T-4     14.8      False  0.246667

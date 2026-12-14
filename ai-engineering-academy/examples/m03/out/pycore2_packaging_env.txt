@@ -1,0 +1,20 @@
+A. configuration lives in the environment, read via os.environ
+   os.environ['MERIDIAN_MODE'] = 'dev'
+   -> exported in the shell (or by a service, or a CI runner), it is there.
+
+B. a .env file in the folder is NOT read automatically
+   wrote .env with MERIDIAN_API_KEY and MERIDIAN_MODE in it
+   os.environ.get('MERIDIAN_API_KEY') -> None
+   os.environ['MERIDIAN_MODE'] is still 'dev'
+   -> Python ignored the file completely. '.env' is a convention that a
+      tool must implement; nothing in the standard library reads it.
+
+C. a six-line loader, and the masking habit
+   after load_env_file(): os.environ['MERIDIAN_API_KEY'] = 'sk-d...' (masked)
+   os.environ['MERIDIAN_MODE'] = 'dev' (setdefault keeps the exported value)
+   -> the rules that keep keys out of source code:
+      1. never hard-code a key in a .py file (it ends up in git forever);
+      2. read it with os.environ[...] or os.environ.get(...) at runtime;
+      3. keep .env out of git (.gitignore lists it); commit .env.example
+         with placeholder values instead;
+      4. never print or log a key - print masked or nothing at all.

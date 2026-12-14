@@ -1,0 +1,388 @@
+<lede>You have met the table in SQL and the array in NumPy; pandas is the Python library that gives you both at once, and almost every dataset you will ever feed to a model passes through it first. This lesson loads a real file of 344 penguins into a DataFrame, reads it the way a senior engineer reads it (dtypes first, then counts), and then does to it what old pandas tutorials teach wrong: selection by label, selection by position, and one piece of arithmetic that lands on NaN because pandas aligns by label, not by position.</lede>
+
+<objectives>
+<li>Load a CSV into a DataFrame and read <code>shape</code>, <code>dtypes</code>, <code>info()</code> and <code>describe()</code> on it</li>
+<li>Select rows four ways: by label with <code>loc</code>, by position with <code>iloc</code>, with a boolean mask, and with <code>query()</code> &mdash; and predict which one a given expression uses</li>
+<li>Explain why adding two Series can produce NaN, and what that tells you about how pandas aligns data</li>
+<li>Write the pandas 3 way to set values on a filtered frame, and explain why the chained-assignment form from older tutorials now warns and does nothing</li>
+<li>Decide between <code>dropna()</code>, <code>fillna()</code> and leaving missing values alone, and say what each choice does to a mean you compute afterwards</li>
+</objectives>
+
+<prereq><a href="lesson:m03/python-core-review">Python fundamentals</a>, including dictionaries and comprehensions, and <a href="lesson:m03/numpy-arrays">NumPy I</a> with <a href="lesson:m03/numpy-broadcasting">NumPy II</a> (a column of a DataFrame is a NumPy array wearing a name). The examples run in <code>examples/m03</code> with pandas 3.1.2 installed (see <code>requirements/</code>). If you have read pandas tutorials written before 2026, this lesson will contradict them on purpose: they predate pandas 3.</prereq>
+
+<step id="what" title="Two classes and a toolbox: Series, DataFrame, and a table you can reason about">
+<p>pandas is a Python library for <em>labelled tables of columns</em>. Everything in the library is built from two classes:</p>
+<ul>
+<li>a <span class="term">Series</span> is one labelled column: an ordered list of values plus the list of row labels (the <em>index</em>) that names each one;</li>
+<li>a <span class="term">DataFrame</span> is a table: a set of named Series sharing one index.</li>
+</ul>
+<p>That is genuinely most of it. The rest of pandas is operations on those two objects, and the operations have names you already know from SQL and from NumPy. Load the academy's penguin dataset (344 penguins, 7 columns; see <code>datasets/README.md</code> for the source) and take the tour that every pandas session starts with:</p>
+<codeblock src="examples/m03/pandas_basics_tour.py" fn="main" level="learning" title="pandas_basics_tour.py: the first minute with any table"/>
+<output id="m03/pandas_basics_tour"/>
+<p>Read that output slowly, because each block is a habit. <code>shape</code> answers "how much data do I actually have" (344 rows &times; 7 columns, not "the file looked about 100 KB"). <code>dtypes</code> answers "what does pandas think each column is" &mdash; and look: the text columns say <code>str</code>, not <code>object</code>. In pandas 3 that is the default and it is new; we come back to it in step 4. <code>info()</code> shows that two rows are missing a bill length and eleven are missing a sex. <code>describe()</code> gives one summary per numeric column: the heaviest penguin is 6,300 g and the median is 4,050 g. <code>value_counts()</code> counts the categories: 152 Adelie, 124 Gentoo, 68 Chinstrap. And <code>isna().sum()</code> counts missing values per column, which is the first step of every missing-value decision &mdash; the subject this module's second lesson is built around.</p>
+<p>One more piece of vocabulary you will see in every error message and tutorial: <strong>NaN</strong>, "not a number", is how pandas marks a missing value in a numeric or string column. It is not <code>None</code> and it is not SQL's <code>NULL</code>; it behaves like a float value that poisons arithmetic (anything NaN touches is NaN) and fails every comparison. <code>pd.NaT</code> is the same idea for datetimes.</p>
+</step>
+
+<step id="why" title="Because the loop stops scaling, and the label keeps the meaning">
+<p>The iterators lesson (<a href="lesson:m03/iterators-generators-comprehensions">Iterators, generators and comprehensions</a>) built a streaming counter over a CSV with only the standard library: open the file, one <code>csv.DictReader</code> row at a time, tally into a <code>Counter</code>. That shape of code is right when the file is huge, and it is worth keeping as the mental model of what any table tool does underneath. Here it is next to the two lines of pandas that answer the same question on the academy's ticket export &mdash; 2,080 rows, 13 columns:</p>
+<codeblock src="examples/m03/pandas_basics_count_plans.py" fn="stdlib_stream_count,main" level="learning" title="pandas_basics_count_plans.py: the same count twice"/>
+<output id="m03/pandas_basics_count_plans"/>
+<p>Two results, identical: 12 different spellings of the three plan names, 2,080 rows. Look at what the loop exposes that the one-liner hides: the data is dirty. <code>'free'</code>, <code>'FREE'</code>, <code>'Free'</code> and <code>' free '</code> are four ways customers' systems wrote one plan, and this file &mdash; deliberately, for the cleaning lesson &mdash; has 325 rows that are not already clean. The pandas version did not hide that; it surfaced it in three seconds of reading. The loop taught you what the data is; the expression got you the answer.</p>
+<p>So why does pandas exist, given that the standard library can do all of it?</p>
+<ul>
+<li><strong>Whole-table operations, written once.</strong> The loop counts rows one at a time in Python. pandas pushes the loop down into compiled code over NumPy arrays, exactly like the vectorisation in <a href="lesson:m03/numpy-arrays">NumPy I</a>, and adds the dozens of table-shaped operations (counting, grouping, joining, resampling) that you would otherwise write by hand, review by hand and debug by hand.</li>
+<li><strong>Labels travel with the data.</strong> A NumPy array knows positions. A Series knows <em>names</em>. When you slice a frame, or merge two frames, or shift dates, the row labels go along, so the meaning survives operations that would silently misalign two bare arrays. Step 6 shows the surprising, load-bearing consequence.</li>
+<li><strong>A shared vocabulary.</strong> A hundred libraries accept a DataFrame: plotting, statistics, machine learning. Your cleaned table plugs into all of them.</li>
+</ul>
+<callout type="warn" title="What pandas is not for">
+<p>pandas loads the table into memory, all of it. A 20 GB export will not fit in your laptop's memory and pandas will not stream it for you. The standard-library loop, or a database, or a chunked reader (<code>pd.read_csv(..., chunksize=...)</code>) is the tool at that size. Nothing in this academy's data gets near that limit; penguins is 344 rows and the ticket export is 2,080.</p>
+</callout>
+</step>
+
+<step id="relevance" title="The table is the interface between the raw file and everything else">
+<p>For an AI engineer, pandas is not one tool among many: it is where the work happens. Before any model exists, someone loads data, inspects it, cleans it and shapes it into a feature table &mdash; and in this academy that someone is you, starting with the 2,080-row ticket export the Meridian project cleans in this module's next lesson. Almost every later module assumes you can move a table into, out of and around a DataFrame without a loop in sight.</p>
+<p>You also come with a real head start, and it is worth naming precisely. If you know SQL, you already know most of pandas' <em>vocabulary</em>:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>SQL</th><th>pandas</th><th>But mind the difference</th></tr></thead>
+<tbody>
+<tr><td><code>SELECT col FROM t</code></td><td><code>df["col"]</code></td><td>You get a Series back, not a sub-table of one column.</td></tr>
+<tr><td><code>SELECT * FROM t WHERE x &gt; 5</code></td><td><code>df[df["x"] &gt; 5]</code></td><td>The surviving rows keep their original labels.</td></tr>
+<tr><td><code>SELECT ... GROUP BY k</code></td><td><code>df.groupby(k)...()</code></td><td>Same idea, different shape rules &mdash; lesson 2.</td></tr>
+<tr><td><code>JOIN ... ON key</code></td><td><code>df.merge(other, on="key")</code></td><td>Same fan-out trap, plus row order is not guaranteed &mdash; lesson 2.</td></tr>
+<tr><td><code>ORDER BY</code> / <code>LIMIT</code></td><td><code>sort_values</code> / <code>.head()</code></td><td><code>sort_values</code> does not reset the index; labels move with rows.</td></tr>
+</tbody></table></div>
+<p>Now the four places the analogy breaks, which this lesson demonstrates by measurement and the next lesson keeps using:</p>
+<ol>
+<li><strong>Row order is not hidden metadata.</strong> SQL tables have no order and a <code>SELECT</code> without <code>ORDER BY</code> returns rows in any order. A DataFrame has a visible order: the index. That order is data you can slice (<code>df.iloc[0]</code> is genuinely "the first row"), and it stays attached to rows through filtering and sorting.</li>
+<li><strong>The index is a public column-like thing.</strong> SQL keys live inside the table; a DataFrame's index is its own axis with its own operations, and it is often just 0, 1, 2, ... &mdash; which makes <em>position</em> and <em>label</em> temporarily identical, and hides the difference until a filter breaks the coincidence.</li>
+<li><strong>NaN is not NULL.</strong> SQL's three-valued logic (<code>x = NULL</code> is NULL, not false) is famous; pandas' NaN has its own trap instead: any comparison with NaN is False, so a filter quietly drops missing rows. Mostly a kindness, occasionally a bug.</li>
+<li><strong>Copies and views.</strong> SQL has no opinion here; pandas 3 has a strict rule, Copy-on-Write, and it retires the most-Googled warning in pandas history. Step 7 shows it on a real frame.</li>
+</ol>
+</step>
+
+<step id="internals" title="Under the hood: named NumPy arrays plus one shared index">
+<p>A DataFrame is, to a very good approximation, a dictionary of columns where every column is a NumPy array (or an extension array &mdash; more on strings in a moment) and all columns share one index object. The index is its own data structure: an array of labels that each column can look up into. Three consequences, each of which the examples measure:</p>
+<ol>
+<li><strong>A column is a NumPy array.</strong> Everything from <a href="lesson:m03/numpy-broadcasting">NumPy II</a> works on it directly: <code>df["minutes"].to_numpy() * 60</code> is one vectorised multiply, no loop. A Series adds three things to the array: a <code>name</code>, the <code>dtype</code>, and the index.</li>
+<li><strong>dtypes are per-column and visible.</strong> There is no "row type". Mixed dtypes per row is exactly what a frame is; the contract is per column, so the frame can hold floats, strings and bools side by side without widening anything.</li>
+<li><strong>Operations align by index, not by position.</strong> Add two Series and pandas takes the union of the labels, looks each label up in both, and where a label is missing from one side it writes NaN. This is the single most surprising behaviour for people from arrays or SQL.</li>
+</ol>
+<svgdiagram title="Anatomy of a DataFrame: columns are arrays, the index is the shared row labels" caption="Left: the frame as you see it. Right: what it is made of. Each column is its own NumPy-backed array with its own dtype; the index is one shared array of labels that every column uses to answer 'which row is this?'. loc[3] asks the index for the label 3; iloc[3] asks for the 4th position. While the labels are 0..n-1 in order the two agree &mdash; which is exactly why the difference stays hidden until a filter or sort breaks it.">
+<svg viewBox="0 0 900 360" role="img" aria-label="A DataFrame is drawn as a table with row labels 0 to 3 on the left and columns species and body_mass_g. To the right, the same data as separate column arrays each with its own dtype (str, float64) and one shared index array of labels 0, 1, 2, 3 that every column looks row labels up in. Text lines show loc[3] meaning the row whose label is 3 and iloc[3] meaning the fourth row." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="arrP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="30" y="30" width="330" height="230" rx="10" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.35"/>
+<text x="48" y="56" font-weight="700">what you see</text>
+<rect x="46" y="96" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="96" y="115" text-anchor="middle" font-size="12">0</text>
+<rect x="146" y="96" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="196" y="115" text-anchor="middle" font-size="12">Adelie</text>
+<rect x="246" y="96" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="296" y="115" text-anchor="middle" font-size="12">3750.0</text>
+<rect x="46" y="124" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="96" y="143" text-anchor="middle" font-size="12">1</text>
+<rect x="146" y="124" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="196" y="143" text-anchor="middle" font-size="12">Adelie</text>
+<rect x="246" y="124" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="296" y="143" text-anchor="middle" font-size="12">3800.0</text>
+<rect x="46" y="152" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="96" y="171" text-anchor="middle" font-size="12">2</text>
+<rect x="146" y="152" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="196" y="171" text-anchor="middle" font-size="12">Adelie</text>
+<rect x="246" y="152" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="296" y="171" text-anchor="middle" font-size="12">3250.0</text>
+<rect x="46" y="180" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="96" y="199" text-anchor="middle" font-size="12">3</text>
+<rect x="146" y="180" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="196" y="199" text-anchor="middle" font-size="12">Adelie</text>
+<rect x="246" y="180" width="100" height="28" rx="5" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="296" y="199" text-anchor="middle" font-size="12">NaN</text>
+<text x="195" y="240" text-anchor="middle" font-size="11.5" fill-opacity="0.7">row labels on the left are the index</text>
+
+<rect x="470" y="30" width="400" height="300" rx="10" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.35"/>
+<text x="488" y="56" font-weight="700">what it is made of</text>
+<rect x="500" y="80" width="150" height="104" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="575" y="102" text-anchor="middle" font-weight="600">index</text>
+<text x="575" y="122" text-anchor="middle" font-size="12">0, 1, 2, 3</text>
+<text x="575" y="144" text-anchor="middle" font-size="11.5" fill-opacity="0.7">one shared array of</text>
+<text x="575" y="160" text-anchor="middle" font-size="11.5" fill-opacity="0.7">row labels (int64 here)</text>
+<rect x="700" y="80" width="150" height="42" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="775" y="98" text-anchor="middle" font-weight="600">species</text>
+<text x="775" y="114" text-anchor="middle" font-size="11.5" fill-opacity="0.7">array, dtype str</text>
+<rect x="700" y="142" width="150" height="42" rx="6" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="775" y="160" text-anchor="middle" font-weight="600">body_mass_g</text>
+<text x="775" y="176" text-anchor="middle" font-size="11.5" fill-opacity="0.7">array, dtype float64</text>
+<line x1="650" y1="112" x2="698" y2="100" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrP)"/>
+<line x1="650" y1="152" x2="698" y2="164" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrP)"/>
+<text x="575" y="212" text-anchor="middle" font-size="10.5" font-style="italic" fill-opacity="0.8">every column looks its row labels up here</text>
+<text x="670" y="252" text-anchor="middle" font-weight="600" style="color:var(--accent)"><tspan fill="currentColor">loc[3] = "the row whose label is 3"</tspan></text>
+<text x="670" y="274" text-anchor="middle" font-weight="600" style="color:var(--accent)"><tspan fill="currentColor">iloc[3] = "the 4th row, whatever its label"</tspan></text>
+<text x="670" y="298" text-anchor="middle" font-size="11.5" fill-opacity="0.75">identical while labels are 0..n-1 in order;</text>
+<text x="670" y="314" text-anchor="middle" font-size="11.5" fill-opacity="0.75">different after any filter or sort</text>
+</svg>
+</svgdiagram>
+<p><strong>One consequence you should know now, because it shows up in <code>dtypes</code> on day one:</strong> in pandas 3 every column of text has dtype <code>str</code>, a dedicated string type, not the old <code>object</code>. The pandas 3.0.0 release notes (pandas.pydata.org/docs/whatsnew/v3.0.0.html, read 12 December 2026) state: <em>"Starting with pandas 3.0, a dedicated string data type is enabled by default (backed by PyArrow under the hood, if installed, otherwise falling back to being backed by NumPy <code>object</code>-dtype)."</em> The practical differences: comparisons like <code>df["sex"] == "MALE"</code> work the same, but <code>.str</code> methods and <code>isna()</code> are the honest tools, and old advice about casting strings back and forth no longer applies. The same release notes also record that <em>"Datetime parsing now defaults to the microseconds resolution instead of nanoseconds resolution"</em> &mdash; which is why the loading script below produces dtype <code>datetime64[us]</code> and not the <code>datetime64[ns]</code> of older tutorials.</p>
+</step>
+
+<step id="lifecycle" title="The working loop of a pandas session">
+<p>Almost every pandas session, whether it is a two-minute look or the front half of a pipeline, is the same loop. The four scripts of this lesson each sit at one edge of it:</p>
+<diagram title="The loop of a pandas session, and where this lesson's scripts sit" caption="Load produces a frame with a dtype per column; inspect is reading, and changes nothing; select and derive produce new views and columns, each carrying the index with it; cleaning (the next lesson) sits on the same loop but writes decisions down. The loop is read-heavy: a real session runs inspect repeatedly and load rarely.">
+flowchart TB
+  A[("a file on disk<br/>penguins.csv · 344 rows")] -->|"read_csv: parse<br/>dtypes + index"| B["DataFrame in memory"]
+  B --> C["inspect: shape · dtypes<br/>info() · describe() · value_counts()"]
+  C --> D["select: loc / iloc / mask / query<br/>rows and columns"]
+  D --> E["derive: new columns from old<br/>(kg = g / 1000, ratios, date parts)"]
+  E -->|"still need another look"| C
+  D --> F["the answer:<br/>a smaller table, a number, a plot"]
+  B -.-> G["cleaning decisions<br/>(lesson: pandas-cleaning)"]
+</diagram>
+<p>Read the loop as a senior engineer would: <strong>inspect is the step you return to, not the step you do once.</strong> The most common novice pattern is load &rarr; one desperate glance &rarr; transform; the common senior pattern is load &rarr; look &rarr; small select &rarr; look &rarr; derive one column &rarr; look. Every one of this lesson's example scripts prints its intermediate states for exactly that reason &mdash; and when you work in a notebook, each loop iteration is one cell.</p>
+<p>One boundary worth drawing now: everything in this lesson's loop <em>reads</em> the frame or produces <em>new</em> objects. Writing values back into a frame you have filtered &mdash; the moment where copies and views start to matter &mdash; is the one place pandas 3 changed the rules, and it gets its own step below.</p>
+</step>
+
+<step id="visual" title="Four ways to select, and what each one asks">
+<p>The selection vocabulary is small; the skill is knowing which question each form asks. All four forms appear in <code>pandas_basics_select.py</code>:</p>
+<codeblock src="examples/m03/pandas_basics_select.py" fn="main" level="learning" title="pandas_basics_select.py: Series, loc, iloc, mask, query, and a derived column"/>
+<output id="m03/pandas_basics_select"/>
+<p>Read the output against this table:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Expression</th><th>Question it asks</th><th>SQL cousin</th></tr></thead>
+<tbody>
+<tr><td><code>df["species"]</code></td><td>"Give me the column named species" &mdash; by name</td><td><code>SELECT species</code></td></tr>
+<tr><td><code>df.loc[10:12, cols]</code></td><td>"Rows whose <em>label</em> is 10, 11 or 12" &mdash; the end is <strong>inclusive</strong></td><td>&mdash;</td></tr>
+<tr><td><code>df.iloc[10:13, cols]</code></td><td>"Rows at <em>positions</em> 10, 11, 12" &mdash; the end is <strong>exclusive</strong>, like list slicing</td><td>&mdash;</td></tr>
+<tr><td><code>df[mask]</code></td><td>"Rows passing this test" &mdash; one boolean per row</td><td><code>WHERE</code></td></tr>
+<tr><td><code>df.query("...")</code></td><td>The same, written as one string</td><td><code>WHERE</code></td></tr>
+</tbody></table></div>
+<p>Three things in the output deserve a pause. First, <code>df.loc[10:12, ...]</code> and <code>df.iloc[10:13, ...]</code> print the same three rows <em>only because</em> this frame's labels happen to equal its positions. The lesson <a href="lesson:m03/numpy-broadcasting">NumPy II</a> made the same point for arrays; in pandas it bites harder, because <code>loc</code> keeps working after a sort moves the labels. Second, the mask is a Series of True/False, one per row &mdash; you can look at it, count it (<code>mask.sum()</code> &rarr; 124 Gentoo rows), and combine masks with <code>&amp;</code> (each side in parentheses, because <code>&amp;</code> binds tighter than <code>&gt;</code>). Third, the derived column: <code>df["body_mass_kg"] = df["body_mass_g"] / 1000</code> is a vectorised divide producing a brand-new column; the frame now has 8 columns and the original is untouched.</p>
+<callout type="tip" title="The inclusive/exclusive rule of thumb">
+<p><code>iloc</code> slices exactly like a Python list: stop is exclusive, so <code>iloc[10:13]</code> is three rows. <code>loc</code> slices like a reference book: "labels 10 <em>through</em> 12", stop included, so <code>loc[10:12]</code> is also three rows. Confusing the two is the classic off-by-one of pandas; the reliable fix is to use <code>loc</code> with labels, <code>iloc</code> with positions, and never to write slicing that depends on the two agreeing.</p>
+</callout>
+<p>And the moment the two agree <em>stops</em> &mdash; the filtered frame. This is the diagram to keep in your head before writing <code>.loc</code> on any subset:</p>
+<svgdiagram title="After a filter, positions and labels are no longer the same thing" caption="A 4-row frame (labels 0-3) filtered to its two email rows keeps the labels 0 and 3 but renumbers the positions: the first row is now position 0 AND label 0, but the second row is position 1 and label 3. iloc[1] finds the 60-minute row; loc[1] raises KeyError: 1 because no row carries that label any more (it was a chat row and the filter dropped it). reset_index() renumbers the labels when position is what you mean.">
+<svg viewBox="0 0 900 330" role="img" aria-label="Left: a four-row table with labels 0, 1, 2, 3 holding channels email, chat, phone, email and minutes 240, 90, 20, 60. Middle: the filter channel equals email keeps rows with labels 0 and 3, showing that positions are renumbered to 0 and 1 while labels stay 0 and 3. Right: iloc[1] returns the 60-minute row because it is the second position, while loc[1] raises KeyError 1 because label 1 was the chat row that the filter dropped." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="arrS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<text x="60" y="40" font-weight="700">df (4 rows)</text>
+<rect x="40" y="56" width="220" height="150" rx="8" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.35"/>
+<text x="60" y="84" font-size="12">0   email   240.0</text>
+<text x="60" y="108" font-size="12">1   chat     90.0</text>
+<text x="60" y="132" font-size="12">2   phone    20.0</text>
+<text x="60" y="156" font-size="12">3   email    60.0</text>
+<text x="150" y="186" text-anchor="middle" font-size="11.5" fill-opacity="0.75">labels equal positions</text>
+
+<text x="390" y="40" font-weight="700">df[df["channel"] == "email"]</text>
+<rect x="340" y="56" width="240" height="150" rx="8" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.35"/>
+<text x="360" y="84" font-size="12">pos 0, label 0   email   240.0</text>
+<text x="360" y="132" font-size="12">pos 1, label 3   email    60.0</text>
+<text x="460" y="186" text-anchor="middle" font-size="11.5" fill-opacity="0.75">labels travel; positions renumber</text>
+
+<line x1="262" y1="84" x2="338" y2="84" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS)"/>
+<line x1="262" y1="156" x2="338" y2="132" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrS)"/>
+<text x="300" y="70" font-size="11" font-style="italic">filter</text>
+
+<rect x="620" y="56" width="260" height="150" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.5"/>
+<text x="640" y="84" font-size="12">subset.iloc[1, "minutes"] = 60.0</text>
+<text x="640" y="104" font-size="11.5" fill-opacity="0.8">(second POSITION &mdash; works)</text>
+<text x="640" y="136" font-size="12" font-weight="600">subset.loc[1, "minutes"]</text>
+<text x="640" y="156" font-size="12" font-weight="600" style="color:var(--accent)"><tspan fill="currentColor">KeyError: 1</tspan></text>
+<text x="640" y="176" font-size="11.5" fill-opacity="0.8">label 1 was the chat row,</text>
+<text x="640" y="192" font-size="11.5" fill-opacity="0.8">dropped by the filter</text>
+
+<text x="450" y="250" text-anchor="middle" font-size="12.5">while labels are 0..n-1 in order, loc and iloc agree &mdash; any filter or sort breaks the agreement</text>
+<text x="450" y="274" text-anchor="middle" font-size="12.5">reset_index(drop=True) renumbers labels when position is what you actually mean</text>
+</svg>
+</svgdiagram>
+</step>
+
+<step id="analogy" title="A spreadsheet that enforces its types, and a SQL table with exposed row numbers">
+<p><strong>The spreadsheet.</strong> A DataFrame looks like a spreadsheet sheet: columns with names, rows in order. Two differences matter. First, the types are real: a column is a dtype, not a cell-by-cell hope, so a "3" that arrived as text will not quietly take part in arithmetic. Second, formulas are materialised: <code>df["kg"] = df["g"] / 1000</code> writes values now, not a formula that updates later. If the source column changes, the derived column does not follow. (Copy-on-Write, step 7, is the same philosophy applied to filtered copies.)</p>
+<p><strong>The SQL table.</strong> Closer still for you: <code>SELECT</code>/<code>WHERE</code>/<code>GROUP BY</code> map onto <code>df[...]</code>/<code>df[mask]</code>/<code>groupby</code>, and lesson 2 leans on that mapping. The breakages, demonstrated in this lesson:</p>
+<ul>
+<li><strong>Row order.</strong> SQL says rows have no order; the DataFrame's index is a visible order, and <code>iloc[0]</code> is a meaningful thing to ask.</li>
+<li><strong>NULL vs NaN.</strong> SQL: <code>x = NULL</code> is unknown. pandas: <code>x == NaN</code> is False (and <code>NaN == NaN</code> is False), so an equality filter silently drops missing rows; <code>isna()</code> is the honest test. Lesson 1's missing script measures this; lesson 2's cleaning decisions depend on it.</li>
+<li><strong>Copies.</strong> A SQL session has no opinion on views; pandas 3 has Copy-on-Write and a hard rule about chained assignment.</li>
+<li><strong>Nothing streams.</strong> SQL executes where the data lives; pandas pulls everything into your process's memory first.</li>
+</ul>
+</step>
+
+<step id="numeric" title="Doing a boolean mask by hand on five real rows">
+<p>Take the first five rows of the penguin frame as they arrived from the file (columns species, island, bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_g, sex):</p>
+<div class="table-wrap"><table>
+<thead><tr><th>label</th><th>species</th><th>island</th><th>bill_length_mm</th><th>bill_depth_mm</th><th>flipper_length_mm</th><th>body_mass_g</th><th>sex</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>Adelie</td><td>Torgersen</td><td>39.1</td><td>18.7</td><td>181.0</td><td>3750.0</td><td>MALE</td></tr>
+<tr><td>1</td><td>Adelie</td><td>Torgersen</td><td>39.5</td><td>17.4</td><td>186.0</td><td>3800.0</td><td>FEMALE</td></tr>
+<tr><td>2</td><td>Adelie</td><td>Torgersen</td><td>40.3</td><td>18.0</td><td>195.0</td><td>3250.0</td><td>FEMALE</td></tr>
+<tr><td>3</td><td>Adelie</td><td>Torgersen</td><td>NaN</td><td>NaN</td><td>NaN</td><td>NaN</td><td>NaN</td></tr>
+<tr><td>4</td><td>Adelie</td><td>Torgersen</td><td>36.7</td><td>19.3</td><td>193.0</td><td>3450.0</td><td>FEMALE</td></tr>
+</tbody></table></div>
+<p>Row 3 is one of the two rows whose measurements are missing. Now evaluate the mask <code>(df["species"] == "Adelie") &amp; (df["body_mass_g"] &gt; 3500)</code> cell by cell:</p>
+<ol>
+<li>Row 0: Adelie is Adelie &rarr; True. 3750 &gt; 3500 &rarr; True. True and True &rarr; <strong>True</strong>.</li>
+<li>Row 1: True; 3800 &gt; 3500 &rarr; True &rarr; <strong>True</strong>.</li>
+<li>Row 2: True; 3250 &gt; 3500 is False &rarr; <strong>False</strong>.</li>
+<li>Row 3: NaN &gt; 3500 &rarr; <strong>False</strong>. Not "unknown" &mdash; False. In pandas, every comparison against NaN is False, so the mask drops this row even though the species test passed.</li>
+<li>Row 4: True; 3450 &gt; 3500 is False (it is 50 g short) &rarr; <strong>False</strong>.</li>
+</ol>
+<p>So the mask on these five rows is <code>[True, True, False, False, False]</code> &mdash; which is exactly what the script printed. Over the whole frame the same mask selects <strong>92 of 344 rows</strong>. Run it and count, because "92" is the kind of number you should be able to reproduce, not remember.</p>
+<p>The second piece of arithmetic to do by hand is <code>loc</code> after a sort. The heaviest penguin is 6,300 g (the <code>max</code> row in <code>describe()</code>). After <code>df.sort_values("body_mass_g", ascending=False)</code>, the frame's <em>first row by position</em> is the 6,300 g Gentoo: <code>df.iloc[0]</code> finds it. But the row that carries <em>label</em> 0 is still the 3,750 g Adelie that was first in the file &mdash; sorting moved the rows and their labels together. <code>df.loc[0]</code> therefore returns Adelie, 3,750 g, not the heaviest penguin. Two legitimate questions ("first row now?" and "the row that was first in the file?") get two different answers, and the mask, the label and the position are the three tools for telling them apart.</p>
+</step>
+
+<step id="python" title="Running the scripts: loading properly, the index, and missing values">
+<p>Three more scripts complete the lesson. All run from <code>examples/m03</code>.</p>
+<codeblock lang="bash" title="Run the lesson's scripts" level="learning">
+cd examples/m03
+python pandas_basics_tour.py        # the first look (output quoted in step 1)
+python pandas_basics_select.py      # selection and derived columns (step 6)
+python pandas_basics_count_plans.py # stdlib loop vs value_counts (step 2)
+python pandas_basics_loading.py     # read_csv parameters that matter
+python pandas_basics_index.py       # labels, alignment, Copy-on-Write
+python pandas_basics_missing.py     # dropna / fillna / leave it alone
+python pandas_basics_numpy.py       # the NumPy connection
+</codeblock>
+<p><strong>Loading.</strong> <code>read_csv</code> has around fifty parameters; four of them matter on real data, and <code>pandas_basics_loading.py</code> shows them on a four-line demo file that imitates the ticket export's problems (an empty field, a "N/A" string, ISO dates):</p>
+<output id="m03/pandas_basics_loading"/>
+<p>Without the parameters, every column is text and <code>opened</code> is a string you cannot subtract. With them: the empty field and <code>"N/A"</code> are both NaN (one expression counts them), and <code>opened</code> becomes <code>datetime64[us]</code> &mdash; microsecond resolution, per the pandas 3.0 change quoted in step 4. Then <code>.str</code> and <code>.dt</code> are the vectorised accessors: <code>species.str.len()</code>, <code>opened.dt.month</code>, <code>opened.dt.day_name()</code>, "days since the first ticket" as one subtraction. No loops anywhere.</p>
+<p><strong>The index, alignment, and the thing old tutorials teach wrong.</strong> <code>pandas_basics_index.py</code> builds a small Series (the ticket counts of the <em>cleaned</em> plan column &mdash; lesson 2 derives those numbers), adds two misaligned Series, filters a frame, and then attempts the chained assignment that every pre-2026 tutorial teaches:</p>
+<output id="m03/pandas_basics_index"/>
+<p>Read the four results in order:</p>
+<ol>
+<li><code>a + b</code> produces <code>mon NaN</code>, <code>thu NaN</code>, <code>tue 12.0</code>, <code>wed 23.0</code> &mdash; the union of labels, NaN where a side is missing. Alignment by label, demonstrated.</li>
+<li>The filtered <code>subset</code> keeps its original labels (0 and 3), so <code>subset.iloc[0, 1]</code> finds the first <em>position</em> (240.0) while <code>subset.loc[1, "minutes"]</code> raises <code>KeyError: 1</code> &mdash; label 1 exists in the original frame but not in this subset, because row 1 was a chat row and the filter dropped it.</li>
+<li>Chained assignment <code>d[d["minutes"] &lt; 0]["flag"] = True</code> emits a warning of class <code>ChainedAssignmentError</code> and changes <em>nothing</em>. The pandas 3.0.0 release notes are unambiguous about why: <em>"Chained assignment will never work. Copy-on-Write is the default and the only mode. Thus, chained assignment will consistently never work and the <code>SettingWithCopyWarning</code> is removed."</em> (whatsnew v3.0.0, read 12 December 2026.) The old warning, <code>SettingWithCopyWarning</code>, no longer exists.</li>
+<li>The fix: <code>d.loc[d["minutes"] &lt; 0, "flag"] = True</code> &mdash; one operation, rows and columns named together. And <code>reset_index()</code> is there for when you want the labels renumbered 0, 1, 2, ... after a filter.</li>
+</ol>
+<p><strong>Missing values are a decision, not a default.</strong> <code>pandas_basics_missing.py</code> takes the penguins' 11 rows with a missing value and measures what each response to missingness costs:</p>
+<output id="m03/pandas_basics_missing"/>
+<p>The numbers to carry away: <code>dropna()</code> with no arguments throws away all 11 rows (333 remain) although only 2 rows are missing the column you care about &mdash; <code>dropna(subset=["body_mass_g"])</code> is the targeted tool (342 remain). Filling the 2 missing masses with the median, 4,050.0 g, moves the mean from 4,201.8 to 4,200.9 &mdash; a defensible, stateable guess. Filling them with 0 moves it to 4,177.3, wrong by 24.4 g, and invents two penguins that weigh nothing. And every reduction skips NaN by default: <code>mean()</code> divides by 342, not 344. The equality trap is measured too: <code>df["sex"] == "MALE"</code> counts 168 and never matches a NaN; <code>isna()</code> is how the 11 missing sexes are found.</p>
+<p><strong>The NumPy connection.</strong> <code>pandas_basics_numpy.py</code> builds a frame from arrays and goes both directions across the boundary:</p>
+<output id="m03/pandas_basics_numpy"/>
+<p>A column to NumPy and back is free (<code>to_numpy() * 60</code> is one vectorised multiply). But <code>df.to_numpy()</code> on mixed columns widens to <code>object</code> &mdash; a NumPy array has one dtype, so the frame must abandon the per-column contract to make one array. Prefer to pull out one column at a time, or to build the frame from equal-length arrays with labels, as the script's last block does.</p>
+</step>
+
+<step id="realworld" title="Where DataFrames do the work">
+<p>The loop in step 5 &mdash; load, inspect, select, derive &mdash; is the daily shape of applied machine learning and data engineering:</p>
+<ul>
+<li><strong>Looking at data before any model.</strong> Every "what does this dataset actually contain" question in this academy's later modules is a pandas session: counts, distributions, missingness.</li>
+<li><strong>Building feature tables.</strong> A model consumes a numeric table. Getting from "a JSON event stream" or "six CSV exports" to "one frame with the right columns and dtypes" is pandas work; lesson 2 is exactly this on the Meridian tickets.</li>
+<li><strong>Answering business questions.</strong> "How many tickets did each plan file per week?" is one groupby-resample expression (step 7 of lesson 2). The same question in production SQL is also fine &mdash; the point is that the analyst's first answer, the one that decides whether the question is even right, is nearly always a frame in a notebook.</li>
+<li><strong>Exchanging tables with other systems.</strong> <code>df.to_csv</code>, <code>to_parquet</code>, <code>to_dict</code> hand a table to anything: a test fixture, a plot, a database loader.</li>
+</ul>
+<p>The honest boundary, as in step 2: pandas is the tool for tables that fit in memory. Beyond a few gigabytes the work moves to a database, to chunked reading, or to a streaming frame library &mdash; and the pandas you learn here remains the shape of the thinking in every one of them.</p>
+</step>
+
+<step id="enterprise" title="Meridian: the ticket table every later stage reads">
+<meridian title="Stage 1: one cleaned table, and the decisions that made it">
+<p>The Meridian project's ticket data arrives as <code>datasets/tickets_raw.csv</code>: 2,080 rows, 13 columns, deliberately dirty. This lesson gave you the reading skills its cleaning assumes: dtypes before anything, counts before opinions, <code>isna().sum()</code> before any <code>dropna</code>, and the <code>loc</code>-based assignment that actually writes. The next lesson cleans it into the single table &mdash; 2,000 rows, 13 columns, every fix a recorded decision &mdash; that the classifier, the evaluation and the reports all read. The frame is the interface: once the cleaning is agreed, nobody re-derives "what does first_response_min mean" again.</p>
+</meridian>
+<p>In a company, the same pattern holds at larger scale. The cleaned table is an <em>artifact</em> with an owner, a refresh schedule and a schema, produced by a job like the one in <code>tickets_pipeline.py</code> and consumed by everything downstream. The pandas version you are writing in this module is that job, in miniature, with the same property that makes it reviewable: <strong>every transformation is a decision, written down</strong> &mdash; which is the difference between a pipeline and a notebook someone ran once.</p>
+</step>
+
+<step id="mistakes" title="Misconceptions and common mistakes">
+<callout type="misconception" title="'pandas is slow'">
+<p>The row loop is slow; pandas is not. <code>for _, row in df.iterrows()</code> walks Python objects one at a time and gives up every speed the compiled columns have. If a pandas expression feels slow, look first for a hidden loop: <code>iterrows</code>, <code>apply</code> along an axis where a vectorised alternative exists, or string building with <code>+</code> in a comprehension. The iterators lesson's streaming loop, by contrast, is <em>appropriately</em> slow: it never loads the file.</p>
+</callout>
+<callout type="misconception" title="Strings are dtype 'object'">
+<p>That was pandas 2 and earlier. In pandas 3, text columns are <code>str</code> by default (release notes quoted in step 4). Old Stack Overflow answers that tell you to check for <code>object</code>, or to cast with <code>.astype(str)</code> to fix comparisons, describe a world that no longer exists; check <code>df.dtypes</code> on your own frame first.</p>
+</callout>
+<callout type="misconception" title="df[mask]['col'] = x sets something">
+<p>It warns and sets nothing (measured in step 7). The tutorial that taught it predates Copy-on-Write. Write <code>df.loc[mask, 'col'] = x</code>.</p>
+</callout>
+<callout type="misconception" title="loc and iloc are interchangeable">
+<p>They agree only while labels equal positions. After any filter or sort they answer different questions, and the KeyError you get (or worse, the silent wrong row you do not) is the disagreement showing. The measured example: after filtering the 4-row frame to its 2 email rows, <code>iloc[0, 1]</code> is 240.0 and <code>loc[1, 'minutes']</code> raises <code>KeyError: 1</code>.</p>
+</callout>
+<ul>
+<li><strong>Treating the index as meaningless.</strong> It rides along through every operation. If you truly want position-based thinking, <code>reset_index(drop=True)</code> says so explicitly.</li>
+<li><strong>Counting missing with <code>== None</code> or <code>== np.nan</code>.</strong> Both fail (NaN is not equal to anything, including itself); use <code>isna()</code>.</li>
+<li><strong>Trusting <code>describe()</code> to cover string columns.</strong> It summarises numeric columns only; <code>value_counts()</code> and <code>describe(include="all")</code> are how you look at text.</li>
+<li><strong>Loading without naming the encoding.</strong> <code>encoding="utf-8"</code> is one argument that prevents a platform-dependent decode on Windows machines.</li>
+</ul>
+</step>
+
+<step id="proscons" title="Where pandas earns its place, and where it costs you">
+<div class="cols-2">
+<div class="card"><h4>Advantages</h4><ul>
+<li>Whole-table operations in one readable expression; the loop moves into compiled code.</li>
+<li>Labels survive filtering, sorting and merging, so meaning does not depend on row position.</li>
+<li>A dtype per column: types are visible and enforced.</li>
+<li>One vocabulary that a hundred libraries speak: plotting, stats, machine learning.</li>
+<li>SQL-shaped operations (group, join, window) without leaving Python.</li>
+</ul></div>
+<div class="card"><h4>Disadvantages</h4><ul>
+<li>All data in memory; nothing streams.</li>
+<li>Two indexing systems (label, position) whose agreement is temporary.</li>
+<li>Version churn: code written for pandas 2 needs review before it is pandas 3 truth (this lesson's CoW and dtype changes).</li>
+<li>Rich to the point of hiding traps: alignment NaN, inclusive/exclusive slicing, chained assignment.</li>
+<li>Single-machine only; no query planner to optimise your expressions for you.</li>
+</ul></div>
+</div>
+<p>The cost question, plainly: pandas costs you learning twice (once for the vocabulary, once for the version-specific rules) and pays it back the first time a one-line expression replaces thirty lines of loop-and-dict code. It is unnecessary when the table is small enough to hold in a list of dicts, or so large it must live in a database.</p>
+</step>
+
+<step id="alternatives" title="What else you could reach for, and when it wins">
+<div class="table-wrap"><table>
+<thead><tr><th>Alternative</th><th>What it is</th><th>Prefer it when</th></tr></thead>
+<tbody>
+<tr><td>Plain Python (lists, dicts, <code>csv</code>)</td><td>The streaming loop of <a href="lesson:m03/iterators-generators-comprehensions">the iterators lesson</a></td><td>The file does not fit in memory, or the question is one pass of counting.</td></tr>
+<tr><td>NumPy alone</td><td>Arrays without labels or column names</td><td>Pure numeric computation where the columns are obvious; pandas is built on it.</td></tr>
+<tr><td>SQL / DuckDB</td><td>A query engine over the data, possibly in-file</td><td>The data lives in a database, or the question is relational and the result fits after the query.</td></tr>
+<tr><td>Polars</td><td>A newer DataFrame library built around a query optimiser and multi-threading; its own site describes it as <em>"the fastest open-source DataFrame library for Python and Rust"</em> (pola.rs, read 12 December 2026)</td><td>Frames too big for pandas comfort, or pipelines where the optimiser's lazy planning pays. Its API is close enough to pandas that learning this module transfers.</td></tr>
+<tr><td>A spreadsheet</td><td>Manual, visual, no code</td><td>One-off eyeballing by a person &mdash; though every manual step is a step nobody can re-run.</td></tr>
+</tbody></table></div>
+<p>Note what the table does <em>not</em> say: it does not say Polars is faster than pandas on your workload. That claim is the library's own marketing sentence, quoted and attributed; benchmarks are workload-specific and the only benchmark that matters is yours. Learn pandas first anyway &mdash; it is the default everywhere, the ecosystem speaks it, and the concepts (frames, dtypes, alignment, joins) transfer directly.</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="What is the difference between a Series and a DataFrame?">
+<p>A Series is one labelled column: a value array plus an index of row labels. A DataFrame is a table: several named Series sharing one index. Practically, <code>df["col"]</code> returns a Series, <code>df[["col1", "col2"]]</code> returns a DataFrame, and operations differ accordingly &mdash; a Series has a <code>name</code> and aligns on one axis, a frame aligns on two.</p>
+</qa>
+<qa level="fundamental" q="What is the difference between loc and iloc?">
+<p><code>loc</code> selects by row label (and column name); <code>iloc</code> selects by integer position. They return the same rows only while the labels are 0..n-1 in order. <code>loc</code> slicing is inclusive on the stop label, <code>iloc</code> slicing is exclusive like a Python list. After a filter or sort the two disagree, so the choice is semantic: "the row named 3" versus "the fourth row".</p>
+</qa>
+<qa level="fundamental" q="How do you count missing values in a DataFrame, and why not with ==?">
+<p><code>df.isna().sum()</code> counts NaN per column. Equality cannot do it: <code>NaN == NaN</code> is False, so <code>df["col"] == np.nan</code> matches nothing. Same for strings: <code>df["sex"] == "MALE"</code> never matches a missing sex; <code>df["sex"].isna()</code> finds the 11 rows that do. (In this lesson's penguins: 2 missing per numeric column, 11 missing sex, 11 rows with any missing value.)</p>
+</qa>
+<qa level="intermediate" q="What happens when you add two Series that do not have the same index?">
+<p>pandas aligns by label: it takes the union of both indexes, looks up each label in both operands, and where a label is missing from one side the result is NaN. Adding <code>{mon: 1, tue: 2, wed: 3}</code> to <code>{tue: 10, wed: 20, thu: 30}</code> gives <code>mon NaN, thu NaN, tue 12, wed 23</code> &mdash; not a position-wise add and not an error. This is why frames that "should" add up produce NaN: some rows' labels are absent from one side. <code>fillna(0)</code> or a reindex fixes it deliberately.</p>
+</qa>
+<qa level="intermediate" q="What is Copy-on-Write in pandas 3, and what code does it break?">
+<p>Copy-on-Write means any indexing operation that would expose two objects sharing mutable data makes a copy instead, so a filtered frame never silently aliases its parent. It is the default and the only mode in pandas 3; chained assignment <code>df[mask]["col"] = x</code> no longer updates anything and warns with <code>ChainedAssignmentError</code>, and <code>SettingWithCopyWarning</code> was removed. The fix, in every case, is <code>df.loc[mask, "col"] = x</code>: name the rows and the column in one operation. Code ported from pandas 2 must be reviewed for this pattern.</p>
+</qa>
+<qa level="intermediate" q="Your colleague's fillna(0) made the report's mean body mass drop from 4,201.8 g to 4,177.3 g. What do you say?">
+<p>That zero is invented data: no penguin weighs 0 g, and two invented zeros dragged a mean computed over 342 values down by 24.4 g. Filling is a decision about what the missing value plausibly was. The median (4,050 g here) is a defensible, stateable guess &mdash; it moved the mean only to 4,200.9 &mdash; and leaving the value missing is often more honest still, because every reduction skips NaN by default anyway. The rule: the value you fill with is a claim you will have to defend.</p>
+</qa>
+<qa level="advanced" q="Why are comparisons against NaN false, and what does that imply for filters?">
+<p>NaN is defined by the IEEE 754 floating-point standard as unordered: it is not greater, less or equal to any value, including itself. pandas keeps that semantics. The implication is that any boolean filter involving a NaN column silently drops the NaN rows &mdash; usually what you want ("exclude unknowns"), occasionally a bug (a filter for "bad values" that never flags the unknowns as bad). The disciplined habit is to decide explicitly: filter, then check <code>isna()</code> counts on both sides of the filter, as this lesson's scripts do.</p>
+</qa>
+<qa level="advanced" q="When would you not use pandas?">
+<p>Three honest cases. Data far larger than memory: pandas is eager and in-process, so you want a database, a chunked reader or a streaming design (the stdlib loop). Pipelines where an optimiser can plan across many lazy steps: Polars or DuckDB keep the work out of Python until the last moment. And single-column numeric compute with no labels: NumPy directly, without the frame overhead. Note that none of these cases is "pandas is slow at vectorised work" &mdash; the failure modes are memory, planning and semantics, not per-operation speed.</p>
+</qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: select, derive, and predict two traps">
+<p>Work in <code>examples/m03</code> with <code>datasets/penguins.csv</code>. Write your <em>prediction</em> before running each part &mdash; a surprise is where the learning is. The reference solution is <code>solutions/pandas_basics_exercise.py</code>; try each part first.</p>
+<ol>
+<li><strong>Filter and sort.</strong> Select the Adelie penguins on island Dream with <code>bill_length_mm</code> above 40 &mdash; once with a boolean mask, once with <code>query()</code> &mdash; and check both give the same row count. Print their bill lengths in ascending order.</li>
+<li><strong>Derive and rank.</strong> Add a column <code>bill_ratio</code> = <code>bill_length_mm / bill_depth_mm</code>. Which three rows have the highest ratios, and which species are they? Then compute the mean ratio per species (three masks, or preview the next lesson with <code>groupby</code>).</li>
+<li><strong>Count and share.</strong> Count penguins per island, then compute Biscoe's share of the total two ways: by hand from the counts, and with <code>value_counts(normalize=True)</code>.</li>
+<li><strong>The alignment puzzle.</strong> Build <code>a = pd.Series({"mon": 10, "tue": 20, "wed": 30})</code> and <code>b = pd.Series({"tue": 1, "thu": 2})</code>. Predict <code>a + b</code> label by label before you run it.</li>
+<li><strong>loc versus iloc after sorting.</strong> Sort the frame by <code>body_mass_g</code> descending. What is <code>df.iloc[0]</code>'s species and mass? What is <code>df.loc[0]</code>'s? Explain the difference in one sentence.</li>
+</ol>
+<hint title="Check your answers (reference solution output, pandas 3.1.2)">
+<output id="m03/pandas_basics_exercise"/>
+</hint>
+</step>
+
+<step id="senior" title="What a senior engineer worries about">
+<callout type="senior" title="Read dtypes before you write a single expression">
+<p>The first thing a senior does with an unfamiliar frame is <code>df.dtypes</code> and <code>df.isna().sum()</code>, and the second is nothing at all for a moment. Most pandas bugs are not exotic: they were a column that arrived as text being treated as a number, a mask that silently dropped NaN rows, or chained assignment that (in pandas 3) silently did nothing. All three are visible in the first minute of reading.</p>
+</callout>
+<ul>
+<li><strong>Label-first thinking.</strong> Ask of every subset: do I mean "these rows" (labels) or "the first n rows" (positions)? Code that mixes them by accident is code that works until the data changes shape.</li>
+<li><strong>Treat every fill and every drop as a recorded decision.</strong> The difference between an analysis and an accident is whether someone else can see why 90 rows of satisfaction score 9 became NaN. Lesson 2 turns this into the pipeline's design principle.</li>
+<li><strong>When a major pandas release lands, read its what's-new page.</strong> The 3.0 release changed string dtypes, datetime resolution and copy semantics &mdash; three things every old tutorial gets wrong. The habits in this lesson were verified against pandas 3.1.2 on 12 December 2026; the release notes for 3.0.0 are the source for the behaviour claims.</li>
+<li><strong>Prefer the boring expression.</strong> <code>df.loc[mask, "col"] = x</code> over cleverness; <code>value_counts()</code> over a hand-rolled Counter when you already have the frame. The boring expression is the one the next reader can check against the docs.</li>
+</ul>
+<p>Next on the path: <a href="lesson:m03/pandas-cleaning">Pandas II: grouping, merging and cleaning</a>, where the 2,080-row ticket export gets turned into the table the rest of the academy uses &mdash; and every fix in it is a decision you will defend.</p>
+</step>

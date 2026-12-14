@@ -1,0 +1,5 @@
+endpoint context limit: 300 stand-in tokens (the stand-in's, not any provider's)
+history before trimming: 31 messages, 318 stand-in tokens
+untrimmed call      -> BadRequestError (HTTP 400): 400 prompt is 380 tokens, over the 300 limit (path: /v1/messages, type: invalid_request_error)
+fit_window(100)     -> kept 9 messages, dropped 11 oldest, 98 stand-in tokens
+trimmed call        -> accepted, stop_reason end_turn input_tokens 116

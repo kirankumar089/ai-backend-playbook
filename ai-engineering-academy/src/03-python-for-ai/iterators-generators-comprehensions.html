@@ -1,0 +1,194 @@
+<lede>Python data tools often ask an iterable for one item at a time. This lesson builds that mechanism from the iterator protocol, then uses generators, comprehensions, batches and a real CSV to show how to process rows without loading the full file into memory.</lede>
+<objectives>
+<li>Implement an iterator with <code>__iter__</code> and <code>__next__</code>, and explain <code>StopIteration</code></li>
+<li>Explain when generator code runs, how <code>yield</code> pauses it, and why a generator is usually one-pass</li>
+<li>Compare list, dict and set comprehensions with generator expressions, including when a loop is clearer</li>
+<li>Measure object sizes and traced peak memory for an eager list and a lazy generator, with limits of each measure stated</li>
+<li>Stream and batch rows from Meridian's raw CSV with <code>csv.DictReader</code>, without loading the whole file or importing Pandas</li>
+</objectives>
+<prereq>Complete <a href="lesson:m03/python-core-review">Python fundamentals</a> and know that lists and dictionaries hold values. Python 3.12 or later is required for <code>itertools.batched</code>; the academy environment uses Python 3.13.</prereq>
+
+<step id="what" title="An iterator gives the next item when asked">
+<p>A loop can look like it walks over a whole collection, but Python's iteration model asks an object for its next value repeatedly. A file reader, a list, a generator and many data-library objects can all supply values this way. The loop does not need every kind of source to use the same storage representation.</p>
+<p>An <strong>iterable</strong> can produce an iterator. An <strong>iterator</strong> remembers where it is and produces the next value when requested. A <strong>generator</strong> is a convenient way to write an iterator using <code>yield</code>. These distinctions explain why a list can be revisited but a consumed generator usually cannot.</p>
+<p>This is related to a Java Stream pipeline because both support processing without necessarily materializing every intermediate value, but Python's iterator protocol is a lower-level interface. A generator is not a Java Stream: it is an iterator that produces values on demand.</p>
+</step>
+
+<step id="why" title="Process incrementally when the full result is unnecessary">
+<p>If you read a large data file into a list, the program must keep all rows in memory before processing them. If the task is simply to count rows, filter records, or pass each batch to another stage, holding every row is unnecessary. A streaming pipeline lets you process each item before requesting the next.</p>
+<p>In AI, that pattern appears when preparing a dataset, grouping samples into training batches, reading inference requests, and handling generated tokens as they arrive. It reduces the need to keep intermediate records around, though a downstream consumer can still accumulate values and use memory.</p>
+<callout type="key" title="Laziness changes when work happens">
+<p>A generator expression does not build a list. It creates an iterator that computes later values on demand. The leftmost input iterable is set up when the generator expression is created; each value's expression is evaluated as the generator advances.</p>
+</callout>
+</step>
+
+<step id="relevance" title="Streaming is the bridge from Python loops to data loaders">
+<p>You know Java's Stream API: an intermediate operation such as <code>map</code> can describe a pipeline, and a terminal operation consumes it. Python's generator expressions and iterator tools are another way to express lazy transforms. The shared engineering question is: do I need the whole result, or only the next item?</p>
+<p>When a training library builds a data loader, it groups examples into batches rather than treating a whole dataset as one giant request. Later lessons cover actual model batching; here the standard library makes the data flow visible before NumPy or a deep-learning framework appears.</p>
+<p>For a real API that streams tokens, see the forward link to <a href="lesson:m16/streaming">streaming responses</a>. Token generation details are not needed here; the shared point is that a consumer can handle each arriving piece rather than waiting for a complete response.</p>
+</step>
+
+<step id="internals" title="The iterator protocol and yield">
+<p>An iterator has <code>__iter__()</code>, which returns the iterator, and <code>__next__()</code>, which returns a value or raises <code>StopIteration</code> when exhausted. A <code>for</code> loop asks for an iterator and keeps requesting values until it reaches that stop signal.</p>
+<p>A generator function contains <code>yield</code>. Calling it returns a generator object; its body starts when the caller requests the first value. At each <code>yield</code>, execution pauses with local state retained, and continues from that point on the next request. When the function returns or ends, the generator is exhausted.</p>
+<p>A generator expression, <code>(transform(x) for x in source)</code>, has similar lazy behavior without a named function. By contrast, <code>[transform(x) for x in source]</code> builds the full list immediately. The complete-result version supports indexing and repeated iteration but stores all list entries.</p>
+<codeblock src="examples/m03/pycore1_iterators_demo.py" level="learning" title="A hand-written iterator and yielding pipeline"/>
+</step>
+
+<step id="lifecycle" title="A row moves through the pipeline only when demanded">
+<p>The example below has three stages: a file reader yields dictionaries one by one; a normalizer yields a changed row; batching groups a bounded number of rows; a consumer counts the batch. Calling <code>next()</code> on the pipeline causes upstream work only until the requested output is ready.</p>
+<diagram title="Lazy file processing and batching" caption="Each downstream request pulls the next row upstream. Normalization yields one row at a time; batched holds only the current batch, then the consumer processes it and requests another. Arrows label each pull or yield.">
+flowchart TB
+  A["CSV file"] -->|"DictReader reads next row"| B["row iterator"]
+  B -->|"yield row"| C["normalization generator"]
+  C -->|"yield normalized row"| D["itertools.batched"]
+  D -->|"yield tuple of up to 128 rows"| E["consumer handles batch"]
+  E -->|"request next batch"| D
+  D -->|"pull next row as needed"| C
+  C -->|"pull source row"| B
+</diagram>
+<p>There is no arrow that says “read entire CSV into a list.” The current batch is retained while its rows are handled. If the consumer stores all rows or batches, that would change the memory behavior; a generator cannot prevent a downstream list from growing.</p>
+<codeblock src="examples/m03/pycore1_batching_csv.py" fn="ticket_rows,normalized_rows,summarize_batches" level="learning" title="A streamed CSV and batched consumer"/>
+</step>
+
+<step id="visual" title="Eager and lazy computations retain different state">
+<p>A list comprehension computes every output before it returns. A generator expression returns an iterator now and computes each output later. In a pipeline, this moves the point of work closer to the consumer. The figure distinguishes a complete eager result from a lazy chain and shows that the iterator itself keeps progress state.</p>
+<svgdiagram title="Eager list versus lazy iterator pipeline" caption="The eager path processes every input and stores a result list before the caller continues. The lazy path yields one value at a time as the consumer asks, keeping iterator state; a consumer that collects values can still build a list.">
+<svg viewBox="0 0 900 330" role="img" aria-label="Top eager path: input iterable is fully transformed into a retained list before consumption. Bottom lazy path: the consumer requests a value, a generator pulls and transforms one source item, then yields one item; the cycle repeats until exhaustion." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="iter-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text x="25" y="32" font-weight="700">Eager list: finish first, then consume</text>
+<rect x="25" y="55" width="140" height="52" rx="6" fill="none" stroke="currentColor"/><text x="95" y="77" text-anchor="middle">input iterable</text><text x="95" y="95" text-anchor="middle">all rows</text>
+<rect x="290" y="55" width="180" height="52" rx="6" fill="none" stroke="currentColor"/><text x="380" y="77" text-anchor="middle">list comprehension</text><text x="380" y="95" text-anchor="middle">process all now</text>
+<rect x="600" y="55" width="250" height="52" rx="6" fill="var(--accent)" fill-opacity=".12" stroke="var(--accent)"/><text x="725" y="77" text-anchor="middle">complete list retained</text><text x="725" y="95" text-anchor="middle">all output values</text>
+<line x1="165" y1="81" x2="288" y2="81" stroke="currentColor" marker-end="url(#iter-arr)"/><text x="225" y="70" text-anchor="middle" font-size="10">iterate all</text>
+<line x1="470" y1="81" x2="598" y2="81" stroke="currentColor" marker-end="url(#iter-arr)"/><text x="535" y="70" text-anchor="middle" font-size="10">return</text>
+<text x="25" y="155" font-weight="700">Lazy generator: pull one item when needed</text>
+<rect x="25" y="184" width="135" height="52" rx="6" fill="none" stroke="currentColor"/><text x="92" y="206" text-anchor="middle">consumer</text><text x="92" y="224" text-anchor="middle">asks next()</text>
+<rect x="265" y="184" width="155" height="52" rx="6" fill="none" stroke="currentColor"/><text x="342" y="206" text-anchor="middle">generator state</text><text x="342" y="224" text-anchor="middle">paused at yield</text>
+<rect x="525" y="184" width="145" height="52" rx="6" fill="none" stroke="currentColor"/><text x="597" y="206" text-anchor="middle">source iterator</text><text x="597" y="224" text-anchor="middle">next row</text>
+<rect x="745" y="184" width="120" height="52" rx="6" fill="var(--accent)" fill-opacity=".12" stroke="var(--accent)"/><text x="805" y="206" text-anchor="middle">one value</text><text x="805" y="224" text-anchor="middle">yielded</text>
+<line x1="160" y1="196" x2="263" y2="196" stroke="currentColor" marker-end="url(#iter-arr)"/><text x="210" y="185" text-anchor="middle" font-size="10">request next</text>
+<line x1="420" y1="222" x2="523" y2="222" stroke="currentColor" marker-end="url(#iter-arr)"/><text x="471" y="241" text-anchor="middle" font-size="10">pull source</text>
+<line x1="670" y1="196" x2="743" y2="196" stroke="currentColor" marker-end="url(#iter-arr)"/><text x="705" y="185" text-anchor="middle" font-size="10">transform</text>
+<path d="M805 236 V275 H92 V238" fill="none" stroke="currentColor" marker-end="url(#iter-arr)"/><text x="450" y="294" text-anchor="middle" font-size="11">consumer requests the next item; source and generator resume</text>
+</svg>
+</svgdiagram>
+</step>
+
+<step id="analogy" title="A generator is like a kitchen that makes one plate on request">
+<p>A list is like preparing all the plates and arranging them on a table before service. That is useful when you need to inspect or revisit every plate, but it takes counter space for all of them. A generator is like a cook who waits for the next order, prepares one plate, hands it over, and remembers where the recipe left off.</p>
+<p>The analogy breaks in an important way: the generator does not magically save memory for the entire program. Its source may already be a list, and its consumer may collect every yielded result. Laziness helps when all stages preserve the one-at-a-time flow.</p>
+<p>An iterator can also be exhausted. Calling <code>list(generator)</code> consumes it; asking it again normally produces an empty list. If you need a second pass, call the generator function again or materialize the results intentionally.</p>
+</step>
+
+<step id="numeric" title="Measure memory, then say exactly what was measured">
+<p>Run <code>pycore1_memory_measure.py</code>. It creates a list and generator for the same sequence of integers, measures their shallow object sizes using <code>sys.getsizeof</code>, and uses <code>tracemalloc</code> to record traced Python allocations while each object is built.</p>
+<output id="m03/pycore1_memory_measure"/>
+<figimg src="assets/img/m03/pycore1_memory.png" alt="Two log-scale panels comparing list and generator: shallow object size 800,984 bytes versus 192 bytes; traced peak 3,992,744 bytes versus 392 bytes" title="Eager list vs lazy generator, two memory measures" caption="The captured numbers as a chart, on a log scale because the bars differ by orders of magnitude. Notice both measures agree in direction for this run, yet measure different things: the left panel is one object's own size, the right panel is allocations traced during construction. The figure is generated by examples/m03/pycore1_memory_fig.py from the captured output."/>
+<p>In this run, the list's reported shallow size is 800,984 bytes and the generator's shallow size is 192 bytes. The traced peak during list creation is 3,992,744 bytes; during generator creation it is 392 bytes. The generator has not yielded the values yet, so this compares object construction and retained state before consuming the stream, not equal completed work.</p>
+<p><code>sys.getsizeof</code> is shallow: it excludes objects a container refers to. <code>tracemalloc</code> reports Python memory allocations traced while measuring; it is not total process memory. Advancing the generator does more work, and collecting all values into a list would remove much of the storage difference. These numbers came from the author's Mac and are not Windows results or a general benchmark.</p>
+<p>By hand, 800,984 - 192 = 800,792 bytes is the difference in shallow size in this run. That does not say the list's contents occupy no memory: referenced integer objects are excluded from the list's shallow size. Use the traced peak as a second measurement with a different scope, not as a claim that generators solve all memory needs.</p>
+</step>
+
+<step id="python" title="Comprehensions, generator expressions and itertools">
+<p>Use a list comprehension for a short transformation or filter that should return a list. A dictionary comprehension can build key/value pairs, and a set comprehension can remove duplicate results. A generator expression uses parentheses and computes values as consumed.</p>
+<codeblock lang="python" title="The eager and lazy forms" level="learning">
+# Eager: every squared value is stored in a list now.
+squares = [number * number for number in range(4)]
+
+# Lazy: each squared value is produced as the consumer asks.
+square_stream = (number * number for number in range(4))
+
+# Other comprehension shapes
+lengths = {word: len(word) for word in ["ticket", "model"]}
+initials = {word[0] for word in ["ticket", "model", "test"]}
+</codeblock>
+<p>A comprehension is worse than a loop when it becomes a miniature program: multiple nested clauses, side effects, complex branching, exception recovery, logging, or a need to inspect intermediate state. Write the loop. Readability matters more than compactness.</p>
+<p>The standard library's <code>itertools</code> provides building blocks that compose with iterables. <code>chain</code> joins sequential sources, <code>islice</code> takes a portion without making a full slice, and <code>batched</code> groups rows into tuples (Python 3.12+).</p>
+<output id="m03/pycore1_iterators_demo"/>
+<p>For this course, Python 3.13 includes <code>itertools.batched</code>. If you use an older interpreter, use a simple explicit batching loop or upgrade the environment; no third-party package is needed.</p>
+</step>
+
+<step id="realworld" title="Where iteration pays off in AI code">
+<p>Data loaders iterate over records and form batches. A preprocessing generator can normalize a stream of examples and feed a later stage. A token-streaming service can send each arriving piece to a client instead of accumulating a full response first; the actual service mechanics come later.</p>
+<p>Streaming is most valuable when the source is large or open-ended, the consumer can act incrementally, and retaining the complete result is unnecessary. It is not automatically faster: Python still performs per-item work, and a vectorized array library can be a better fit for large numeric operations. A generator does not make a slow calculation fast by itself.</p>
+<p>The Meridian example normalizes plan strings and counts rows in batches. It does not use Pandas and it does not validate all ticket-cleaning decisions. The upcoming Pandas lessons will teach higher-level operations on the same source.</p>
+</step>
+
+<step id="enterprise" title="Meridian stage 1: stream the raw ticket export">
+<meridian title="A bounded row-processing pipeline, before Pandas">
+<p>The code reads <code>datasets/tickets_raw.csv</code> using <code>csv.DictReader</code>, with UTF-8 encoding and <code>newline=""</code>. A generator normalizes the plan spelling; <code>itertools.batched</code> makes groups of at most 128 rows; a counter summarizes normalized plan values. This is the small standard-library route the learner can compare against Pandas.</p>
+<p>The exact data counts are synthetic-data properties measured by running this script. The final batch may be smaller because a fixed dataset length need not divide evenly into the chosen batch size. The maximum batch size is set in the script; that is a design bound, not a measured operating-system memory guarantee.</p>
+<codeblock src="examples/m03/pycore1_batching_csv.py" fn="ticket_rows,normalized_rows,summarize_batches" level="learning" title="The complete streamed and batched pipeline"/>
+<p>Run from <code>examples/m03</code> with <code>python pycore1_batching_csv.py</code>; outside an activated virtual environment on Windows, use <code>py pycore1_batching_csv.py</code>.</p>
+<output id="m03/pycore1_batching_csv"/>
+<p>For Meridian cleaning rules—duplicate handling, timestamps, missing values and unit corrections—see the later Pandas lessons. Counting plans alone is deliberately not presented as data cleaning.</p>
+</meridian>
+</step>
+
+<step id="mistakes" title="Common mistakes: lazy does not mean magic">
+<ul>
+<li><strong>Exhausting the generator early.</strong> Passing it to <code>list()</code> consumes it; a second pass needs a fresh generator.</li>
+<li><strong>Assuming a comprehension is lazy.</strong> List, dict and set comprehensions build their full result container.</li>
+<li><strong>Using an infinite iterator without a limit.</strong> Tools such as <code>count</code> can run forever; use a stopping condition or <code>islice</code>.</li>
+<li><strong>Calling <code>next()</code> without considering exhaustion.</strong> It raises <code>StopIteration</code> at the end; a <code>for</code> loop handles this for you.</li>
+<li><strong>Keeping all batches.</strong> If the consumer appends every batch into a list, the pipeline is no longer bounded by the current batch.</li>
+<li><strong>Using a clever comprehension for side effects.</strong> A normal loop communicates side effects and error paths more clearly.</li>
+<li><strong>Claiming a benchmark from object size.</strong> <code>getsizeof</code> is shallow, while <code>tracemalloc</code> is not total process memory; measure the question you mean.</li>
+<li><strong>Confusing a file's line count with CSV records.</strong> Quoted fields can contain newlines; use the CSV parser rather than splitting file lines yourself.</li>
+</ul>
+<callout type="note" title="What the memory experiment does and does not show">
+<p>It shows that constructing and retaining the eager list for this fixed integer sequence uses more traced allocation than creating a generator that has not been advanced. It does not compare equal amounts of completed work, measure total process memory, or prove that generators are always the right choice.</p></callout>
+</step>
+
+<step id="proscons" title="The trade-off is memory shape versus convenience">
+<div class="cols-2"><div class="card"><h4>Advantages</h4><ul><li>Processes a file without loading every parsed row at once.</li><li>Composes small transforms with consumers such as counters or batch loops.</li><li>Can stop early when only the first matches are needed.</li><li>Uses language and standard-library features with no additional dependencies.</li></ul></div><div class="card"><h4>Disadvantages</h4><ul><li>One-shot consumption and deferred work can make debugging less obvious.</li><li>Some consumers require a complete collection and will allocate it anyway.</li><li>Per-item Python processing may be slower than specialized array operations.</li><li>Batch size is another parameter to choose and validate for the workload.</li></ul></div></div>
+<p>Generators and standard-library iterators have no GPU or service cost. They use ordinary CPU and some object memory. They are unnecessary for a small list that you need to sort, index repeatedly, or display in full; materialize a list when those operations are part of the requirement.</p>
+</step>
+
+<step id="alternatives" title="Choose between loop, comprehension, generator and array">
+<div class="table-wrap"><table><thead><tr><th>Use</th><th>When</th><th>Cost or limit</th></tr></thead><tbody>
+<tr><td>Explicit loop</td><td>Control flow, side effects, validation, logging, exceptions or state are important.</td><td>More lines; often easiest to debug.</td></tr>
+<tr><td>List/dict/set comprehension</td><td>One simple transform or filter into a collection you need to keep.</td><td>Eager: allocates the full result.</td></tr>
+<tr><td>Generator expression/function</td><td>One-pass incremental work; downstream can consume each result immediately.</td><td>Stateful and exhaustible; may obscure when work occurs.</td></tr>
+<tr><td><code>itertools</code></td><td>Composing common iterator transformations such as batching or chaining.</td><td>Learn consumption semantics; some tools buffer.</td></tr>
+<tr><td>NumPy array</td><td>Large numeric data where vectorized operations fit the problem.</td><td>Usually materializes array data; more concepts and a dependency.</td></tr>
+<tr><td>Pandas DataFrame</td><td>Labelled tables, joins, grouping, missing-value operations and analysis.</td><td>Common workflows load tabular data into memory and add a dependency.</td></tr>
+</tbody></table></div>
+<p>For the supplied ticket file, both the Python streaming counter and Pandas are reasonable teaching approaches: one exposes iteration and memory shape; the other is more convenient for table analysis. The next step in Meridian uses Pandas for the broader cleaning and summarization job.</p>
+</step>
+
+<step id="interview" title="Interview questions and answers">
+<qa level="fundamental" q="What is the difference between an iterable and an iterator?">
+<p>An iterable can provide an iterator when asked, commonly through <code>iter(value)</code>. An iterator supplies successive values through <code>next()</code> and keeps its current position. A list is iterable and can provide a fresh iterator; a generator is itself an iterator and is normally consumed once.</p></qa>
+<qa level="fundamental" q="What does yield do?">
+<p>A generator function returns a generator object when called. When advanced, it runs until <code>yield</code>, returns that value to its caller, and pauses with local state preserved. The next request resumes after the yield. At completion, the iterator signals exhaustion with <code>StopIteration</code>.</p></qa>
+<qa level="intermediate" q="Why might a generator use less memory than a list?">
+<p>A list comprehension builds and retains every output element; a generator computes an output when requested and holds its execution state instead of the complete result. The advantage depends on the consumer also processing incrementally. If it calls <code>list(generator)</code>, it retains all outputs. A shallow object-size comparison also excludes referenced objects.</p></qa>
+<qa level="intermediate" q="When is a comprehension worse than an explicit loop?">
+<p>When its clauses hide several decisions, side effects, error handling, logging or state changes. A comprehension is a compact expression for a simple transformation; a loop names the steps and supports breakpoints or early exits. Prefer the form that makes the work easiest to review and debug.</p></qa>
+<qa level="advanced" q="Does streaming a CSV guarantee the process uses constant memory?">
+<p>No. A reader can yield one row at a time, but the consumer may store all rows, and parsers or transformations may retain their own state. Batching bounds the application's current group if it is processed and discarded; the source, runtime and output still use memory. Measure the actual system when a memory limit matters.</p></qa>
+<qa level="advanced" q="How is a Python generator like and unlike a Java Stream?">
+<p>Both can represent deferred processing over a sequence and avoid materializing an intermediate collection. A generator is a Python iterator with next-value and exhaustion behavior; a Java Stream has a pipeline API with intermediate and terminal operations. A generator function's body pauses at yield, while the Stream API describes operations over a source. Similar motivation does not imply the same API contract.</p></qa>
+</step>
+
+<step id="exercise" title="Hands-on exercise: count plans with a bounded row pipeline">
+<p>Use <code>datasets/tickets_raw.csv</code> as input. Write a script that reads rows with <code>csv.DictReader</code>, uses <code>encoding="utf-8"</code> and <code>newline=""</code>, normalizes <code>plan</code> by trimming and lower-casing, groups rows into batches, and prints counts by plan. Do not import Pandas or read the whole file with <code>read_text()</code>. Use a pathlib path anchored to the script location.</p>
+<p>The reference solution is <code>examples/m03/solutions/pycore1_iterators_generators_comprehensions.py</code>. Run from <code>examples/m03</code> with <code>python solutions/pycore1_iterators_generators_comprehensions.py</code>, or <code>py solutions/pycore1_iterators_generators_comprehensions.py</code> outside an active environment on Windows. Its output is captured below.</p>
+<output id="m03/pycore1_iterators_generators_comprehensions"/>
+<p>Explain how batching differs from loading the entire CSV into a list, and what happens if you append every batch to a second list. The counts describe this synthetic file only.</p>
+</step>
+
+<step id="senior" title="Senior perspective: streaming is an end-to-end property">
+<callout type="senior" title="Inspect the consumer, not just the generator">
+<p>A pipeline is only bounded if every stage remains bounded. Ask what the CSV parser yields, whether a transform changes record size, what the batcher buffers, whether the consumer discards work, and whether a logging or retry layer retains full records. A generator-shaped function alone does not guarantee safe memory use.</p></callout>
+<ul>
+<li><strong>Keep iterator semantics in the API.</strong> Say whether a parameter can be iterated more than once, whether it is consumed, and who owns it.</li>
+<li><strong>Prefer repeatable sources when callers need repeatability.</strong> Accept a collection or a factory if multiple passes are part of the contract.</li>
+<li><strong>Choose batch size from downstream constraints.</strong> The script's batch cap is a teaching choice, not a universal throughput recommendation.</li>
+<li><strong>Measure with the right instrument.</strong> Shallow object size, traced allocations, process resident memory and runtime are different questions.</li>
+<li><strong>Do not optimize away clarity.</strong> A clear loop is often the production choice for ingestion, validation and error handling.</li>
+</ul>
+<p>Next, the NumPy lessons will show where vectorized arrays replace explicit per-row work, and Pandas will show why a table abstraction helps with analysis.</p>
+</step>

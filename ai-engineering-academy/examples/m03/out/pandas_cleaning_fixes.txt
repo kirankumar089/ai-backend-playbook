@@ -1,0 +1,32 @@
+rows in: 2080
+
+== fix 1: plan -> strip spaces, lower-case (decision: the 12 spellings are 3 plans) ==
+distinct plan values now: 3 | counts: {'free': 1129, 'pro': 694, 'enterprise': 257}
+
+== fix 2: parse dates by separator, not by guess ==
+unparsed rows left: 0
+
+== fix 3: exact duplicate rows -> drop (decision: a double-submitted form) ==
+dropped: 60 rows
+
+== fix 4: repeated ticket_id -> keep the first (decision: we cannot know which channel is right) ==
+dropped: 20 rows
+
+== fix 5: negative first_response_min -> missing (decision: impossible, so it is not data) ==
+set to NaN: 6 rows on 6 distinct tickets
+
+== fix 6: satisfaction == 9 -> missing (decision: sentinel for 'declined to answer') ==
+set to NaN: 88 rows
+
+== fix 7: resolution_hours far above its priority's median -> divide by 60 (decision: minutes as hours) ==
+median resolution_hours per priority: {'high': 11.6, 'low': 60.4, 'normal': 30.7, 'urgent': 3.9}
+rows over 10x their priority's median: 12 tickets: ['T-00086', 'T-00345', 'T-00404', 'T-00842', 'T-01156', 'T-01183', 'T-01296', 'T-01550', 'T-01560', 'T-01760', 'T-01785', 'T-01974']
+max resolution_hours after the fix: 324.34
+
+== after all fixes ==
+rows out: 2000 | distinct ticket ids: 2000
+missing values that remain, on purpose:
+  first_response_min: 106
+  resolution_hours: 267
+  satisfaction: 1276
+  country: 60

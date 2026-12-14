@@ -1,0 +1,31 @@
+TOY 3D: text is mapped to a point; nearest article by dot product
+query=[0.9, 0.1, 0.0]
+  refund           dot=0.900
+  payment return   dot=0.740
+  password reset   dot=0.100
+  weather report   dot=0.000
+nearest=refund; coordinates are invented only to make geometry visible
+GloVe stand-in: dimensions=50; vocabulary=69609
+nearest to refund: refunds(0.919), payment(0.811), reimbursement(0.766), payments(0.757), fees(0.751)
+nearest to payment: payments(0.927), compensation(0.853), pay(0.840), fees(0.837), refund(0.811)
+nearest to king: prince(0.824), queen(0.784), ii(0.775), emperor(0.774), son(0.767)
+nearest to queen: princess(0.852), lady(0.805), elizabeth(0.787), king(0.784), prince(0.782)
+nearest to dog: cat(0.922), dogs(0.851), horse(0.791), puppy(0.775), pet(0.772)
+cosine(king,queen)=0.784
+cosine(refund,payment)=0.811
+cosine(refund,weather)=0.104
+order failure: words_used=['dog', 'bites', 'man']; cosine(dog bites man, man bites dog)=1.000
+OOV failure: text='SSO onboarding login'; words_used=['login']; coverage=(1, 3); zero_vector=False
+polysemy limit: bank vector is one stored vector; cosine(bank, river)=0.414; cosine(bank, money)=0.636
+corpus paraphrase q18: 'What information belongs on the paperwork for revenue reporting?'
+  question content words and the number of corpus documents containing each: {'information': 3, 'belongs': 0, 'paperwork': 0, 'revenue': 0, 'reporting': 1}
+  gold MKB-002 keyword hits: 0 of 5; keyword-count rank among 32 docs: 16
+  evidence sentence in the gold doc: The billing profile accepts a legal entity name, billing address, Tax ID
+  GloVe-average top3: [('MKB-002', 0.89), ('MKB-031', 0.884), ('MKB-001', 0.875)]; gold rank: 1 at 0.890
+  zero shared vocabulary with the gold document, yet dense vectors rank it first; scores are stand-in-only
+memory arithmetic for 1,000,000 float32 vectors (decimal MB):
+  dim=  50: 200 MB (0.20 GB)
+  dim= 384: 1,536 MB (1.54 GB)
+  dim= 768: 3,072 MB (3.07 GB)
+  dim=1536: 6,144 MB (6.14 GB)
+Dimension means numbers per text; these sizes are arithmetic, not claims about any model.

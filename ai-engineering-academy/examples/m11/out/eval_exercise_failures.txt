@@ -1,0 +1,17 @@
+failure report over all 64 questions (crude proxies; every list is measurable):
+  answer-correct      31  q05, q06, q09, q10, q14, q15, q17, q20, q21, q22, q23, q24, ...
+  citation-recall<1   25  q06, q15, q20, q21, q22, q23, q28, q30, q33, q41, q42, q43, ...
+  refusal-correct     11  q18, q19, q25, q37, q57, q58, q59, q60, q61, q62, q63
+  faithfulness         5  q18, q19, q25, q37, q56
+
+pick one flagged question and diagnose it:
+--- q58: What is the monthly Enterprise subscription price in dollars?
+    label: (none - unanswerable)   gold: none
+    RETRIEVAL: no gold document exists; coverage 5/5 content words
+    CONTEXT  : ['MKB-011', 'MKB-001', 'MKB-002']
+    GENERATION: answered: Meridian's monthly availability target is 99. [MKB-011#0]
+    VERDICT  : FAIL at GENERATION (abstention): answered a question the corpus cannot answer - see gallery failure 'unanswerable, answered' / eval_generation_failures.py
+
+the report said 'answered an unanswerable question'; the diagnosis says: FAIL at GENERATION (abstention): answered a question the corpus cannot answer - see gallery failure 'unanswerable, answered' / eval_generation_failures.py
+-> the report finds HOW MANY; the diagnosis finds WHERE. Both are needed, and both
+   are deterministic - rerun them after any change and diff the lists.

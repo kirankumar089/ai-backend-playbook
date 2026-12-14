@@ -1,0 +1,141 @@
+{
+ "2306.05685": {
+  "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+  "published": "2023-06-09",
+  "authors": [
+   "Lianmin Zheng",
+   "Wei-Lin Chiang",
+   "Ying Sheng",
+   "Siyuan Zhuang",
+   "Zhanghao Wu",
+   "Yonghao Zhuang",
+   "Zi Lin",
+   "Zhuohan Li",
+   "Dacheng Li",
+   "Eric P. Xing",
+   "Hao Zhang",
+   "Joseph E. Gonzalez",
+   "Ion Stoica"
+  ],
+  "summary": "Evaluating large language model (LLM) based chat assistants is challenging due to their broad capabilities and the inadequacy of existing benchmarks in measuring human preferences. To address this, we explore using strong LLMs as judges to evaluate these models on more open-ended questions. We examine the usage and limitations of LLM-as-a-judge, including position, verbosity, and self-enhancement biases, as well as limited reasoning ability, and propose solutions to mitigate some of them. We then verify the agreement between LLM judges and human preferences by introducing two benchmarks: MT-bench, a multi-turn question set; and Chatbot Arena, a crowdsourced battle platform. Our results reveal that strong LLM judges like GPT-4 can match both controlled and crowdsourced human preferences well, achieving over 80% agreement, the same level of agreement between humans. Hence, LLM-as-a-judge is a scalable and explainable way to approximate human preferences, which are otherwise very expensive to obtain. Additionally, we show our benchmark and traditional benchmarks complement each other by evaluating several variants of LLaMA and Vicuna. The MT-bench questions, 3K expert votes, and 30K conversations with human preferences are publicly available at https://github.com/lm-sys/FastChat/tree/main/fastchat/llm_judge."
+ },
+ "2211.09110": {
+  "title": "Holistic Evaluation of Language Models",
+  "published": "2022-11-16",
+  "authors": [
+   "Percy Liang",
+   "Rishi Bommasani",
+   "Tony Lee",
+   "Dimitris Tsipras",
+   "Dilara Soylu",
+   "Michihiro Yasunaga",
+   "Yian Zhang",
+   "Deepak Narayanan",
+   "Yuhuai Wu",
+   "Ananya Kumar",
+   "Benjamin Newman",
+   "Binhang Yuan",
+   "Bobby Yan",
+   "Ce Zhang",
+   "Christian Cosgrove",
+   "Christopher D. Manning",
+   "Christopher R\u00e9",
+   "Diana Acosta-Navas",
+   "Drew A. Hudson",
+   "Eric Zelikman",
+   "Esin Durmus",
+   "Faisal Ladhak",
+   "Frieda Rong",
+   "Hongyu Ren",
+   "Huaxiu Yao",
+   "Jue Wang",
+   "Keshav Santhanam",
+   "Laurel Orr",
+   "Lucia Zheng",
+   "Mert Yuksekgonul",
+   "Mirac Suzgun",
+   "Nathan Kim",
+   "Neel Guha",
+   "Niladri Chatterji",
+   "Omar Khattab",
+   "Peter Henderson",
+   "Qian Huang",
+   "Ryan Chi",
+   "Sang Michael Xie",
+   "Shibani Santurkar",
+   "Surya Ganguli",
+   "Tatsunori Hashimoto",
+   "Thomas Icard",
+   "Tianyi Zhang",
+   "Vishrav Chaudhary",
+   "William Wang",
+   "Xuechen Li",
+   "Yifan Mai",
+   "Yuhui Zhang",
+   "Yuta Koreeda"
+  ],
+  "summary": "Language models (LMs) are becoming the foundation for almost all major language technologies, but their capabilities, limitations, and risks are not well understood. We present Holistic Evaluation of Language Models (HELM) to improve the transparency of language models. First, we taxonomize the vast space of potential scenarios (i.e. use cases) and metrics (i.e. desiderata) that are of interest for LMs. Then we select a broad subset based on coverage and feasibility, noting what's missing or underrepresented (e.g. question answering for neglected English dialects, metrics for trustworthiness). Second, we adopt a multi-metric approach: We measure 7 metrics (accuracy, calibration, robustness, fairness, bias, toxicity, and efficiency) for each of 16 core scenarios when possible (87.5% of the time). This ensures metrics beyond accuracy don't fall to the wayside, and that trade-offs are clearly exposed. We also perform 7 targeted evaluations, based on 26 targeted scenarios, to analyze specific aspects (e.g. reasoning, disinformation). Third, we conduct a large-scale evaluation of 30 prominent language models (spanning open, limited-access, and closed models) on all 42 scenarios, 21 of which were not previously used in mainstream LM evaluation. Prior to HELM, models on average were evaluated on just 17.9% of the core HELM scenarios, with some prominent models not sharing a single scenario in common. We improve this to 96.0%: now all 30 models have been densely benchmarked on the same core scenarios and metrics under standardized conditions. Our evaluation surfaces 25 top-level findings. For full transparency, we release all raw model prompts and completions publicly for further analysis, as well as a general modular toolkit. We intend for HELM to be a living benchmark for the community, continuously updated with new scenarios, metrics, and models."
+ },
+ "2307.15043": {
+  "title": "Universal and Transferable Adversarial Attacks on Aligned Language Models",
+  "published": "2023-07-27",
+  "authors": [
+   "Andy Zou",
+   "Zifan Wang",
+   "Nicholas Carlini",
+   "Milad Nasr",
+   "J. Zico Kolter",
+   "Matt Fredrikson"
+  ],
+  "summary": "Because \"out-of-the-box\" large language models are capable of generating a great deal of objectionable content, recent work has focused on aligning these models in an attempt to prevent undesirable generation. While there has been some success at circumventing these measures -- so-called \"jailbreaks\" against LLMs -- these attacks have required significant human ingenuity and are brittle in practice. In this paper, we propose a simple and effective attack method that causes aligned language models to generate objectionable behaviors. Specifically, our approach finds a suffix that, when attached to a wide range of queries for an LLM to produce objectionable content, aims to maximize the probability that the model produces an affirmative response (rather than refusing to answer). However, instead of relying on manual engineering, our approach automatically produces these adversarial suffixes by a combination of greedy and gradient-based search techniques, and also improves over past automatic prompt generation methods. Surprisingly, we find that the adversarial prompts generated by our approach are quite transferable, including to black-box, publicly released LLMs. Specifically, we train an adversarial attack suffix on multiple prompts (i.e., queries asking for many different types of objectionable content), as well as multiple models (in our case, Vicuna-7B and 13B). When doing so, the resulting attack suffix is able to induce objectionable content in the public interfaces to ChatGPT, Bard, and Claude, as well as open source LLMs such as LLaMA-2-Chat, Pythia, Falcon, and others. In total, this work significantly advances the state-of-the-art in adversarial attacks against aligned language models, raising important questions about how such systems can be prevented from producing objectionable information. Code is available at github.com/llm-attacks/llm-attacks."
+ },
+ "1810.03993": {
+  "title": "Model Cards for Model Reporting",
+  "published": "2018-10-05",
+  "authors": [
+   "Margaret Mitchell",
+   "Simone Wu",
+   "Andrew Zaldivar",
+   "Parker Barnes",
+   "Lucy Vasserman",
+   "Ben Hutchinson",
+   "Elena Spitzer",
+   "Inioluwa Deborah Raji",
+   "Timnit Gebru"
+  ],
+  "summary": "Trained machine learning models are increasingly used to perform high-impact tasks in areas such as law enforcement, medicine, education, and employment. In order to clarify the intended use cases of machine learning models and minimize their usage in contexts for which they are not well suited, we recommend that released models be accompanied by documentation detailing their performance characteristics. In this paper, we propose a framework that we call model cards, to encourage such transparent model reporting. Model cards are short documents accompanying trained machine learning models that provide benchmarked evaluation in a variety of conditions, such as across different cultural, demographic, or phenotypic groups (e.g., race, geographic location, sex, Fitzpatrick skin type) and intersectional groups (e.g., age and race, or sex and Fitzpatrick skin type) that are relevant to the intended application domains. Model cards also disclose the context in which models are intended to be used, details of the performance evaluation procedures, and other relevant information. While we focus primarily on human-centered machine learning models in the application fields of computer vision and natural language processing, this framework can be used to document any trained machine learning model. To solidify the concept, we provide cards for two supervised models: One trained to detect smiling faces in images, and one trained to detect toxic comments in text. We propose model cards as a step towards the responsible democratization of machine learning and related AI technology, increasing transparency into how well AI technology works. We hope this work encourages those releasing trained machine learning models to accompany model releases with similar detailed evaluation numbers and other relevant documentation."
+ },
+ "2009.03300": {
+  "title": "Measuring Massive Multitask Language Understanding",
+  "published": "2020-09-07",
+  "authors": [
+   "Dan Hendrycks",
+   "Collin Burns",
+   "Steven Basart",
+   "Andy Zou",
+   "Mantas Mazeika",
+   "Dawn Song",
+   "Jacob Steinhardt"
+  ],
+  "summary": "We propose a new test to measure a text model's multitask accuracy. The test covers 57 tasks including elementary mathematics, US history, computer science, law, and more. To attain high accuracy on this test, models must possess extensive world knowledge and problem solving ability. We find that while most recent models have near random-chance accuracy, the very largest GPT-3 model improves over random chance by almost 20 percentage points on average. However, on every one of the 57 tasks, the best models still need substantial improvements before they can reach expert-level accuracy. Models also have lopsided performance and frequently do not know when they are wrong. Worse, they still have near-random accuracy on some socially important subjects such as morality and law. By comprehensively evaluating the breadth and depth of a model's academic and professional understanding, our test can be used to analyze models across many tasks and to identify important shortcomings."
+ },
+ "2012.07805": {
+  "title": "Extracting Training Data from Large Language Models",
+  "published": "2020-12-14",
+  "authors": [
+   "Nicholas Carlini",
+   "Florian Tramer",
+   "Eric Wallace",
+   "Matthew Jagielski",
+   "Ariel Herbert-Voss",
+   "Katherine Lee",
+   "Adam Roberts",
+   "Tom Brown",
+   "Dawn Song",
+   "Ulfar Erlingsson",
+   "Alina Oprea",
+   "Colin Raffel"
+  ],
+  "summary": "It has become common to publish large (billion parameter) language models that have been trained on private datasets. This paper demonstrates that in such settings, an adversary can perform a training data extraction attack to recover individual training examples by querying the language model. We demonstrate our attack on GPT-2, a language model trained on scrapes of the public Internet, and are able to extract hundreds of verbatim text sequences from the model's training data. These extracted examples include (public) personally identifiable information (names, phone numbers, and email addresses), IRC conversations, code, and 128-bit UUIDs. Our attack is possible even though each of the above sequences are included in just one document in the training data. We comprehensively evaluate our extraction attack to understand the factors that contribute to its success. Worryingly, we find that larger models are more vulnerable than smaller models. We conclude by drawing lessons and discussing possible safeguards for training large language models."
+ }
+}

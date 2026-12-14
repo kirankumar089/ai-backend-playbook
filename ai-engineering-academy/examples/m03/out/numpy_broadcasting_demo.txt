@@ -1,0 +1,42 @@
+Broadcast shape cases:
+(3,) + (3,) -> (3,)
+(2, 3) + (3,) -> (2, 3)
+(2, 1) + (1, 3) -> (2, 3)
+(3,) + (3, 1) -> (3, 3)
+(2, 3) + () -> (2, 3)
+(0, 3) + (1, 3) -> (0, 3)
+(2, 3) + (2,) -> FAIL: shape mismatch: objects cannot be broadcast to a single shape.  Mismatch is between arg 0 with shape (2, 3) and arg 1 with shape (2,).
+(2, 3) + (4,) -> FAIL: shape mismatch: objects cannot be broadcast to a single shape.  Mismatch is between arg 0 with shape (2, 3) and arg 1 with shape (4,).
+(3,) + (3, 2) -> FAIL: shape mismatch: objects cannot be broadcast to a single shape.  Mismatch is between arg 0 with shape (3,) and arg 1 with shape (3, 2).
+(2, 3) + (4, 1) -> FAIL: shape mismatch: objects cannot be broadcast to a single shape.  Mismatch is between arg 0 with shape (2, 3) and arg 1 with shape (4, 1).
+(1, 3) + (3, 1) -> (3, 3)
+(2, 1, 3) + (4, 1) -> (2, 4, 3)
+silent outer-add shape: (3, 3)
+silent outer-add result: [[11, 21, 31], [12, 22, 32], [13, 23, 33]]
+explicit row + column shapes: (1, 3) (3, 1)
+explicit outer-add: [[11, 21, 31], [12, 22, 32], [13, 23, 33]]
+broadcast view shape: (2, 3)
+source: [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11]]
+basic slice: [[1, 2], [5, 6], [9, 10]] shares: True
+integer-array selection: [[1, 2], [5, 6], [9, 10]] shares: False
+boolean selection: [0, 2, 4, 6, 8, 10]
+ix_ selection: [[1, 3], [9, 11]]
+take_along_axis: [[0, 1], [4, 5], [8, 9]]
+stack shape: (2, 4)
+concatenate shape: (3, 4)
+split shapes: [(1, 4), (1, 4), (1, 4)]
+sort rows: [[1, 3, 4], [2, 5, 6]]
+argsort indices: [3, 1, 4, 0, 2]
+unique values: [1, 2, 7] counts: [1, 2, 2]
+means shape without keepdims: (2,)
+means shape with keepdims: (2, 1) centered shape: (2, 3)
+centered rows: [[-1.0, 0.0, 1.0], [-1.0, 0.0, 1.0]]
+left @ right: [[19.0, 22.0], [43.0, 50.0]]
+transpose shape: (2, 2) transpose: [[1.0, 3.0], [2.0, 4.0]]
+norm of [3, 4]: 5.0
+solve result: [1.6, 1.8] check: True
+einsum: compact notation for combining indexed array values; optional, not needed here
+five-ticket loop distance matrix: [[0.0, 4.123, 64.529, 5.477, 57.228], [4.123, 0.0, 60.737, 9.0, 53.498], [64.529, 60.737, 0.0, 67.335, 7.681], [5.477, 9.0, 67.335, 0.0, 59.875], [57.228, 53.498, 7.681, 59.875, 0.0]]
+five-ticket broadcast agrees: True
+five-ticket broadcast distance matrix: [[0.0, 4.123, 64.529, 5.477, 57.228], [4.123, 0.0, 60.737, 9.0, 53.498], [64.529, 60.737, 0.0, 67.335, 7.681], [5.477, 9.0, 67.335, 0.0, 59.875], [57.228, 53.498, 7.681, 59.875, 0.0]]
+machine-specific timing for 100 repetitions: loops 0.001459 s; broadcasting 0.000212 s

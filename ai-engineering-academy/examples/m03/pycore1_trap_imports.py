@@ -1,0 +1,3 @@
+import pycore1_import_side_effect_module
+import pycore1_import_side_effect_module
+print("value:", pycore1_import_side_effect_module.VALUE)

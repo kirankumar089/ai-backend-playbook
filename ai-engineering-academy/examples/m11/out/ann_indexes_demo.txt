@@ -1,0 +1,19 @@
+recall@3 hand check: exact={a,b,c}, approximate={b,c,d}; shared=2; recall=2/3
+computed example=0.667 (two shared out of three)
+12 hand-sized points; start centers [0,0], [5,5], [10,0]
+cluster centers=[[0.18, 0.1], [5.18, 5.1], [10.18, 0.1]]
+cluster members=[[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11]]
+query=[0.15,0.15] nearest cluster=0; nprobe=1 visits members=[[0, 1, 2, 3]]
+FAISS 1.16.1; random vectors N=20000; dimension=50; queries=100; k=10; OMP threads=1
+recall@k = (returned item ids shared with exact top k) / k; average across query rows
+IVFFlat nlist=100 nprobe= 1: recall@10=0.1020; query_ms_each=0.0050; build_included=no
+IVFFlat nlist=100 nprobe= 4: recall@10=0.2840; query_ms_each=0.0041; build_included=no
+IVFFlat nlist=100 nprobe=16: recall@10=0.6150; query_ms_each=0.0122; build_included=no
+IVFFlat training+add build_seconds=0.0183; trained=True; ntotal=20000
+IVFFlat vector memory arithmetic=4,000,000 bytes; excludes centroids and index overhead
+HNSW M=16 efSearch= 16: recall@10=0.4500; query_ms_each=0.0351; build_seconds=0.3692
+HNSW M=16 efSearch= 64: recall@10=0.8010; query_ms_each=0.0254; build_seconds=0.3692
+HNSW M=16 efSearch=128: recall@10=0.9270; query_ms_each=0.0553; build_seconds=0.3692
+IndexFlatIP exact: recall@10=1.0000; query_ms_each=0.0556; add_build_seconds=0.0004
+IndexFlatIP vector storage arithmetic: 4,000,000 bytes (4.0 decimal MB), excluding index overhead
+synthetic random data and author Mac only; timings and accuracy are not production claims

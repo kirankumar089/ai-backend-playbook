@@ -1,0 +1,1 @@
+{"capabilities": {"streaming": false}, "defaultInputModes": ["text"], "defaultOutputModes": ["text"], "description": "Sorts Meridian support tickets into urgent and not urgent", "name": "meridian-triage", "skills": [{"description": "Classify one ticket", "id": "classify", "name": "classify", "tags": ["triage"]}], "version": "1.0.0"}

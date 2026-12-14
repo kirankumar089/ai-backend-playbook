@@ -1,0 +1,6 @@
+dataset=2 cases; runner=RuleAgentModel; assertion=expected substring; candidate=hallucinate
+before {"id": "ticket", "pass": true, "status": "done", "steps": 2}
+before {"id": "policy", "pass": true, "status": "done", "steps": 2}
+comparison policy: 1->0
+CI gate: FAIL (exit 1)
+Six parts: dataset, runner, assertions, per-case JSON, comparison report, CI exit status.

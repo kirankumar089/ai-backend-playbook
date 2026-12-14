@@ -1,0 +1,18 @@
+case 1: recovers on the third attempt (fake clock, seeded jitter)
+    attempt 1 failed: simulated outage on call 1 -> sleep 0.090 s (limit 0.20)
+    attempt 2 failed: simulated outage on call 2 -> sleep 0.224 s (limit 0.40)
+    result: {'ticket_id': 'T-00105', 'priority': 'high'}
+    calls made: 3
+    sleeps recorded: [0.09, 0.224]
+    fake total wait: 0.314 s
+    asserts on the recorded waits: PASS (no real sleep happened)
+
+case 2: never recovers -> RuntimeError chained from the last failure
+    attempt 1 failed: simulated outage -> sleep 0.090 s (limit 0.20)
+    attempt 2 failed: simulated outage -> sleep 0.224 s (limit 0.40)
+    caught: gave up after 3 attempts
+    direct cause: TicketServiceError: simulated outage
+    sleeps recorded: [0.09, 0.224]
+
+case 3: the decorator did not eat the function's identity
+    fetch_ticket.__name__ = 'fetch_ticket' (tracebacks, loggers and help() print this name)

@@ -1,0 +1,5 @@
+429 twice, max_retries=2: attempts=3 (1 + 2 retries), took 1.47s
+with Retry-After: 0.1  : attempts=3, took 0.21s (header honoured over default backoff)
+max_retries=0, 429      : raises RateLimitError, status_code=429, attempts=1
+max_retries=0, 500      : raises InternalServerError, status_code=500, attempts=1
+400 from oversized prompt: raises BadRequestError, status_code=400 -- a retry cannot help

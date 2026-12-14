@@ -1,0 +1,32 @@
+
+1 Anthropic client: POST /v1/messages   (headers the library sent: {"content-type": "application/json", "authorization": "Bearer sk-offline-no-real-key", "anthropic-version": "2026-10-21"})
+  model = <model-id>
+  system = You are the Meridian support assistant. Be terse.
+  messages = [{"role": "user", "content": "a customer says the site is down"}]
+  max_tokens = 64
+  reply: stop_reason=end_turn text='Urgent.' usage=19+2 tokens
+
+2 OpenAI client: POST /v1/chat/completions   (headers the library sent: {"authorization": "Bearer sk-offline-no-real-key", "content-type": "application/json"})
+  model = <model-id>
+  messages = [{"role": "system", "content": "You are the Meridian support assistant. Be terse."}, {"role": "user", "content": "a customer says the site is down"}]
+  reply: choices[0].message.content='Urgent.' usage=19+2 tokens (total 21)
+
+2b OpenAI client, role 'developer': POST /v1/chat/completions   (headers the library sent: {"authorization": "Bearer sk-offline-no-real-key", "content-type": "application/json"})
+  messages = [{"role": "developer", "content": "You are the Meridian support assistant. Be terse."}, {"role": "user", "content": "a customer says the site is down"}]
+  reply: 'Urgent.'  (the stand-in treats developer like system)
+
+3 Ollama shape (httpx): POST /api/chat   (headers the library sent: {"content-type": "application/json"})
+  model = fake-ticket-assistant
+  messages = [{"role": "system", "content": "You are the Meridian support assistant. Be terse."}, {"role": "user", "content": "a customer says the site is down"}]
+  stream = False
+  reply: message.content='Urgent.' done=True prompt_eval_count=19 eval_count=2
+
+The stand-in's reply depends on the system prompt's WORDS (its rules are regexes):
+  system='You are the Meridian support assistant. Be terse.'
+  -> 'Urgent.'
+  system='You are the Meridian support assistant. Be friendly and warm.'
+  -> 'Thanks for reaching out! That sounds urgent, and I am escalating it right now.'
+  system='You are the Meridian support assistant.'
+  -> 'This ticket looks urgent.'
+  The three replies are hand-written in scenarios.py, matched by regex over the system text.
+  A real model follows instructions imperfectly; that is not demonstrated by a stand-in.

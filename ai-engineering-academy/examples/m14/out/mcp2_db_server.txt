@@ -1,0 +1,6 @@
+top_tickets(2) : isError=False text={   "id": "T-00001",   "subject": "subject 1" }
+bad status      : isError=True  text=Error executing tool top_tickets: status must be one of ('open', 'closed'), got 'deleted'
+schema resource : CREATE TABLE tickets (id TEXT, subject TEXT, status TEXT)
+
+[stderr]
+Tool 'top_tickets' failed: "Error executing tool top_tickets: status must be one of ('open', 'closed'), got 'deleted'"

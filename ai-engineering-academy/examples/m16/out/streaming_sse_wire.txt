@@ -1,0 +1,27 @@
+status: 200 content-type: text/event-stream; charset=utf-8
+--- exactly these bytes travel on the wire (blank line ends each event) ---
+'event: piece'
+'data: {"index": 0, "text": "This "}'
+'id: 0'
+''
+'event: piece'
+'data: {"index": 1, "text": "ticket "}'
+'id: 1'
+''
+'event: piece'
+'data: {"index": 2, "text": "looks "}'
+'id: 2'
+''
+'event: piece'
+'data: {"index": 3, "text": "urgent."}'
+'id: 3'
+''
+'event: usage'
+'data: {"input_tokens": 14, "output_tokens": 5}'
+'id: usage'
+''
+': stream complete'
+''
+--- what a client assembles from that wire ---
+answer: 'This ticket looks urgent.'
+usage : {"input_tokens": 14, "output_tokens": 5}

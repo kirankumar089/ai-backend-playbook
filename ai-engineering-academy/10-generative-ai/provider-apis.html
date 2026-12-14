@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The OpenAI, Anthropic and Gemini APIs side by side · AI Engineering Academy</title>
+<meta name="description" content="Provider SDKs share familiar ideas—messages, generated text and usage—but they are not one interchangeable wire protocol. Compare verified request shapes, then run real OpenAI and Anthropic clients against an entirely local scripted server to learn integration mechanics with no API key, network, GPU or spend.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 10 · GenAI Engineering</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m10/genai-landscape"><a href="genai-landscape.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Generative vs predictive AI, and the shape of an LLM application<span class="nav-meta">2 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/prompting"><a href="prompting.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>Prompt engineering: system prompts, few-shot and reasoning prompts<span class="nav-meta">3 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/structured-outputs"><a href="structured-outputs.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Structured outputs and JSON mode<span class="nav-meta">2.5 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/function-tool-calling"><a href="function-tool-calling.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Function calling and tool calling<span class="nav-meta">3 h · phase 2</span></span></a></li><li class="nav-item current" data-lesson="m10/provider-apis"><a href="provider-apis.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>The OpenAI, Anthropic and Gemini APIs side by side<span class="nav-meta">3 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/hugging-face-ollama"><a href="hugging-face-ollama.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Hugging Face and running local models with Ollama<span class="nav-meta">3 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/serving-litellm-vllm"><a href="serving-litellm-vllm.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>vLLM, LiteLLM and when to use an API or a local model<span class="nav-meta">2.5 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/multimodal-speech"><a href="multimodal-speech.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>Multimodal AI, speech-to-text and text-to-speech<span class="nav-meta">2.5 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/diffusion-images"><a href="diffusion-images.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Diffusion models and Stable Diffusion fundamentals<span class="nav-meta">3 h · backfill</span></span></a></li><li class="nav-item" data-lesson="m10/audio-video-generation"><a href="audio-video-generation.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Audio and video generation<span class="nav-meta">2 h · backfill</span></span></a></li><li class="nav-item" data-lesson="m10/project-llm-chatbot"><a href="project-llm-chatbot.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">11</span><span>Project: an LLM chatbot with a local and a hosted backend<span class="nav-meta">4 h · phase 2</span></span></a></li><li class="nav-item" data-lesson="m10/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 2</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item current"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 10</a></span><span>Lesson 5 of 11</span></p><h1>The OpenAI, Anthropic and Gemini APIs side by side</h1><p class="lede">Provider SDKs share familiar ideas—messages, generated text and usage—but they are not one interchangeable wire protocol. Compare verified request shapes, then run real OpenAI and Anthropic clients against an entirely local scripted server to learn integration mechanics with no API key, network, GPU or spend.</p><div class="meta-row"><span class="pill accent">3 h study + practice</span><span class="pill">Module 10 · GenAI Engineering</span><span class="pill green">Phase 2</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Compare one logical system-plus-user request across Anthropic Messages, OpenAI Chat Completions, Ollama chat and the installed Gemini library shape.</li><li>Find documented text and usage fields, authentication and streaming caveats without guessing missing details.</li><li>Use real Anthropic and OpenAI clients locally for plain responses, streams, typed errors, timeout and retries.</li><li>Build a small provider protocol, account for usage, redact request logs and reason about canonical cache keys.</li><li>Keep credentials out of source and distinguish API-shape tests from real provider behavior.</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> Complete <a href="prompting.html">Prompting</a>, <a href="structured-outputs.html">Structured outputs</a> and the Module 9 token and inference lessons. This offline guide uses the installed SDKs only with <code>FakeServer</code> on loopback. Its real-provider block is illustrative and is not run.</p></header>
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">Provider APIs are contracts, not interchangeable names</h2>
+<p>A provider API is the HTTP contract your application uses to send input and receive a response. SDKs wrap requests and responses with convenient objects, but their message shapes, system-instruction placement, response fields, usage names and streaming behavior differ.</p>
+<p>Compare the same logical request: system instruction "You are a ticket helper" and one user message asking for an urgent ticket assessment. The table uses only fields read from the primary documentation. Gemini's details come from the installed <code>google-genai</code> library's types and source, not a readable documentation page; runnable examples do not import that library.</p>
+<div class="table-wrap"><table><thead><tr><th>API</th><th>Request path and fields</th><th>System instruction</th><th>Response text and usage</th></tr></thead><tbody>
+<tr><td>Anthropic Messages</td><td><code>POST /v1/messages</code>; <code>model</code>, <code>max_tokens</code>, <code>messages</code> with <code>role</code>/<code>content</code></td><td>Top-level <code>system</code></td><td><code>content</code> list of blocks; text block field <code>text</code>. Usage: <code>input_tokens</code>, <code>output_tokens</code>.</td></tr>
+<tr><td>OpenAI Chat Completions</td><td><code>POST /v1/chat/completions</code>; <code>model</code>, <code>messages</code></td><td>A system-role message with <code>content</code></td><td><code>choices[0].message.content</code>. Usage: <code>prompt_tokens</code>, <code>completion_tokens</code>, <code>total_tokens</code>.</td></tr>
+<tr><td>Ollama <code>/api/chat</code></td><td><code>POST /api/chat</code>; <code>model</code>, <code>messages</code>, <code>stream</code></td><td>Messages list with role/content entries</td><td><code>message.content</code>, <code>done</code>; may include usage-like evaluation counts.</td></tr>
+<tr><td>Gemini, installed-library shape</td><td>Content list of <code>Content{role, parts}</code>; library REST path pattern <code>{model}:generateContent</code></td><td><code>GenerateContentConfig.system_instruction</code></td><td><code>candidates</code> and <code>usage_metadata</code> with prompt, candidate and total token counts.</td></tr>
+</tbody></table></div>
+<div class="callout note"><p class="callout-title">Sources and scope</p><p>Anthropic, OpenAI and Ollama fields come from the providers' primary documentation, read 12–13 December 2026 (see the sources page). Gemini's names come from installed <code>google-genai</code> 3.9.0 types and source, not its docs. This compares shapes; it does not claim provider behavior is interchangeable.</p></div>
+<div class="callout warn"><p class="callout-title">What the stand-in does not show</p><p>FakeServer returns a hand-written scenario, not a real language model. It does not demonstrate real hallucinations, reasoning or answer quality, instruction-following, refusal behavior, prompt sensitivity, real provider errors, timing, pricing or limits. It demonstrates request/response shapes and how installed clients parse this local stand-in.</p></div>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Inspect the contract before writing an adapter</h2>
+<p>Providers may represent the same idea differently. Anthropic uses a top-level system field and content blocks; OpenAI Chat Completions uses messages and places generated text at a choice; Ollama returns a message object. A wrapper can hide differences only if it preserves the behavior your application needs.</p>
+<p>Know where your data goes and where the answer is. Know whether streaming yields incremental chunks, which usage fields are observable and how authentication is sent. A missing verified field is not permission to infer it from another provider. Gemini's request and authentication information here is library-derived because its docs site redirected and could not be read.</p>
+<p>The local stand-in lets you exercise the application boundary without contacting a provider. The real client serializes a request and parses the stand-in response. You learn SDK mechanics without implying that a provider service was contacted.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">One application, several provider adapters</h2>
+<p>A service can hide provider details behind a small boundary. A <code>Protocol</code> declares an application operation; adapters map it to individual SDKs. Business code can depend on a stable shape while retaining explicit provider-specific features where needed.</p>
+<p>This is not magic. If the interface exposes only text and usage totals, application code cannot rely on provider-specific tools or metadata hidden by the adapter. A lowest-common-denominator interface can simplify one use case but lose streaming, structured-output, error or usage details. Keep provider-specific capabilities available when required.</p>
+<p>Every runnable call here is offline. FakeServer binds to <code>127.0.0.1</code>, is started inside the script and returns the hand-written scenario. No model is downloaded.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">Read request, response, usage and streaming separately</h2>
+<p>The endpoint is only one part of the contract. The request also contains a model identifier (use <code>&lt;model-id&gt;</code> in generic examples), input messages and API-specific settings. Response text can live somewhere different from request content. Usage names differ too: Anthropic's input/output fields and OpenAI's prompt/completion/total fields must be mapped intentionally.</p>
+<p>Authentication is separate. The documented OpenAI request uses <code>Authorization: Bearer &lt;key&gt;</code>; the Anthropic SDK request observed against FakeServer sends <code>authorization: Bearer &lt;key&gt;</code> and <code>anthropic-version</code>. The local request log captures these so the demo can redact them before printing. That SDK observation describes a local SDK request, not an additional provider-doc claim.</p>
+<p>Anthropic's Python SDK provides <code>client.messages.stream(...)</code> as a context manager with <code>text_stream</code> and <code>get_final_message()</code>. OpenAI streaming yields chunks with <code>choices[0].delta.content</code>. FakeServer implements server-sent events (SSE) for those two routes. Ollama streams by default unless <code>stream</code> is false, but its docs did not state a delimiter; FakeServer uses one JSON object per line for its Ollama stand-in. That delimiter is our choice, not a quoted Ollama requirement.</p>
+<p>The table is not a guarantee that all listed information is equally documented. Gemini fields and auth header <code>x-goog-api-key</code> are observations from installed-library types and source, not a readable documentation page. No Gemini base URL is shown.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+    A[&quot;Application asks for streaming completion&quot;] --&gt;|&quot;stream request&quot;| B{&quot;Which adapter?&quot;}
+    B --&gt;|&quot;messages.stream(...)&quot;| C[&quot;Anthropic SDK context manager&quot;]
+    B --&gt;|&quot;stream=True&quot;| D[&quot;OpenAI SDK iterator&quot;]
+    C --&gt;|&quot;text_stream chunks&quot;| E[&quot;Append text pieces&quot;]
+    D --&gt;|&quot;choices[0].delta.content chunks&quot;| E
+    E --&gt;|&quot;completed text&quot;| F[&quot;Return or forward application output&quot;]" role="img" aria-label="Streaming consumption stays adapter-specific"></div><noscript><pre>flowchart TB
+    A["Application asks for streaming completion"] --&gt;|"stream request"| B{"Which adapter?"}
+    B --&gt;|"messages.stream(...)"| C["Anthropic SDK context manager"]
+    B --&gt;|"stream=True"| D["OpenAI SDK iterator"]
+    C --&gt;|"text_stream chunks"| E["Append text pieces"]
+    D --&gt;|"choices[0].delta.content chunks"| E
+    E --&gt;|"completed text"| F["Return or forward application output"]</pre></noscript></div><figcaption><strong>Streaming consumption stays adapter-specific.</strong> The application requests a stream, each installed SDK exposes its own iteration interface, and each chunk contributes text to an application buffer. Arrows label the request and the yielded data; FakeServer serves local SSE for these two SDK routes.</figcaption></figure>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">From request creation to bounded application behavior</h2>
+<p>Construct a request and enforce budgets; the adapter sends it through an SDK; the application consumes text or stream, reads usage and decides whether to cache or retry; then it returns a result. Each step has distinct failure modes.</p>
+<p>For identical requests, caching can avoid repeated work when policy allows. A cache key must include all fields that affect the response and its visibility. Omitting the system instruction, tenant, history, model, sampling settings or output limit can reuse a response for the wrong request or user. Canonical serialization solves object-key ordering only; it does not make sharing safe.</p>
+<p>The installed Anthropic (2.20.0) and OpenAI (3.68.0) Python SDKs retry, by default, up to two times: the source of each has a <code>_should_retry</code> method that returns true for HTTP 408, 409, 429 and any status of 500 or more (and for a response carrying the header <code>x-should-retry: true</code>), and connection failures are retried as well. A 400 is not on that list. Even a timeout retry can repeat a state-changing operation, so request replay safety and idempotency are application design questions. Sources and date are listed in the report.</p>
+<p>Usage fields let an application count provider-reported input and output units per request and aggregate by tenant. They are not prices by themselves. A production budget maps usage to current pricing and applies a policy limit; this demo reports token units and a toy ceiling, not money.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">Map one logical call to distinct wire contracts</h2>
+<p>This schematic focuses on system-instruction placement and generated-text location. Each route uses the verified field names; Gemini is explicitly library-derived.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 900 486" role="img" aria-label="An application request with a system prompt and a user message goes to an adapter layer. The Anthropic adapter sends POST /v1/messages with a top-level system field and receives content blocks plus input and output token counts. The OpenAI adapter sends POST /v1/chat/completions with a system-role message and receives choices text plus prompt, completion and total token counts. Both go to the local FakeServer, a scripted ticket assistant, and both adapters return text plus normalized usage to the application." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="pa1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<rect x="300" y="14" width="300" height="46" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="450" y="34" text-anchor="middle" font-weight="700">Application request</text><text x="450" y="51" text-anchor="middle" font-size="11.5" fill-opacity="0.75">one system prompt + one user message</text>
+
+<rect x="60" y="106" width="300" height="56" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="210" y="128" text-anchor="middle" font-weight="700">Anthropic adapter</text><text x="210" y="146" text-anchor="middle" font-size="11.5" fill-opacity="0.75">system goes in a top-level field</text>
+<rect x="540" y="106" width="300" height="56" rx="7" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="690" y="128" text-anchor="middle" font-weight="700">OpenAI adapter</text><text x="690" y="146" text-anchor="middle" font-size="11.5" fill-opacity="0.75">system goes in a message with role system</text>
+<path d="M400 60 V84 H210 V104" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#pa1)"/>
+<path d="M500 60 V84 H690 V104" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#pa1)"/>
+<text x="150" y="80" text-anchor="middle" font-size="11.5">complete(text)</text>
+<text x="750" y="80" text-anchor="middle" font-size="11.5">complete(text)</text>
+
+<rect x="60" y="226" width="300" height="46" rx="7" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.4" stroke-dasharray="5 4"/>
+<text x="210" y="246" text-anchor="middle" font-size="12.5">the real Anthropic SDK</text><text x="210" y="262" text-anchor="middle" font-size="11.5" fill-opacity="0.75">builds and sends the HTTP request</text>
+<rect x="540" y="226" width="300" height="46" rx="7" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.4" stroke-dasharray="5 4"/>
+<text x="690" y="246" text-anchor="middle" font-size="12.5">the real OpenAI SDK</text><text x="690" y="262" text-anchor="middle" font-size="11.5" fill-opacity="0.75">builds and sends the HTTP request</text>
+<line x1="210" y1="162" x2="210" y2="224" stroke="currentColor" stroke-width="1.6" marker-end="url(#pa1)"/>
+<line x1="690" y1="162" x2="690" y2="224" stroke="currentColor" stroke-width="1.6" marker-end="url(#pa1)"/>
+
+<g style="color:var(--accent)"><rect x="280" y="352" width="340" height="56" rx="8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="2"/></g>
+<text x="450" y="374" text-anchor="middle" font-weight="700">Local FakeServer</text><text x="450" y="392" text-anchor="middle" font-size="11.5" fill-opacity="0.8">scripted ticket assistant, 127.0.0.1</text>
+<path d="M210 272 V330 H340 V350" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#pa1)"/>
+<path d="M690 272 V330 H560 V350" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#pa1)"/>
+<text x="206" y="304" text-anchor="end" font-size="11.5">POST /v1/messages</text>
+<text x="694" y="304" font-size="11.5">POST /v1/chat/completions</text>
+
+<text x="450" y="432" text-anchor="middle" font-size="12" font-weight="600">the reply comes back along the same two paths, in two different shapes:</text>
+<text x="450" y="451" text-anchor="middle" font-size="11.5">Anthropic: content blocks, usage.input_tokens and usage.output_tokens</text>
+<text x="450" y="469" text-anchor="middle" font-size="11.5">OpenAI: choices[0].message.content, usage.prompt_tokens, completion_tokens, total_tokens</text>
+</svg></div><figcaption><strong>Provider request and response boundaries.</strong> One logical request enters your adapter layer and leaves as two different HTTP requests to the same local server. Each response has a different shape for the text and for the usage counters, and each adapter maps its response back to the same normalized result. Every arrow names what crosses the boundary.</figcaption></figure>
+<p>Do not extend this diagram to claim runnable Gemini or Ollama details. Their documented shapes appear in the table, but the runnable client tests here use only Anthropic and OpenAI.</p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">Adapters translate at a service boundary</h2>
+<p>Think of a Java service integrating two payment gateways. Domain code asks for a payment operation; an adapter translates it to a gateway request, parses the response and maps errors. Provider adapters similarly translate messages, text, usage, streams and errors.</p>
+<p>The analogy breaks because model output is not a deterministic payment result, and a normalized text string can hide important distinctions. An adapter may also lose error details useful for retries. Keep the interface as narrow as needed but preserve provider-specific behavior when your application depends on it.</p>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">Hand-calculate a per-tenant usage budget</h2>
+<p>Suppose an Anthropic-shaped usage record reports <code>input_tokens = 30</code> and <code>output_tokens = 10</code>. Add them: 40 usage units. Suppose an OpenAI-shaped record reports <code>prompt_tokens = 30</code>, <code>completion_tokens = 10</code> and <code>total_tokens = 40</code>. Its stated total is also 40.</p>
+<p>If these two synthetic requests belong to one tenant, adding input and output for each gives 80 units. Against a toy application ceiling of 100, that leaves 20. This is arithmetic on hypothetical fields, not provider pricing or a claim about token counts across providers. The stand-in counter is crude; real tokenization and pricing must be checked with the provider's current information.</p>
+<p>A cache-key check is similar: canonicalize all relevant request fields, then hash the canonical text. Reordering object keys should keep the key; changing a system instruction should change it. Omitting a meaningful field can create a false hit; including tenant or isolation context prevents unsafe sharing.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Run real SDK code without contacting a provider</h2>
+<p>Both adapters implement a small Protocol. They send requests to a local FakeServer, not a provider. The Anthropic client's <code>base_url</code> is the server; OpenAI's is the server plus <code>/v1</code>, matching how the demo script configures its clients. Each client gets the literal <code>offline-placeholder</code> so it can form a local request. This is not a key and never leaves loopback.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">Two adapters behind a small interface</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>class ChatProvider(Protocol):
+    def complete(self, text: str) -&gt; tuple[str, dict[str, int]]: ...
+
+class AnthropicAdapter:
+    def __init__(self, base_url):
+        self.client = anthropic.Anthropic(api_key="offline-placeholder", base_url=base_url, max_retries=0)
+
+    def complete(self, text):
+        response = self.client.messages.create(
+            model="fake-ticket-assistant", max_tokens=80,
+            system="You are a ticket helper.", messages=[{"role": "user", "content": text}],
+        )
+        return response.content[0].text, {
+            "input_tokens": response.usage.input_tokens,
+            "output_tokens": response.usage.output_tokens,
+        }
+
+    def stream_text(self, text):
+        with self.client.messages.stream(
+            model="fake-ticket-assistant", max_tokens=80,
+            system="You are a ticket helper.", messages=[{"role": "user", "content": text}],
+        ) as stream:
+            return "".join(stream.text_stream)
+
+class OpenAIAdapter:
+    def __init__(self, base_url):
+        self.client = openai.OpenAI(api_key="offline-placeholder", base_url=base_url + "/v1", max_retries=0)
+
+    def complete(self, text):
+        response = self.client.chat.completions.create(
+            model="fake-ticket-assistant",
+            messages=[{"role": "system", "content": "You are a ticket helper."}, {"role": "user", "content": text}],
+        )
+        usage = {
+            "prompt_tokens": response.usage.prompt_tokens,
+            "completion_tokens": response.usage.completion_tokens,
+            "total_tokens": response.usage.total_tokens,
+        }
+        return response.choices[0].message.content, usage
+
+    def stream_text(self, text):
+        chunks = self.client.chat.completions.create(
+            model="fake-ticket-assistant",
+            messages=[{"role": "system", "content": "You are a ticket helper."}, {"role": "user", "content": text}],
+            stream=True,
+        )
+        return "".join(chunk.choices[0].delta.content or "" for chunk in chunks)
+
+def canonical_key(request):
+    """Hash a canonical encoding so object key order does not split cache entries."""
+    canonical = json.dumps(request, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+def redact_request(record):
+    """Never print authentication header contents from the wire log."""
+    headers = dict(record["headers"])
+    for name in ("authorization", "x-api-key"):
+        if name in headers:
+            headers[name] = "&lt;redacted&gt;"
+    return {"path": record["path"], "headers": headers, "body_keys": sorted(record["body"])}
+
+def token_total(provider, usage):
+    if provider == "anthropic":
+        return usage["input_tokens"] + usage["output_tokens"]
+    return usage["prompt_tokens"] + usage["completion_tokens"]</code></pre></div>
+<p>The complete demo captures scripted replies, streaming text, safe request-log summaries, usage arithmetic, canonical cache checks, injected retries, timeout and typed error. Authentication header values are redacted before output. No key is printed.</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run the offline client examples</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m10
+python apis_provider_demo.py
+python solutions/apis_provider_exercise.py</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>anthropic plain: This ticket looks urgent.
+anthropic usage fields: input_tokens,output_tokens
+anthropic stream: This ticket looks urgent.
+openai plain: This ticket looks urgent.
+openai usage fields: completion_tokens,prompt_tokens,total_tokens
+openai stream: This ticket looks urgent.
+redacted wire: {"body_keys": ["max_tokens", "messages", "model", "system"], "headers": {"anthropic-version": "2026-10-21", "authorization": "&lt;redacted&gt;", "content-type": "application/json"}, "path": "/v1/messages"}
+redacted wire: {"body_keys": ["messages", "model"], "headers": {"authorization": "&lt;redacted&gt;", "content-type": "application/json"}, "path": "/v1/chat/completions"}
+tenant token units: 40 of 100
+canonical cache hit after key reordering: True
+canonical cache miss after prompt change: True
+key scan: 2 Python files checked; findings: 0 synthetic canary detected: True
+Anthropic injected 429 then retry: end_turn local attempts: 3
+OpenAI injected 500 then retry: local attempts: 2
+OpenAI slow local response: APITimeoutError; first attempt timed out: True
+OpenAI oversized prompt: BadRequestError status: 400 code: context_length_exceeded</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, anthropic 2.20.0, openai 3.68.0, macOS (Apple silicon).</div></div><div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>solution: local adapter returned the scripted ticket reply
+solution: usage total is positive: True
+solution: authorization is redacted: True
+solution: canonical cache key ignores object key order</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>These outputs come from real installed SDK clients talking to the academy's local FakeServer. This proves the client libraries parse the stand-in shapes; it does not prove a real provider returned the same bytes or scripted text.</p>
+<div class="callout warn"><p class="callout-title">Local retry test, not provider behavior</p><p>The injected 429 and 500 responses are generated by this lesson's FakeServer wrapper. Attempt counts exercise installed SDK retry behavior against synthetic responses; they do not establish a real provider's retry-after policy, availability or exact error bodies. A local 400 parses as a typed error but is not a provider guarantee.</p></div>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">Credentials, usage logs, caches and retry policy</h2>
+<p>Never put a provider key in source or an example. A real program loads it from the environment or an approved secret store; do not print it, include it in reports or commit it. Runnable code here uses a local-only placeholder and never reads a real key.</p>
+<div class="code-block" data-lang="python"><div class="code-bar"><span class="code-title">Not run here: this is what it looks like with a real key</span><span class="level conceptual">Conceptual example</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code># Not run here: requires a real provider setup and is not executed.
+import os
+import anthropic
+
+client = anthropic.Anthropic(
+    api_key=os.environ["ANTHROPIC_API_KEY"],
+    # No base_url: the SDK uses its real provider endpoint.
+)
+response = client.messages.create(
+    model="&amp;lt;model-id&amp;gt;", max_tokens=128,
+    system="You are a ticket helper.",
+    messages=[{"role": "user", "content": "Summarize this ticket."}],
+)</code></pre></div>
+<p>The request field names come from the Anthropic Messages documentation. This code is explicitly <strong>Not run here</strong>, uses a placeholder model identifier and is not captured. Offline code uses only the local address and placeholder credential. Pricing, limits and model names change often: read the provider's page on the day you use it.</p>
+<p>OpenAI's documented auth shape is <code>Authorization: Bearer &lt;key&gt;</code>. The installed SDK example uses <code>openai.OpenAI(api_key=..., base_url=...)</code> pointed locally. Real code would load the key from an environment variable and omit the local base URL, but no such call is run. Gemini's <code>x-goog-api-key</code> header is only an installed-library observation, not a docs statement.</p>
+<p>A pre-commit-style scanner may catch some key-like strings but cannot replace a secret store or revocation. The demo scans this lesson's own scripts (the files named apis_*.py in its folder) and tests a synthetic canary constructed at runtime; it prints neither canary nor any matching content. Ignore rules and staged-change review are additional safeguards.</p>
+<p>Cache only when request identity, tenant isolation, privacy, freshness and side effects permit. Hash a canonical request that includes all answer-affecting fields. Do not cache a tool execution as if it were a pure text completion. A retry policy distinguishes transient errors from malformed requests, bounds attempts and considers whether a write is safe to replay.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: provider boundary for the chatbot</h2>
+<p>Meridian stage 6 is the chatbot, and stage 11 adds tools. Keep message assembly, provider adaptation, usage accounting, key management and response validation distinct. The service enforces a tenant budget using provider-reported usage; a token count is not money.</p>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Meridian stages 6 and 11: chatbot and tools</header><p>The local adapters are a starting boundary for Stage 6. For Stage 11, tools may not fit a lowest-common-denominator interface: expose an explicit capability or provider-specific method instead of pretending every provider has identical tool fields. Keep a trace with redacted headers, normalized usage, provider identity and policy outcome; customer prompts and tool outputs require a deliberate logging policy.</p></div>
+<p>Keep credentials outside source. Define tenant accounting and cache isolation before using a cache. The local fake proves none of the provider-specific pricing, terms, geography, context limits or model quality.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+    U[&quot;Tenant request&quot;] --&gt;|&quot;identity + prompt&quot;| A[&quot;Application boundary&quot;]
+    A --&gt;|&quot;selected SDK request&quot;| P[&quot;Provider adapter&quot;]
+    P --&gt;|&quot;request / response&quot;| S[&quot;SDK and endpoint&quot;]
+    S --&gt;|&quot;text + provider usage fields&quot;| P
+    P --&gt;|&quot;normalized text + usage&quot;| A
+    A --&gt;|&quot;tenant usage increment&quot;| B[&quot;Budget counter&quot;]
+    A --&gt;|&quot;redacted event; no auth secret&quot;| L[&quot;Protected trace store&quot;]
+    A --&gt;|&quot;response after policy check&quot;| U" role="img" aria-label="A provider call with tenant accounting and redaction"></div><noscript><pre>flowchart TB
+    U["Tenant request"] --&gt;|"identity + prompt"| A["Application boundary"]
+    A --&gt;|"selected SDK request"| P["Provider adapter"]
+    P --&gt;|"request / response"| S["SDK and endpoint"]
+    S --&gt;|"text + provider usage fields"| P
+    P --&gt;|"normalized text + usage"| A
+    A --&gt;|"tenant usage increment"| B["Budget counter"]
+    A --&gt;|"redacted event; no auth secret"| L["Protected trace store"]
+    A --&gt;|"response after policy check"| U</pre></noscript></div><figcaption><strong>A provider call with tenant accounting and redaction.</strong> The application scopes a request to a tenant, sends it through an adapter, then records normalized usage and a redacted trace before returning text. Every arrow labels the request, response or protected event.</figcaption></figure>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">API integration mistakes</h2>
+<ul><li><strong>Assuming one response field.</strong> Anthropic text is in content blocks, OpenAI text is at a choice message, Ollama text is at message.content. Parse the actual contract.</li><li><strong>Treating usage as interchangeable.</strong> Map documented fields intentionally; token counts are not prices.</li><li><strong>Assuming retries are harmless.</strong> Retried requests can repeat operations. Writes need replay safety and often idempotency.</li><li><strong>Printing raw request logs.</strong> They contain authentication-related headers. Redact before display.</li><li><strong>Reusing a cache key for different requests.</strong> Omitting system prompt, tenant, history or generation parameters can return a wrong or unauthorized answer.</li><li><strong>Calling a fake a provider test.</strong> Successful parsing proves only that the installed library accepted this stand-in shape.</li><li><strong>Assuming stream delimiters.</strong> The stand-in uses SSE for two routes and one JSON object per line for its Ollama route; the Ollama docs do not specify that delimiter.</li><li><strong>Hardcoding key or model identifier.</strong> Load secrets from an environment or managed store; check current model names and pricing when using a provider.</li></ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">A unified interface trades coupling for lost capabilities</h2>
+<div class="cols-2"><div class="card"><h4>Benefits</h4><ul><li>Less coupling to one SDK for a basic text operation.</li><li>One place to normalize selected text and usage fields.</li><li>Both adapters can be tested offline.</li><li>Provider-specific changes can be localized.</li></ul></div><div class="card"><h4>Costs and limits</h4><ul><li>Advanced SDK details may leak through the abstraction.</li><li>A narrow contract can discard tools, stream metadata, finish reasons or error details.</li><li>Adapters require maintenance as contracts evolve.</li><li>Real use may incur costs and limits, which are not quantified here.</li></ul></div></div>
+<p>These examples cost local CPU time and no API spend. Real provider calls may have usage-based costs; this guide establishes no prices, free tiers, quotas, context limits, regions or latency. Read the provider's current pricing and limits. If one provider's unique capabilities dominate, its direct SDK may be simpler than a wrapper.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Choose direct SDK or adapter by need</h2>
+<p>A direct SDK suits a small application using one provider's features. A thin Protocol and adapters suit an application that needs a stable narrow boundary and wants to test multiple implementations. A broader compatibility gateway may reduce variation but adds another component and mapping trade-offs; examine what it preserves.</p>
+<p>Do not infer OpenAI tool-call field names from its Chat Completions text fields: those names were not read for this lesson, so read the current OpenAI reference. Gemini function-call part names come from installed-library types/source, not documentation. Use current primary references when implementing.</p>
+<p>Provider choice depends on required capability, data controls, operations, portability, current pricing and limits, and tested task quality. This offline guide did not compare real quality or cost, so it recommends evaluation rather than declaring a winner.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why do the Anthropic and OpenAI adapters read response text differently?</summary><div class="answer"><p>The documented response shapes differ. Anthropic Messages returns content blocks; OpenAI Chat Completions places generated text at <code>choices[0].message.content</code>. Parse the actual contract rather than assume one field.</p></div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does a successful SDK call to FakeServer prove?</summary><div class="answer"><p>It shows the installed SDK sent a request to the local stand-in and parsed its response. It does not show that a real provider returned those bytes, a real model generated that text, or cost and quality are known.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>How can usage fields support a tenant budget?</summary><div class="answer"><p>Extract the provider's documented fields, normalize their meaning for internal accounting, aggregate by tenant, then apply a policy. Usage units are not a price; money requires current provider pricing and applicable billing rules.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>What should a canonical cache key include?</summary><div class="answer"><p>Every field affecting response or visibility: messages, system prompt, provider/model identity, generation options, tool/schema context and tenant scope where appropriate. Canonical serialization stabilizes key order, but cannot fix omitted meaning.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Why can a lowest-common-denominator interface be harmful?</summary><div class="answer"><p>It can normalize text while discarding tools, streaming details, finish reasons, metadata or typed errors that the application needs. A thin abstraction is useful only when it preserves required contracts; otherwise expose explicit capabilities.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Should a 500 be retried? Should a 400?</summary><div class="answer"><p>The installed SDKs' source retries connection failures, 408, 409, 429 and 500-or-higher by default, up to two times; a 400 is not retried. A transient retry may still repeat an operation, so verify replay safety and bound attempts. The local injections do not prove provider behavior.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>What do usage fields tell you about cost?</summary><div class="answer"><p>They provide provider-specific usage counters, not a price. A cost calculation requires current pricing and applicable usage categories, which this offline guide does not assert. Check the current provider page.</p></div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Make the provider boundary safer</h2>
+<p>Work offline using <code>examples/m10/apis_provider_demo.py</code> and its reference solution; do not add a real key or call a provider.</p><ol><li>Add a request field to the canonical cache input; verify that changing it changes the hash while object-key reordering does not.</li><li>Normalize documented usage fields and apply a small tenant unit ceiling.</li><li>Inject a local error and record the SDK attempt count; explain why this does not prove provider behavior.</li><li>Inspect the request log through the redaction helper and verify the authorization value is never displayed.</li><li>Identify an API capability intentionally omitted from the Protocol and explain when an explicit provider-specific escape hatch is needed.</li></ol>
+<p>The reference solution sends one Anthropic request to FakeServer, calculates input-plus-output units, verifies header redaction and confirms canonical key-order handling.</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run the reference solution</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m10
+python solutions/apis_provider_exercise.py</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>solution: local adapter returned the scripted ticket reply
+solution: usage total is positive: True
+solution: authorization is redacted: True
+solution: canonical cache key ignores object key order</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">Prove the boundary without overstating it</h2>
+<div class="callout senior"><p class="callout-title">Treat real API behavior as a moving contract</p><p>Use the provider's current primary reference for request fields, usage, auth, streaming, limits and pricing when integrating. Pin and test the SDK version you deploy. This fact sheet is a snapshot, not an eternal guarantee.</p></div>
+<ul><li><strong>Keep secrets out of every report.</strong> Redact before logging and inspect exception/debug output as well as happy paths.</li><li><strong>Test failure classes locally.</strong> Inject timeouts, 429 and 5xx, verify typed exceptions and bounded retries; validate real operational expectations separately with approved access.</li><li><strong>Make retries replay-safe.</strong> A text request and side-effect operation do not have equal semantics. Separate them or enforce application-level idempotency.</li><li><strong>Budget usage precisely.</strong> Aggregate counters per tenant but do not call them money until current pricing is applied. Prevent cross-tenant cache or history reuse.</li><li><strong>Use interfaces with intent.</strong> Do not conceal required provider-specific tools or streaming features behind a misleading common method.</li><li><strong>Evaluate what cannot be simulated.</strong> A scripted stand-in does not answer whether a real model fits the task. Evaluate real behavior separately under approved access and policy.</li></ul>
+<p>This lesson did not compare real model quality, prices, latency, terms or limits. Pricing, limits and model names change often: read the provider's page on the day you use it.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m10/provider-apis" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="function-tool-calling.html"><span class="dir">Previous</span><span class="ttl">Function calling and tool calling</span></a><a class="next" href="hugging-face-ollama.html"><span class="dir">Next</span><span class="ttl">Hugging Face and running local models with Ollama</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

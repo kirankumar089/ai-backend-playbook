@@ -1,0 +1,3 @@
+cosines: {'refund policy': 0.8, 'password reset': 0.0, 'invoice status': 0.6, 'payment terms': 1.0}
+exact top-2 ['payment terms', 'refund policy']; approximate list keeps only ['refund policy']; recall@2 = 1/2 = 0.5
+recall here = shared IDs / k, not 'fraction of all relevant passages'; an approximate index is judged against the exact answer

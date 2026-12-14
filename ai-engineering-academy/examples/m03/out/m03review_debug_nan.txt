@@ -1,0 +1,29 @@
+the data: first-response minutes, one blank filled with np.nan
+    [240.0, 180.0, nan, 90.0, 620.0]
+
+the symptom: the dashboard prints
+    np.mean(responses)      -> nan
+    <- not an error, not a warning: the whole average is NaN because ordinary
+       floating-point operations PROPAGATE NaN - a single blank poisoned the
+       summary for 4 real measurements (see m03/numpy-arrays: 'nan propagates
+       through mean').
+
+the diagnosis: ask two questions. First, WHERE did the NaN come from - is it a
+real blank (keep it NaN) or a sentinel that leaked in (like the satisfaction 9)?
+Second, WHICH mean did the code promise: NumPy's ordinary mean (propagates NaN)
+or pandas' skip-NaN mean? Same word, two contracts:
+    df['col'].mean() (pandas) -> 282.5   <- skips NaN: the mean of 4 values
+       (pandas .sum() and .mean() skip NaN; == never matches NaN; isna() is the
+        only honest test for missing - all taught in m03/pandas-basics)
+
+the fixes, and what each one COSTS:
+    np.nanmean(responses)    -> 282.5   <- excludes NaN deliberately
+       the cost: the summary now hides how much was missing. Report it next to the
+       number: 1 of 5 values were missing.
+       (If the blank is 'not yet' - an open ticket - a plain average of what exists
+        answers a different question than the one asked; say so.)
+
+prevention: after any fillna or NaN-fill step, print isnan(arr).sum() and put the
+missing-count on the dashboard next to the average. A mean that quietly changed
+denominator is the pandas trap from m03/pandas-basics: df['body_mass_g'].mean()
+averages 342 of 344 values - a defensible number only while it is stated.

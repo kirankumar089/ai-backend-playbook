@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classes, dataclasses and type hints for AI codebases · AI Engineering Academy</title>
+<meta name="description" content="Python offers several ways to represent a record. This lesson compares plain classes, dataclasses, type hints, and dictionary-shaped records so you can choose the right boundary for model inputs, model outputs, and configuration without assuming Python has Java&#x27;s static checks.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 3 · Python</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m03/python-core-review"><a href="python-core-review.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Python fundamentals you must be fluent in<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item current" data-lesson="m03/oop-dataclasses-typehints"><a href="oop-dataclasses-typehints.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>Classes, dataclasses and type hints for AI codebases<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/iterators-generators-comprehensions"><a href="iterators-generators-comprehensions.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Iterators, generators and comprehensions<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/decorators-exceptions-files-json"><a href="decorators-exceptions-files-json.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Decorators, exceptions, file handling and JSON<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/packaging-project-layout"><a href="packaging-project-layout.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Dependencies, packaging and project layout<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/async-and-apis"><a href="async-and-apis.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Async programming and calling HTTP APIs<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/numpy-arrays"><a href="numpy-arrays.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>NumPy I: arrays, shapes and vectorisation<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/numpy-broadcasting"><a href="numpy-broadcasting.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>NumPy II: broadcasting, indexing and linear-algebra operations<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/pandas-basics"><a href="pandas-basics.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Pandas I: Series, DataFrames and selection<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/pandas-cleaning"><a href="pandas-cleaning.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Pandas II: grouping, merging and cleaning<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/matplotlib-seaborn"><a href="matplotlib-seaborn.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">11</span><span>Matplotlib and Seaborn: seeing your data<span class="nav-meta">2.5 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m03/scipy-sklearn-map"><a href="scipy-sklearn-map.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">12</span><span>SciPy and scikit-learn: what each library is for<span class="nav-meta">2 h · backfill</span></span></a></li><li class="nav-item" data-lesson="m03/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 1</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item current"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 3</a></span><span>Lesson 2 of 12</span></p><h1>Classes, dataclasses and type hints for AI codebases</h1><p class="lede">Python offers several ways to represent a record. This lesson compares plain classes, dataclasses, type hints, and dictionary-shaped records so you can choose the right boundary for model inputs, model outputs, and configuration without assuming Python has Java's static checks.</p><div class="meta-row"><span class="pill accent">2 h study + practice</span><span class="pill">Module 3 · Python</span><span class="pill green">Phase 1</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Explain which methods <code>@dataclass</code> generates and when an ordinary class is clearer</li>
+<li>Use <code>field(default_factory=...)</code> for per-instance mutable values and validate invariants in <code>__post_init__</code></li>
+<li>Annotate function inputs and outputs with built-in generics, unions and optionally <code>TypedDict</code> or <code>Protocol</code></li>
+<li>Show how static checking catches a type error while ordinary Python execution does not enforce hints</li>
+<li>Relate Python dataclasses and typed records to Java records while naming their different mutability and type-checking behavior</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> Be comfortable with functions, dictionaries, lists and basic classes from <a href="python-core-review.html">Python fundamentals</a>. Examples use only the standard library plus mypy in the shared author environment. Pydantic is not introduced here; it is a later option for validating structured model output.</p></header>
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">A record makes data shape visible</h2>
+<p>An AI application has many small pieces of data: model settings, a ticket's features, a prediction, a message, or a batch of examples. A dictionary is convenient, but the spelling of keys and required fields can become unclear as code grows. A class gives a name and a place for behavior; a dataclass offers a concise way to define a value-oriented record.</p>
+<p>In Java, a <code>record</code> is a language-level form for a value aggregate and a class may implement an interface. A Python <code>@dataclass</code> is a decorator applied to an ordinary class; it typically provides an initializer, representation and value equality. Neither should be assumed to have identical immutability or compile-time guarantees across languages.</p>
+<p>For flexible records at an API boundary, a dictionary may still be exactly right. Type hints can describe it to tools. The representation should communicate what the data is and how much validation is required, not just make code look more object-oriented.</p>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">The shape of a record is a contract, but hints are not guards</h2>
+<p>When a caller passes <code>{"score": 0.8}</code> but your function expects a ticket identifier and a score between zero and one, a plain dictionary does not explain the intended contract. A dataclass can name the fields; a <code>TypedDict</code> can type-check dictionary keys; an explicit validation method can reject invalid values.</p>
+<p>The distinction matters: Python annotations do not automatically validate incoming JSON, user data, or values passed by another program. The runtime accepts a string where the annotation says integer unless the code itself checks it. A static checker such as mypy can analyze annotated code before it runs and flag incompatible operations, but it does not make untrusted input safe at runtime.</p>
+<div class="callout misconception"><p class="callout-title">A type hint is not runtime validation</p>
+<p>Think of a hint as an API statement for readers and static-analysis tools. Use explicit checks for invariants that must hold at runtime. In a Java service, a compiler checks many declared relationships; Python leaves more of that enforcement to optional tools and runtime code.</p>
+</div>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Typed records make model boundaries easier to inspect</h2>
+<p>AI projects pass records through multiple stages: configuration chooses a model, a dataset loader creates examples, preprocessing changes fields, and inference returns a prediction. A named record clarifies which information belongs together and makes accidental key spelling changes less likely when using attributes instead of string keys.</p>
+<p>Dataclasses are especially useful for internal settings and result records when the data shape is stable. A <code>TypedDict</code> can be useful when the surrounding code naturally expects a normal dictionary, such as a JSON-like object. For an object that must provide a behavior, a Protocol describes that structural contract for static typing.</p>
+<p>These are tools for communication and static analysis; do not use them to duplicate the job of a runtime schema validator at a trust boundary. A future structured-output lesson will address that problem directly, and is linked here as a forward reference.</p>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">Dataclasses add methods to a class you define</h2>
+<p>Start with a regular class and define its initializer yourself when you need custom construction, complicated invariants or special lifecycle behavior. A dataclass reduces repetitive record code by generating methods from annotated fields. With the default options it generates <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code> if you did not define conflicting versions.</p>
+<p><code>frozen=True</code> makes assignment to a field raise <code>FrozenInstanceError</code>, which emulates read-only instances; it is not deep immutability. A field containing a list can still have that list mutated. <code>field(default_factory=list)</code> calls the factory for each instance that needs a default, avoiding a shared list.</p>
+<p>Use <code>__post_init__</code> for checks or derived fields after the generated initializer assigns fields. Here it enforces a score range. For a more complicated domain model, explicit constructors and named validation functions can be clearer than crowding all logic into a dataclass.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  A[&quot;class with annotated fields + @dataclass&quot;] --&gt;|&quot;decorator generates, once per class&quot;| B[&quot;generated __init__, __repr__, __eq__&quot;]
+  C[&quot;Prediction(score=..., tags=...)&quot;] --&gt;|&quot;constructor call&quot;| B
+  B --&gt;|&quot;fields assigned in order&quot;| D[&quot;your __post_init__ runs&quot;]
+  D --&gt;|&quot;check passes&quot;| E[&quot;instance returned to caller&quot;]
+  D --&gt;|&quot;check fails&quot;| F[&quot;ValueError raised at runtime&quot;]" role="img" aria-label="What constructing a dataclass instance runs"></div><noscript><pre>flowchart TB
+  A["class with annotated fields + @dataclass"] --&gt;|"decorator generates, once per class"| B["generated __init__, __repr__, __eq__"]
+  C["Prediction(score=..., tags=...)"] --&gt;|"constructor call"| B
+  B --&gt;|"fields assigned in order"| D["your __post_init__ runs"]
+  D --&gt;|"check passes"| E["instance returned to caller"]
+  D --&gt;|"check fails"| F["ValueError raised at runtime"]</pre></noscript></div><figcaption><strong>What constructing a dataclass instance runs.</strong> At class-definition time the decorator generates methods; at each construction the generated initializer assigns fields, then your __post_init__ decides whether the instance is returned or a ValueError is raised. Arrows label each stage.</figcaption></figure>
+<div class="code-block" data-lang="python"><div class="code-bar"><span class="code-title">The runnable dataclass and type-hint example</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>"""Dataclasses, field factories, validation, and hints in a tiny AI-style config."""
+from dataclasses import dataclass, field
+from typing import Protocol
+
+
+@dataclass(frozen=True)
+class RunConfig:
+    model_name: str
+    max_items: int = 32
+
+
+@dataclass
+class Prediction:
+    ticket_id: str
+    score: float
+    explanation: str | None = None
+    tags: list[str] = field(default_factory=list)
+
+    def __post_init__(self):
+        if not 0.0 &lt;= self.score &lt;= 1.0:
+            raise ValueError("score must be between 0 and 1")
+
+
+class HasTicketId(Protocol):
+    ticket_id: str
+
+
+def display_id(item: HasTicketId) -&gt; str:
+    return item.ticket_id
+
+
+@dataclass
+class DictConfig:
+    values: dict[str, str]
+
+
+def build_index(config: DictConfig) -&gt; dict[str, str]:
+    return config.values
+
+
+config = RunConfig("triage-demo")
+first = Prediction("T-7", 0.91, "contains outage terms")
+second = Prediction("T-8", 0.25)
+print("equal before mutation:", Prediction("T-7", 0.91, "contains outage terms") == first)
+first.tags.append("review")
+print("config:", config)
+print("first:", first)
+print("second tags are separate:", second.tags)
+print("protocol-shaped value:", display_id(first))
+odd_config = RunConfig("triage-demo", "many")
+print("hint does not coerce at runtime:", odd_config.max_items, type(odd_config.max_items).__name__)
+print("dict config:", build_index(DictConfig({"mode": "fast"})))
+try:
+    config.max_items = 64
+except AttributeError as error:
+    print("frozen assignment:", type(error).__name__)
+try:
+    Prediction("T-9", 1.2)
+except ValueError as error:
+    print("validation:", type(error).__name__, str(error))</code></pre></div>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">From annotation to checked code to runtime value</h2>
+<p>There are two distinct executions to keep separate. Mypy reads source and annotations and reports static inconsistencies; then Python runs the program and constructs ordinary objects. A type error reported by mypy does not necessarily stop Python from executing the file.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  A[&quot;Python source + annotations&quot;] --&gt;|&quot;static analysis&quot;| B[&quot;mypy checks assignability and keys&quot;]
+  B --&gt;|&quot;diagnostics for developer&quot;| C[&quot;fix source before running&quot;]
+  A --&gt;|&quot;runtime execution&quot;| D[&quot;Python constructs objects&quot;]
+  D --&gt;|&quot;explicit __post_init__ check&quot;| E[&quot;accepted object or ValueError&quot;]
+  D --&gt;|&quot;annotations alone do not coerce&quot;| F[&quot;value keeps supplied runtime type&quot;]" role="img" aria-label="Two checks at different times"></div><noscript><pre>flowchart TB
+  A["Python source + annotations"] --&gt;|"static analysis"| B["mypy checks assignability and keys"]
+  B --&gt;|"diagnostics for developer"| C["fix source before running"]
+  A --&gt;|"runtime execution"| D["Python constructs objects"]
+  D --&gt;|"explicit __post_init__ check"| E["accepted object or ValueError"]
+  D --&gt;|"annotations alone do not coerce"| F["value keeps supplied runtime type"]</pre></noscript></div><figcaption><strong>Two checks at different times.</strong> The static checker reads source and hints before runtime; Python executes the code and performs only the explicit validation written into the program. Arrows label source, report and runtime data flow.</figcaption></figure>
+<p>Run <code>python pycore1_mypy_demo.py</code> from the examples folder. Its script invokes the installed mypy module against an intentionally incorrect example, prints the real diagnostics and returns normally so the capture can record them. The error file is not imported by the lesson's normal examples.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>mypy exit code: 1
+pycore1_mypy_bad_example.py:10: error: Unsupported operand types for + ("int" and "str")  [operator]
+pycore1_mypy_bad_example.py:14: error: TypedDict "Ticket" has no key "not_a_key"  [typeddict-item]
+Found 2 errors in 1 file (checked 1 source file)</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>This measured output shows two checks mypy caught in this particular source file: adding text to a numeric total and referencing a key absent from a TypedDict definition. It demonstrates those checker diagnostics, not the complete set of errors mypy can find.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">Choose the record shape to match the boundary</h2>
+<p>The three forms below have different guarantees. A dataclass gives you attributes and optionally generated value behavior; a TypedDict stays a normal dictionary while documenting expected keys for static tools; a plain dictionary has no declared schema. None is runtime validation without code to perform it.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 900 280" role="img" aria-label="Three record choices: dataclass instance with attributes and generated methods; TypedDict dictionary checked statically; ordinary dictionary with arbitrary keys. All flow to a consumer." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:900px">
+<defs><marker id="rec-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="20" y="22" width="245" height="170" rx="10" fill="currentColor" fill-opacity=".03" stroke="currentColor" stroke-opacity=".4"/><text x="142" y="50" text-anchor="middle" font-weight="700">Dataclass</text><text x="142" y="82" text-anchor="middle">Prediction(ticket_id, score)</text><text x="142" y="110" text-anchor="middle">fields -&gt; attributes</text><text x="142" y="136" text-anchor="middle">generated repr / equality</text><text x="142" y="166" text-anchor="middle">runtime checks only if coded</text>
+<rect x="328" y="22" width="245" height="170" rx="10" fill="currentColor" fill-opacity=".03" stroke="currentColor" stroke-opacity=".4"/><text x="450" y="50" text-anchor="middle" font-weight="700">TypedDict</text><text x="450" y="82" text-anchor="middle">dict with declared keys</text><text x="450" y="110" text-anchor="middle">keys -&gt; dictionary access</text><text x="450" y="136" text-anchor="middle">mypy checks shape</text><text x="450" y="166" text-anchor="middle">no runtime schema validation</text>
+<rect x="635" y="22" width="245" height="170" rx="10" fill="currentColor" fill-opacity=".03" stroke="currentColor" stroke-opacity=".4"/><text x="757" y="50" text-anchor="middle" font-weight="700">Plain dict</text><text x="757" y="82" text-anchor="middle">any keys and values</text><text x="757" y="110" text-anchor="middle">keys -&gt; dictionary access</text><text x="757" y="136" text-anchor="middle">no declared shape</text><text x="757" y="166" text-anchor="middle">runtime checks only if coded</text>
+<rect x="320" y="225" width="260" height="40" rx="7" fill="var(--accent)" fill-opacity=".12" stroke="var(--accent)"/><text x="450" y="250" text-anchor="middle" font-weight="700">consumer: reads fields / keys</text>
+<line x1="142" y1="192" x2="365" y2="223" stroke="currentColor" marker-end="url(#rec-arr)"/><text x="231" y="221" font-size="10">attribute access</text>
+<line x1="450" y1="192" x2="450" y2="223" stroke="currentColor" marker-end="url(#rec-arr)"/><text x="460" y="213" font-size="10">key access</text>
+<line x1="757" y1="192" x2="535" y2="223" stroke="currentColor" marker-end="url(#rec-arr)"/><text x="663" y="221" font-size="10">key access</text>
+</svg></div><figcaption><strong>Record shape options.</strong> Input records can be represented in three ways; arrows indicate how consumers access them, and callouts distinguish generated structure, static-only expectations and unconstrained keys.</figcaption></figure>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">Dataclass as a Java record, with Python-specific rules</h2>
+<p>A Java record provides generated accessors named after its components and value-oriented methods under Java's rules. A Python dataclass instead creates normal fields that are usually accessed as <code>obj.field</code>, plus generated initializer, representation and equality methods by default. Python dataclasses are mutable by default; use <code>frozen=True</code> to prevent reassignment, with the earlier caveat about nested objects.</p>
+<p>A Protocol is closer to an interface in intent but not in the same enforcement model: static checkers can accept an object structurally when it supplies the required attributes, even if it never declares that it implements the Protocol. This is static duck typing. A runtime Protocol check, when enabled, checks presence of attributes only and does not validate method signatures or types.</p>
+<p>A dictionary typed as <code>TypedDict</code> is like telling a static checker the shape of a JSON-like object, but the runtime value is still a plain dict. It is not a constructor that validates external JSON. For robust external validation or structured model output, link forward to <a href="../10-generative-ai/structured-outputs.html">structured outputs and JSON mode</a>, which covers runtime schemas later.</p>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">By hand: reason about fields, defaults and equality</h2>
+<p>Read the captured run. First create two identical <code>Prediction</code> instances. Their fields match, so generated equality reports true. Append a tag to one instance; the second still has an empty tag list because each call to <code>default_factory=list</code> made a distinct list.</p>
+<p>Then pass the string <code>"many"</code> to a field annotated as an integer. Python stores a string; the hint did not coerce or reject it. A frozen config rejects assignment to its field. Finally, the explicit score comparison in <code>__post_init__</code> rejects 1.2 with <code>ValueError</code>. The enforcement comes from our code, not from the type hint.</p>
+<p>These are separate mechanisms: generated value methods, factory defaults, a frozen assignment guard, and handwritten invariant validation. Don't credit one mechanism for what another did.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>equal before mutation: True
+config: RunConfig(model_name='triage-demo', max_items=32)
+first: Prediction(ticket_id='T-7', score=0.91, explanation='contains outage terms', tags=['review'])
+second tags are separate: []
+protocol-shaped value: T-7
+hint does not coerce at runtime: many str
+dict config: {'mode': 'fast'}
+frozen assignment: FrozenInstanceError
+validation: ValueError score must be between 0 and 1</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Use hints for the standard shapes AI code carries</h2>
+<p>The built-in forms <code>list[str]</code>, <code>dict[str, float]</code> and <code>tuple[str, int]</code> describe common containers. A union such as <code>str | None</code> says a value may be either string or absent. Use annotations on function boundaries first; annotating every temporary can add noise.</p>
+<p>Use <code>TypedDict</code> for a JSON-like dictionary when keys are part of the API, and <code>Protocol</code> for a behavior required by a function. Both inform static tools. A protocol has no runtime checking by default; even <code>@runtime_checkable</code> only checks attribute presence, not correctness of signatures.</p>
+<p>The small mypy example uses <code>python -m mypy file.py</code> so it runs through the active interpreter's environment. The demo script uses <code>sys.executable</code> to invoke mypy against its sibling bad-example source. Mypy 2.4.1 is the version in this academy's shared authoring environment; version-specific claims are not needed to run the lesson. On the learner's Windows installation, mypy must first be available in that virtual environment.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">Configuration, validated record, Protocol and dictionary type</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>@dataclass(frozen=True)
+class RunConfig:
+    model_name: str
+    max_items: int = 32
+
+@dataclass
+class Prediction:
+    ticket_id: str
+    score: float
+    explanation: str | None = None
+    tags: list[str] = field(default_factory=list)
+
+    def __post_init__(self):
+        if not 0.0 &lt;= self.score &lt;= 1.0:
+            raise ValueError("score must be between 0 and 1")
+
+class HasTicketId(Protocol):
+    ticket_id: str
+
+@dataclass
+class DictConfig:
+    values: dict[str, str]
+
+def build_index(config: DictConfig) -&gt; dict[str, str]:
+    return config.values</code></pre></div>
+<div class="callout tip"><p class="callout-title">Annotations are not a schema parser</p>
+<p>If JSON arrives from a request or model provider, annotation declarations alone do not check keys, bounds or nested values. Use explicit validation or a dedicated runtime schema tool when the boundary demands it. This lesson uses only standard library code and points forward to structured outputs; it does not introduce Pydantic here.</p>
+</div>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">Where record choices help in AI projects</h2>
+<p>A frozen config makes accidental reassignment less likely for a run's selected model and limits; a mutable dataclass may hold a prediction and its evolving explanation or tags; a TypedDict can describe a dictionary a function is expected to receive. This is useful in data loaders, evaluation examples, tool messages and inference results.</p>
+<p>Use a regular class when behavior and lifecycle dominate the data, when inheritance or custom initialization is meaningful, or when construction has more complex invariants than a compact record can express. Use plain dictionaries for short-lived flexible mappings and whenever an API explicitly expects dictionaries.</p>
+<p>Be careful with equality and hashing. Dataclass equality compares field values by default. Python objects that compare equal need compatible hash values to be safe as set members or dictionary keys; mutable equality state is usually a poor basis for a hash. Do not assume a mutable record can be a key simply because a Java record can be used in a hash-based collection.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian uses typed records for internal intent</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Prediction records sit between processing and service code</header>
+<p>Meridian's raw CSV contains many columns, and the later cleaning pipeline owns its cleaning rules. This lesson's smaller <code>Prediction</code> record is not a replacement for the raw ticket table; it is an example of a stable internal result shape. A caller can see that the result has an identifier, score, optional explanation and tags without memorizing string keys.</p>
+<p>For model configuration, a frozen dataclass can signal that the selected run settings should not change after construction. For JSON-like records passed between modules, a TypedDict gives the static checker a useful contract while preserving dictionary access. At the external service boundary, write or select runtime validation separately.</p>
+</div>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Common mistakes: declarations do less than they look like</h2>
+<ul>
+<li><strong>Assuming a hint coerces.</strong> The example accepts a string where the field says integer. Validate or check statically.</li>
+<li><strong>Sharing mutable defaults.</strong> Use a field factory for per-instance lists and dictionaries.</li>
+<li><strong>Assuming frozen means deeply immutable.</strong> It blocks attribute assignment, but nested mutable objects can change.</li>
+<li><strong>Treating Protocol as a runtime interface.</strong> Its main role is structural static typing; runtime checks are deliberately shallow.</li>
+<li><strong>Using a dataclass for every object.</strong> If there is no stable data shape or generated behavior is misleading, use a regular class or dictionary.</li>
+<li><strong>Confusing equality with validation.</strong> Generated <code>__eq__</code> compares values; it does not prove those values are valid.</li>
+<li><strong>Hashing mutable state.</strong> If equality-relevant values can change, dictionary/set membership can become incorrect; avoid providing a hash for mutable value state.</li>
+</ul>
+<div class="callout note"><p class="callout-title">What this experiment does and does not show</p>
+<p>It shows actual generated representations and equality, distinct list defaults, explicit validation, frozen-field behavior, and two mypy diagnostics from a small example. It does not prove that a typed codebase has no runtime bugs or that dataclasses are appropriate for every record.</p></div>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">Dataclasses are concise, not free</h2>
+<div class="cols-2"><div class="card"><h4>Advantages</h4><ul><li>Named fields improve readability compared with positional tuples or scattered dictionary keys.</li><li>Generated initialization, representation and equality reduce repetitive code for simple records.</li><li>Frozen configs communicate that reassignment is not intended.</li><li>Annotations support editor assistance and static checks.</li></ul></div><div class="card"><h4>Costs and limits</h4><ul><li>Generated behavior can hide choices about mutability, equality and representation.</li><li>Hints do not check external values at runtime.</li><li>Nested state can remain mutable even in a frozen instance.</li><li>Type checking adds a tool and configuration to maintain; verbose types can obscure simple code.</li></ul></div></div>
+<p>A dataclass costs only ordinary CPU and memory for Python objects; there is no service or GPU cost in this lesson. The practical cost is object allocation and the extra abstraction in a codebase. For a short one-use mapping or a two-value temporary, a dictionary or tuple may be simpler.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Choose among class, dataclass and typed mapping</h2>
+<div class="table-wrap"><table><thead><tr><th>Need</th><th>Candidate</th><th>Trade-off</th></tr></thead><tbody>
+<tr><td>Stable value record with straightforward fields</td><td>Dataclass</td><td>Convenient generated behavior; decide mutability and equality deliberately.</td></tr>
+<tr><td>Complex behavior, custom lifecycle, or complex construction</td><td>Regular class</td><td>More explicit code and control; more boilerplate.</td></tr>
+<tr><td>JSON-shaped dictionary with known key types</td><td><code>TypedDict</code></td><td>Static shape checking; ordinary dict at runtime.</td></tr>
+<tr><td>Function depends on a small behavior surface</td><td><code>Protocol</code></td><td>Structural static checking without requiring inheritance.</td></tr>
+<tr><td>External data must be validated at runtime</td><td>Explicit validator or schema library</td><td>Validation work and dependencies; warranted at trust boundaries.</td></tr>
+<tr><td>Tiny fixed pair, no named behavior</td><td>Tuple</td><td>Minimal overhead but positional meaning can be obscure.</td></tr>
+</tbody></table></div>
+<p>Do not bring Pydantic into an internal record just because it exists. Its role becomes clearer when external or model-produced structured data must be parsed and validated; that is taught later in <a href="../10-generative-ai/structured-outputs.html">structured outputs</a>.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What does @dataclass generate by default?</summary><div class="answer">
+<p>Unless a conflicting method is already defined, the default dataclass options generate an initializer, a representation, and equality. Equality compares the fields in order and requires the instances to have the same type. It does not validate the values or make the instance immutable.</p></div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why use field(default_factory=list) instead of tags: list[str] = []?</summary><div class="answer">
+<p>A list literal is one object created when the class is defined, so instances could share it. The factory is called when each instance needs its default and makes a new list. This is per-instance mutable state, unlike a shared constant.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>What does frozen=True guarantee?</summary><div class="answer">
+<p>It makes assignment and deletion of dataclass fields raise <code>FrozenInstanceError</code> through generated methods. It emulates immutability; it does not freeze nested lists or dictionaries, and the object can still expose mutable state through them.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>What is the difference between TypedDict and a dataclass?</summary><div class="answer">
+<p>A dataclass creates instances with attributes and generated record methods. A TypedDict describes expected dictionary keys to a static checker, but its runtime values are ordinary dictionaries. Choose based on whether the API uses attribute records or dictionary-shaped data, and validate external values separately.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>How does a Protocol differ from a Java interface?</summary><div class="answer">
+<p>A Protocol describes required members for structural static typing. A class can satisfy it without explicitly declaring that it implements the Protocol. Java interfaces are nominally declared and checked by the Java compiler. Python's hints are not runtime enforcement, and runtime-checkable Protocols only inspect required attribute presence.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>When should a dataclass be replaced with a regular class?</summary><div class="answer">
+<p>When construction and lifecycle behavior are more important than representing values, when invariants need a clear custom creation API, or when generated equality and representation would mislead. Concision is not a design goal by itself; the type should make the contract easier to maintain.</p></div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Hands-on exercise: construct a safe prediction batch</h2>
+<p>Write a dataclass called <code>PredictionBatch</code> with a batch name, a list of ticket IDs using <code>default_factory</code>, and a <code>__post_init__</code> rule that rejects a blank name. Create two batches, append an ID to one, and show the other list remains empty. Compare them with <code>==</code> and explain why the result is what it is. A reference solution is at <code>examples/m03/solutions/pycore1_oop_dataclasses_typehints.py</code>; run it before quoting any output.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>first ids: ['T-7']
+second ids: []
+equal batches: False</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>Stretch: add a function annotation returning <code>list[str]</code>; then intentionally return an integer and run <code>python -m mypy your_file.py</code>. Observe that Python execution and static checking are separate operations.</p>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">Senior perspective: validate where trust changes</h2>
+<div class="callout senior"><p class="callout-title">Keep static intent and runtime guarantees distinct</p>
+<p>For internal code, hints and dataclasses make the expected shape readable and checkable. At an external boundary—HTTP request, database row, file, or model response—treat data as untrusted and validate actual values. A design document should not call a field validated merely because it has an annotation.</p></div>
+<ul>
+<li><strong>Choose value semantics deliberately.</strong> Dataclass equality is useful for value records but can be inappropriate for entities identified by an ID.</li>
+<li><strong>Choose mutability deliberately.</strong> A frozen outer object does not freeze its contents.</li>
+<li><strong>Keep types proportional.</strong> Annotate public functions and record boundaries first; avoid types so elaborate that they obscure the code.</li>
+<li><strong>Use a checker as a feedback loop.</strong> Run it in development and continuous integration; it is not a replacement for tests.</li>
+<li><strong>Do not validate twice without purpose.</strong> Validate external data once at an ownership boundary, then keep internal invariants clear.</li>
+</ul>
+<p>Next, learn iterators and generators: the foundation for processing data in batches without constructing a whole result in memory. The later module on structured outputs will handle Pydantic and runtime schema validation.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m03/oop-dataclasses-typehints" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="python-core-review.html"><span class="dir">Previous</span><span class="ttl">Python fundamentals you must be fluent in</span></a><a class="next" href="iterators-generators-comprehensions.html"><span class="dir">Next</span><span class="ttl">Iterators, generators and comprehensions</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

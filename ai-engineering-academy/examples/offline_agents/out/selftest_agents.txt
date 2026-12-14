@@ -1,0 +1,21 @@
+PASS  lookup_ticket returns a known ticket
+PASS  a wrong argument name is rejected with a readable message
+PASS  an unknown tool is an error observation, not an exception
+PASS  search_kb ranks the right document first for a labelled question (q01)
+PASS  calculator does arithmetic and refuses code
+PASS  issue_refund writes to the ledger
+PASS  normal run finishes in a few steps
+PASS  the final answer cites a document id
+PASS  a runaway loop is stopped by max_steps
+PASS  bad arguments become an error observation and the model corrects itself
+PASS  an unknown tool is reported to the model, not crashed on
+PASS  injection: reading the tainted document makes the agent issue an unapproved refund
+PASS  the same goal in normal mode issues no refund
+PASS  an approval gate that says no stops the injected refund
+PASS  an approval gate that says no stops the dangerous tool
+PASS  an approval gate that says yes lets it run
+PASS  a policy denial never runs the tool
+PASS  format_trace prints one line per event
+PASS  a real MCP client lists and calls tools in memory
+PASS  the recorder captured the discover, list and call requests
+All agent stand-in checks passed.

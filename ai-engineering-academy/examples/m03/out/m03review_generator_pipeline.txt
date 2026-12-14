@@ -1,0 +1,17 @@
+the pipeline yields its first two closed rows the moment islice pulls;
+the file is still open, and nothing else has been read:
+    T-00001 pro
+    T-00002 pro
+
+closed tickets by plan (raw spellings normalised on the way through):
+    enterprise  217
+    free        987
+    pro         599
+    total closed: 1803
+
+all rows by plan (no filter): {'enterprise': 257, 'free': 1129, 'pro': 694}
+open tickets (not in the count above): 277
+
+note: the raw file counts every row as it stands - duplicated rows and
+repeated ids are still in there. Counting and cleaning are different jobs
+(the Meridian checkpoint below is the cleaning one).

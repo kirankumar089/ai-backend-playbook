@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What AI cannot do: limits, failure modes and when not to use it · AI Engineering Academy</title>
+<meta name="description" content="A learned model is not a promise: it is a tool whose answers depend on examples, labels and the situation where it is used. Follow the Meridian ticket model through concrete failure modes, then use a practical checklist to decide whether learning belongs in your design at all.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 1 · AI Fundamentals</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m01/what-is-ai"><a href="what-is-ai.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>What is AI, and how is it different from the software you already write?<span class="nav-meta">3 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m01/history-of-ai"><a href="history-of-ai.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>A short history of AI: why each wave started and stalled<span class="nav-meta">2 h · backfill</span></span></a></li><li class="nav-item" data-lesson="m01/ai-ml-dl-landscape"><a href="ai-ml-dl-landscape.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>AI vs machine learning vs deep learning, narrow vs general, predictive vs generative<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m01/data-vocabulary"><a href="data-vocabulary.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Datasets, features, labels, models and parameters<span class="nav-meta">2.5 h · phase 7</span></span></a></li><li class="nav-item" data-lesson="m01/how-systems-learn"><a href="how-systems-learn.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Training, loss and inference: how an AI system learns<span class="nav-meta">3 h · phase 7</span></span></a></li><li class="nav-item current" data-lesson="m01/limitations"><a href="limitations.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>What AI cannot do: limits, failure modes and when not to use it<span class="nav-meta">2 h · phase 1</span></span></a></li><li class="nav-item" data-lesson="m01/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · backfill</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item current"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 1</a></span><span>Lesson 6 of 6</span></p><h1>What AI cannot do: limits, failure modes and when not to use it</h1><p class="lede">A learned model is not a promise: it is a tool whose answers depend on examples, labels and the situation where it is used. Follow the Meridian ticket model through concrete failure modes, then use a practical checklist to decide whether learning belongs in your design at all.</p><div class="meta-row"><span class="pill accent">2 h study + practice</span><span class="pill">Module 1 · AI Fundamentals</span><span class="pill green">Phase 1</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Explain how a learned shortcut, unseen words, ignored word order, label errors and an assumed false-alarm rate can change a decision.</li>
+<li>Separate what the synthetic ticket experiment measured from what it only assumes or illustrates.</li>
+<li>Explain why generated fluent-looking text is not evidence of factual correctness, without pretending the toy generator is a large language model.</li>
+<li>Compare the costs of a learned model with the certainty and maintenance burden of a written rule.</li>
+<li>Use a decision aid to decide whether to try a learned model, use a rule, or defer the decision until better evidence exists.</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> Read <a href="what-is-ai.html">What is AI?</a> and <a href="ai-ml-dl-landscape.html">AI, machine learning and deep learning</a>. This lesson reuses the same synthetic Meridian ticket classifier. The examples use Python's standard library and do not require a network or GPU.</p></header>
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">What AI cannot promise</h2>
+<p>A learned model can return a confident answer that is wrong, appear successful because its labels are wrong, or fail when new inputs differ from its examples. It does not know the boundaries of its own competence just because the output is a number or a fluent sentence. Those are not reasons to dismiss every model; they are reasons to specify the task, inspect the data and measure the relevant mistakes.</p>
+<p>This lesson uses one small classifier built in Lesson 1. It is intentionally simple: it counts which words appeared in urgent and ordinary tickets, then adds their scores. Its limitations are visible enough to study. They are examples of broader engineering risks, not evidence that every learned model fails in exactly the same way.</p>
+<div class="callout key"><p class="callout-title">A useful boundary</p>
+<p>A model computes an answer according to its design and learned information. It does not guarantee that the answer is true, fair, appropriate, current, or safe to act on. Those properties require evidence and system design outside the model itself.</p>
+</div>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Why small mistakes become system failures</h2>
+<p>In ordinary backend code, a bug often has a path you can trace to a condition or data conversion. A learned system can behave exactly as coded and still make a poor decision because its examples represented the situation badly. The failure may be a shortcut association, a missing case, a misleading evaluation, or a mislabeled example rather than a software exception.</p>
+<p>That creates a different debugging question. Instead of asking only “which branch is wrong?”, ask “what examples shaped this behavior, which cases did we measure, and are the labels a trustworthy definition of right?” Without those questions, a neat score can hide a brittle system.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">The backend engineer owns the boundary around the model</h2>
+<p>Your existing skills matter: validate inputs, define interfaces, authorize side effects, log decisions and make rollback possible. A model does not replace these responsibilities. What changes is that tests cannot enumerate every valid text as fixed expected output; you need representative examples, task-specific metrics and a process for discovering new failure cases.</p>
+<p>For Meridian, the cost of a missed urgent ticket may be very different from an unnecessary escalation. That means the acceptance criteria should be decided with the people who bear those costs. A model score cannot choose that trade-off for you.</p>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Meridian: the model may advise, but the workflow owns the risk</header>
+<p>Keep the classifier's suggestion distinct from the final escalation. Decide which ticket types need immediate human review, record enough context to investigate errors, and provide a fallback when the model cannot handle an input. This is a product and operations choice, not a threshold that the synthetic data can settle.</p>
+</div>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">Five ways the ticket model is fragile</h2>
+<p>Run the diagnostic script mentally first, then compare it with the captured result. The model stores one score per word and ignores unknown words when scoring. It represents a ticket as a set of distinct words. Consequently, a word may become a shortcut; a new word can contribute nothing; swapping or negating words may barely change a score. It also learns from the labels it receives, including mistakes.</p>
+<div class="code-block" data-lang="python" data-nonumbers><div class="code-bar"><span class="code-title">Probe the Lesson 1 classifier with failure cases</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>def show(model, text, note=""):
+    w, b = model
+    s = score(text, w, b)
+    print(f"  {s:+7.2f}  {'URGENT    ' if s &gt; 0 else 'not urgent'}  {text!r}{('   &lt;- ' + note) if note else ''}")
+
+def main():
+    train_rows, test_rows = split(load())
+    model = train(train_rows)
+
+    print("1. A SHORTCUT it learned: 'an' and 'and' only ever appeared in one urgent sentence, so they became evidence.")
+    show(model, "how do i reset my password")
+    show(model, "how do i reset my password and", "one innocent word added")
+    show(model, "how do i reset an password and", "two innocent words added")
+
+    print("\n2. VOCABULARY it never saw adds nothing: the same emergency, said another way.")
+    show(model, "the whole site is down")
+    show(model, "nothing works for any of our customers", "an emergency in unseen words")
+
+    print("\n3. WORD ORDER is ignored: this model only counts which words appear, not how they combine.")
+    show(model, "the site is down")
+    show(model, "the site is not down", "the opposite meaning, nearly the same score")
+    show(model, "down is the site")
+
+    print("\n4. The BASE RATE changes what a warning means: the same detector is trustworthy in one world and not in another.")
+    tp = sum(1 for t, l in test_rows if l == 1 and learned_predict(t, model))
+    pos = sum(l for _, l in test_rows)
+    recall = tp / pos
+    print(f"  measured here: recall {recall:.1%}, and 0 false alarms among {len(test_rows) - pos} ordinary test tickets.")
+    print("  Zero false alarms in 144 tickets does not mean a false-alarm RATE of zero. The honest statement is 'too few to tell'.")
+    hypo = 0.02
+    print(f"  So suppose, as an ASSUMPTION (not a measurement), that on real tickets it raises a false alarm on {hypo:.0%} of ordinary ones:")
+    for prevalence in (0.28, 0.05, 0.01):
+        flagged_true = recall * prevalence
+        flagged_false = hypo * (1 - prevalence)
+        precision = flagged_true / (flagged_true + flagged_false)
+        print(f"  if {prevalence:&gt;4.0%} of tickets are urgent: of everything it flags, {precision:5.1%} is truly urgent")
+
+    print("\n5. It is only as right as its LABELS. Those 11 'misses' are mislabelled, so no better model could 'fix' them:")
+    evaluate("learned", lambda t: learned_predict(t, model), test_rows)</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>1. A SHORTCUT it learned: 'an' and 'and' only ever appeared in one urgent sentence, so they became evidence.
+    -7.81  not urgent  'how do i reset my password'
+    -3.52  not urgent  'how do i reset my password and'   &lt;- one innocent word added
+    +2.05  URGENT      'how do i reset an password and'   &lt;- two innocent words added
+
+2. VOCABULARY it never saw adds nothing: the same emergency, said another way.
+    +9.19  URGENT      'the whole site is down'
+    +3.82  URGENT      'nothing works for any of our customers'   &lt;- an emergency in unseen words
+
+3. WORD ORDER is ignored: this model only counts which words appear, not how they combine.
+    +5.85  URGENT      'the site is down'
+    +5.22  URGENT      'the site is not down'   &lt;- the opposite meaning, nearly the same score
+    +5.85  URGENT      'down is the site'
+
+4. The BASE RATE changes what a warning means: the same detector is trustworthy in one world and not in another.
+  measured here: recall 80.4%, and 0 false alarms among 144 ordinary test tickets.
+  Zero false alarms in 144 tickets does not mean a false-alarm RATE of zero. The honest statement is 'too few to tell'.
+  So suppose, as an ASSUMPTION (not a measurement), that on real tickets it raises a false alarm on 2% of ordinary ones:
+  if  28% of tickets are urgent: of everything it flags, 94.0% is truly urgent
+  if   5% of tickets are urgent: of everything it flags, 67.9% is truly urgent
+  if   1% of tickets are urgent: of everything it flags, 28.9% is truly urgent
+
+5. It is only as right as its LABELS. Those 11 'misses' are mislabelled, so no better model could 'fix' them:
+learned   accuracy 94.5%   urgent caught (recall) 80.4%   flagged that were urgent (precision) 100.0%   missed  11   false alarms   0</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+<p>The output shows a harmless word shifting an ordinary password request toward the urgent decision, while an emergency expressed with unfamiliar words is still flagged because some known words contribute. “Unseen vocabulary adds nothing” does not mean every ticket made of unknown words gets a negative result: the model also begins with a bias and sums any known words. Inspect the actual example rather than turning the heading into an absolute rule.</p>
+<p>The order example matters because this model records presence of words, not their order or relationship. The phrasing “not down” can therefore score much like “down.” This is a limitation of this model's representation, not proof that every model ignores word order.</p>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">Follow the evidence from labels to production</h2>
+<p>The system's behavior depends on a chain: people create labels, a training program turns examples into parameters, an evaluation compares predictions to labels, and a service uses the result on new tickets. Failure at any stage can make the final decision unreliable. Incorrect labels teach the wrong target; a mismatched evaluation set can hide real errors; production traffic can differ from the examples.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  A[&quot;Tickets and human labels&quot;] --&gt;|&quot;examples shape&quot;| B[&quot;Training produces model&quot;]
+  B --&gt;|&quot;parameters used by&quot;| C[&quot;Evaluation on held-back examples&quot;]
+  C --&gt;|&quot;evidence informs release&quot;| D[&quot;Service scores new tickets&quot;]
+  D --&gt;|&quot;decisions sampled for review&quot;| E[&quot;People inspect outcomes&quot;]
+  E --&gt;|&quot;corrected labels inform next data set&quot;| A" role="img" aria-label="Where a learned decision can go wrong"></div><noscript><pre>flowchart TB
+  A["Tickets and human labels"] --&gt;|"examples shape"| B["Training produces model"]
+  B --&gt;|"parameters used by"| C["Evaluation on held-back examples"]
+  C --&gt;|"evidence informs release"| D["Service scores new tickets"]
+  D --&gt;|"decisions sampled for review"| E["People inspect outcomes"]
+  E --&gt;|"corrected labels inform next data set"| A</pre></noscript></div><figcaption><strong>Where a learned decision can go wrong.</strong> Each arrow states what is passed forward. A failure at any earlier stage can affect the production decision, and feedback from reviewed outcomes can expose the mismatch.</figcaption></figure>
+<p>There is no self-correcting arrow inside the model. The feedback path only exists if an organization chooses to collect, review and use outcomes. In production, monitor input changes and the kinds of mistakes people report; re-evaluate before changing the model.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">The same warning means different things at different base rates</h2>
+<p>Suppose a detector has a measured recall from one held-back synthetic test, but we do not know its real false-alarm rate. To explore why prevalence matters, the script deliberately assumes a false-alarm rate and combines it with several assumed shares of urgent tickets. The next figure is a mechanism diagram for that arithmetic, not a plot of measured product performance.</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 800 360" role="img" aria-label="A ticket stream splits into urgent tickets and ordinary tickets. The detector flags some of each. True alerts and false alerts combine into all alerts, and the share of true alerts depends on prevalence and the false-alarm assumption." fill="currentColor" font-size="14" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:800px">
+<defs><marker id="limArr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="18" y="140" width="150" height="58" rx="8" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.55"/><text x="93" y="165" text-anchor="middle" font-weight="700">Tickets</text><text x="93" y="184" text-anchor="middle" font-size="11">one incoming stream</text>
+<rect x="230" y="55" width="160" height="58" rx="8" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.55"/><text x="310" y="80" text-anchor="middle" font-weight="700">Urgent</text><text x="310" y="99" text-anchor="middle" font-size="11">share = assumed input</text>
+<rect x="230" y="226" width="160" height="58" rx="8" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.55"/><text x="310" y="251" text-anchor="middle" font-weight="700">Ordinary</text><text x="310" y="270" text-anchor="middle" font-size="11">remaining share</text>
+<rect x="520" y="55" width="140" height="58" rx="8" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.55"/><text x="590" y="80" text-anchor="middle" font-weight="700">True alerts</text><text x="590" y="99" text-anchor="middle" font-size="11">recall from test</text>
+<rect x="520" y="226" width="140" height="58" rx="8" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.55"/><text x="590" y="251" text-anchor="middle" font-weight="700">False alerts</text><text x="590" y="270" text-anchor="middle" font-size="11">rate is assumed</text>
+<g style="color:var(--accent)"><rect x="696" y="140" width="94" height="58" rx="8" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2"/></g><text x="743" y="165" text-anchor="middle" font-weight="700">All alerts</text><text x="743" y="184" text-anchor="middle" font-size="11">mix of both</text>
+<path d="M168 165 C198 165 200 84 228 84" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#limArr1)"/><text x="93" y="128" text-anchor="middle" font-size="11">split by true status</text>
+<path d="M168 175 C198 175 200 255 228 255" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#limArr1)"/>
+<line x1="390" y1="84" x2="518" y2="84" stroke="currentColor" stroke-width="1.6" marker-end="url(#limArr1)"/><text x="454" y="72" text-anchor="middle" font-size="11">detector catches</text>
+<line x1="390" y1="255" x2="518" y2="255" stroke="currentColor" stroke-width="1.6" marker-end="url(#limArr1)"/><text x="454" y="243" text-anchor="middle" font-size="11">assumed false alarms</text>
+<path d="M660 84 C682 84 682 148 694 156" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#limArr1)"/><path d="M660 255 C682 255 682 190 694 182" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#limArr1)"/>
+</svg></div><figcaption><strong>How a base rate and false alarms shape the flagged group.</strong> Both urgent and ordinary tickets can be flagged. The proportion of urgent tickets among all alerts depends on the urgent share and the assumed false-alarm rate; the bottom result is conditional on those inputs, not a guarantee.</figcaption></figure>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TB
+  M[&quot;Model suggests a priority&quot;] --&gt;|&quot;candidate label and reason&quot;| H[&quot;Human review for consequential cases&quot;]
+  H --&gt;|&quot;approve suggestion&quot;| A[&quot;Queue action&quot;]
+  H --&gt;|&quot;override or defer&quot;| F[&quot;Safe fallback / manual queue&quot;]
+  A --&gt;|&quot;sample outcomes for review&quot;| R[&quot;Review decisions and labels&quot;]
+  F --&gt;|&quot;review difficult cases&quot;| R
+  R --&gt;|&quot;corrected examples inform next evaluation&quot;| M" role="img" aria-label="A guardrail loop around a learned recommendation"></div><noscript><pre>flowchart TB
+  M["Model suggests a priority"] --&gt;|"candidate label and reason"| H["Human review for consequential cases"]
+  H --&gt;|"approve suggestion"| A["Queue action"]
+  H --&gt;|"override or defer"| F["Safe fallback / manual queue"]
+  A --&gt;|"sample outcomes for review"| R["Review decisions and labels"]
+  F --&gt;|"review difficult cases"| R
+  R --&gt;|"corrected examples inform next evaluation"| M</pre></noscript></div><figcaption><strong>A guardrail loop around a learned recommendation.</strong> The service sends a candidate decision for review; a reviewer can allow, override or defer it. Reviewed outcomes provide feedback for later evaluation. Every arrow states what moves between stages.</figcaption></figure>
+<p>This loop is a design pattern, not a component present in the toy script. It makes explicit that an escalation policy and learning feedback require people and service behavior; they do not emerge automatically from a model score.</p>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">A junior engineer trained on yesterday's runbook</h2>
+<p>Imagine a new support engineer who learns urgency from examples in a runbook. If every urgent example mentions “outage,” they may escalate that word reliably but miss “checkout is broken.” If the examples accidentally tag routine requests as urgent, the trainee may learn those mistakes too. If the incoming language changes, the learned cues may stop matching.</p>
+<p>The analogy helps explain data dependence, but it breaks in an important way: people can ask for clarification, bring common-sense knowledge and recognize a novel phrase. The simple model does not do those things merely because it produces an answer. Later, larger language models can produce much more natural text; this does not by itself establish that the content is true. Their detailed operation is taught later, not demonstrated by this example.</p>
+<div class="callout note"><p class="callout-title">Hallucination is a later topic</p>
+<p>This phase does not yet include a large language model (LLM), so this lesson cannot demonstrate an LLM hallucination directly. The toy generator can make plausible-looking sequences without a representation of truth, which illustrates why fluency is not proof. Study the generation mechanism in <a href="../09-transformers-and-llms/inference-sampling.html">Inference and sampling</a> and the evaluation of retrieval-grounded systems in <a href="../18-ai-evaluation-and-security/rag-agent-evaluation.html">RAG and agent evaluation</a>.</p>
+</div>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">A worked base-rate calculation, with its assumption exposed</h2>
+<p>Use the scenario printed by <code>limitations_demo.py</code>. Its recall is measured on the held-back test tickets. Its false-alarm rate is explicitly assumed to be 2% for ordinary real tickets; it is not measured from that test. Suppose further that 5% of incoming tickets are urgent. For every 100 tickets in this hypothetical arithmetic, 5 are urgent and 95 are ordinary. Applying the measured recall of 80.4% to the urgent group gives 4.02 true alerts. Applying the assumed 2% false-alarm rate to the ordinary group gives 1.90 false alerts. The fraction of alerts that are truly urgent is 4.02 divided by (4.02 + 1.90), about 67.9%, matching the script's rounded result.</p>
+<p>The fractional ticket counts are expected arithmetic, not a claim about one actual batch. Also, the calculation assumes the test recall transfers to the hypothetical setting and that the assumed false-alarm rate is correct. Neither assumption is verified for production. The exercise solution reports the measured recall from its own run and repeats the arithmetic for two stated false-alarm assumptions.</p>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Measured recall on the synthetic held-back tickets: 80.4%
+
+Scenario only: assume false alarms on 2.0% of ordinary tickets.
+  urgent share 28%: 22.50 true alerts + 1.44 false alerts per 100; 94.0% of alerts truly urgent
+  urgent share 5%: 4.02 true alerts + 1.90 false alerts per 100; 67.9% of alerts truly urgent
+  urgent share 1%: 0.80 true alerts + 1.98 false alerts per 100; 28.9% of alerts truly urgent
+
+Scenario only: assume false alarms on 0.5% of ordinary tickets.
+  urgent share 28%: 22.50 true alerts + 0.36 false alerts per 100; 98.4% of alerts truly urgent
+  urgent share 5%: 4.02 true alerts + 0.48 false alerts per 100; 89.4% of alerts truly urgent
+  urgent share 1%: 0.80 true alerts + 0.49 false alerts per 100; 61.9% of alerts truly urgent
+Every scenario rate other than recall is assumed; results are arithmetic, not production measurements.</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-12: Python 3.13.18, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">Run the failure probes and the what-if arithmetic</h2>
+<p>Both scripts use the same synthetic dataset and classifier from Lesson 1. Run them in the module folder. The Windows command is labeled with the Python launcher because the course does not assume a system-wide <code>python</code>; on macOS the available interpreter command is shown.</p>
+<div class="callout note"><p class="callout-title">Platform check</p>
+<p>The Windows commands are <strong>not tested on Windows / on an NVIDIA GPU by the author</strong>. These standard-library examples are CPU-only and do not need a GPU; no Windows or GPU output is claimed.</p>
+</div>
+<div class="code-block" data-lang="text"><div class="code-bar"><span class="code-title">Run from examples/m01</span><span class="code-lang">text</span><button class="copy-btn" type="button">Copy</button></div><pre><code>Windows PowerShell:  py limitations_demo.py
+Windows PowerShell:  py solutions/limits_exercise.py
+macOS Terminal:      python3 limitations_demo.py
+macOS Terminal:      python3 solutions/limits_exercise.py</code></pre></div>
+<div class="code-block" data-lang="python"><div class="code-bar"><span class="code-title">Calculate alert precision from measured recall and explicit assumptions</span><span class="level learning">Learning implementation</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>"""Reference solution for the limitations exercise; run from examples/m01."""
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from rule_vs_learned import learned_predict, load, split, train  # noqa: E402
+
+train_rows, test_rows = split(load())
+model = train(train_rows)
+urgent_test = sum(label for _, label in test_rows)
+true_positives = sum(label == 1 and learned_predict(text, model) for text, label in test_rows)
+recall = true_positives / urgent_test
+print(f"Measured recall on the synthetic held-back tickets: {recall:.1%}")
+
+for false_alarm_rate in (0.02, 0.005):
+    print(f"\nScenario only: assume false alarms on {false_alarm_rate:.1%} of ordinary tickets.")
+    for prevalence in (0.28, 0.05, 0.01):
+        urgent = 100 * prevalence
+        ordinary = 100 - urgent
+        true_alerts = recall * urgent
+        false_alerts = false_alarm_rate * ordinary
+        precision = true_alerts / (true_alerts + false_alerts)
+        print(f"  urgent share {prevalence:.0%}: {true_alerts:.2f} true alerts + {false_alerts:.2f} false alerts per 100; {precision:.1%} of alerts truly urgent")
+print("Every scenario rate other than recall is assumed; results are arithmetic, not production measurements.")</code></pre></div>
+<p>The exercise solution derives recall from this run's held-back tickets, then prints the assumed false-alarm rates alongside hypothetical scenario results. If you change the prevalence or false-alarm assumption, you are exploring a what-if, not discovering a property of the trained model.</p>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">Common failure modes beyond this toy model</h2>
+<p>The toy makes five broad concerns concrete:</p>
+<ul>
+<li><strong>Shortcut learning.</strong> The model may use a word that happened to track a label in these examples rather than a meaningful cause.</li>
+<li><strong>Coverage gaps.</strong> Unfamiliar inputs or a changed population can invalidate the signals it learned.</li>
+<li><strong>Representation limits.</strong> The ticket model ignores word order, so a small text change can fail to reverse its interpretation.</li>
+<li><strong>Base-rate shift.</strong> The same detector can yield a different mix of true and false alerts when urgent tickets become more or less common.</li>
+<li><strong>Label noise and bias.</strong> If the labels reflect rushed judgments or uneven treatment, the learned behavior can reproduce those defects. This toy directly shows label errors, not a demographic fairness audit.</li>
+</ul>
+<p>Other practical limits include operating cost, latency, privacy constraints and difficulty explaining a complex model. A simple count model's weights can be inspected, but that does not establish that its behavior is fair or causal. The right monitoring and safeguards depend on the consequences of the task.</p>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">A production path needs a human and an exit ramp</h2>
+<p>For a backend service, treat a model as a component that can return a poor answer without throwing an exception. Give the caller a defined result state, record the model version and input context you are allowed to retain, and keep a fallback. When errors are expensive, ask a person to confirm high-impact decisions rather than allowing one score to trigger an irreversible action.</p>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Meridian: safe escalation instead of automatic authority</header>
+<p>The ticket classifier can help order a queue, but the ticket workflow should still let a person inspect the message and override the suggested priority. Keep a report of reviewed mistakes and label corrections so the next evaluation can test whether a change really helped. The demo data cannot establish production performance or decide how much human review Meridian needs.</p>
+</div>
+<p>Explainability is also contextual. This model can list which words contributed because its scoring rule is simple. A contribution list is not the same as a causal explanation, and more complicated models may not expose an equally direct account. If a decision needs to be explained, include that requirement when selecting the system rather than assuming it can be added later.</p>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">Common mistakes when reading a model result</h2>
+<ul>
+<li><strong>Calling zero observed false alarms a zero rate.</strong> The test has finite examples. No observed false alarm in those examples is not evidence that the true rate is exactly zero.</li>
+<li><strong>Forgetting the assumed rate.</strong> The false-alarm rates in the base-rate scenario are explicit inputs chosen for illustration, not measured model performance.</li>
+<li><strong>Assuming more examples fix bad labels.</strong> Repeating inconsistent judgments can add data without improving the target.</li>
+<li><strong>Trusting the aggregate score.</strong> Read examples of both correct and incorrect decisions; a good aggregate can conceal a failure group.</li>
+<li><strong>Treating explanation as proof.</strong> Seeing a word weight tells you how this model scored, not whether the association is a valid reason.</li>
+<li><strong>Assuming natural-sounding text is grounded.</strong> A sequence can be composed without a truth check; the toy generator is an analogy, not an LLM demonstration.</li>
+</ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">What a learned model gives up compared with a rule</h2>
+<div class="table-wrap"><table><thead><tr><th>Choice</th><th>What it can give</th><th>What it costs or gives up</th></tr></thead><tbody>
+<tr><td>Written rule</td><td>Directly inspectable behavior, exact handling of specified conditions, simple operation</td><td>People must anticipate and maintain the cases; brittle rules can miss varied language</td></tr>
+<tr><td>Learned model</td><td>Can fit patterns that are hard to write explicitly and adapt when the examples change</td><td>Depends on data and labels, has no correctness guarantee, requires evaluation and monitoring, may be harder to explain</td></tr>
+<tr><td>Human-reviewed hybrid</td><td>Uses automation to prioritize while retaining judgment for consequential cases</td><td>Needs review capacity, clear escalation policy and a workflow that avoids treating suggestions as decisions</td></tr>
+</tbody></table></div>
+<p>Compute is only one cost. A model also needs trustworthy data, ongoing evaluation, operational monitoring, and a team able to investigate failures. A rule is not free either: its maintenance and missed edge cases have costs. When the problem's rules are already known and stable, learning may be unnecessary.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Decision aid: should this task use a learned model at all?</h2>
+<p>Walk down this table in order. If you cannot answer a question yet, gather evidence before adding a learned component. The answer can be a rule, a learned model, a human decision, or a combination; “use AI” is not a requirement.</p>
+<div class="table-wrap"><table><thead><tr><th>Question</th><th>If yes</th><th>If no or unknown</th></tr></thead><tbody>
+<tr><td>Can ordinary code express the required behavior exactly and compactly?</td><td>Start with the rule; test and maintain it.</td><td>Continue: examples may help with the parts that are hard to specify.</td></tr>
+<tr><td>Are there representative examples with labels that mean the intended outcome?</td><td>Build a simple baseline and test a learned model on separate examples.</td><td>Do not claim a learned model is validated; define labels or use a rule/human path first.</td></tr>
+<tr><td>Are the model's errors and their costs acceptable for this task?</td><td>Consider a limited, monitored deployment with a fallback.</td><td>Keep a human or deterministic safeguard; do not let a score make a high-impact decision alone.</td></tr>
+<tr><td>Can you inspect performance after launch and respond to changes?</td><td>Set review, monitoring and rollback responsibilities before release.</td><td>Prefer the simpler alternative until you can operate the model responsibly.</td></tr>
+</tbody></table></div>
+<p>A learned model earns its place only if the measured benefit over a rule or baseline is worth the data, compute and operational burden, under error costs the organization has accepted. This checklist is a decision aid, not proof that any candidate is safe.</p>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why can a model be wrong without a software exception?</summary><div class="answer"><p>The program can run exactly as written while the model's learned associations do not fit the new input. A shortcut feature, a missing vocabulary item or a mismatch between training and production can produce a valid calculation with a bad decision. The failure is in suitability or evidence, not necessarily in execution.</p></div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why is an observed zero false-alarm count not a zero false-alarm rate?</summary><div class="answer"><p>The test only observes a finite set of ordinary examples. Seeing no false alarm there does not establish that every ordinary ticket will be handled correctly elsewhere. You need more relevant evaluation and should report uncertainty rather than converting a sample count into a guarantee.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Why does the base rate affect the share of alerts that are correct?</summary><div class="answer"><p>The alert pool contains true alerts from urgent items and false alerts from ordinary items. Changing how common urgent items are changes the size of the true-alert group relative to the false-alert group, even if the detector rates stayed fixed. The lesson's false-alarm rate is assumed, so its scenario is arithmetic, not a measured forecast.</p></div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>How can labels limit a model?</summary><div class="answer"><p>Training uses labels as the target signal. If labels are mistaken or encode an unsuitable judgment, the model can learn to reproduce that target rather than the intended real-world concept. Evaluation against the same flawed labels can also hide the defect, so review and label governance matter.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>What does the toy generator show about hallucination, and what does it not show?</summary><div class="answer"><p>It shows that a procedure can assemble new text from local word transitions without encoding or checking truth. It does not demonstrate an LLM hallucination or explain an LLM's internal mechanism, because no LLM is used. Later lessons cover language-model sampling and evaluation of retrieval-grounded answers.</p></div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>When would you choose not to use a learned model?</summary><div class="answer">
+<p>If the desired behavior is exact, stable and compactly expressible as a rule, a learned approximation adds data dependency and uncertainty without clear benefit. Also avoid deployment when labels are not trustworthy, errors are unacceptable without safeguards, or you cannot monitor and roll back the system. Establish a baseline and compare measured benefit against the extra costs before deciding.</p></div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Hands-on exercise: expose the assumptions</h2>
+<p>Run <code>limitations_demo.py</code> and the reference solution at <code>examples/m01/solutions/limits_exercise.py</code> from <code>examples/m01</code>. On Windows PowerShell, use <code>py</code>; on macOS Terminal, use <code>python3</code>. Try the exercise before reading the saved output.</p>
+<ol>
+<li>Pick one failure mode in the diagnostic output. Write down which exact change in the ticket altered or failed to alter the score, and why the model's representation caused it.</li>
+<li>For the base-rate calculation, use measured recall from the demo and assume a 2% false-alarm rate. Predict which way alert precision will move as urgent tickets become rarer, then run the solution and explain why.</li>
+<li>Compare the scenario results using assumed false-alarm rates of 2% and 0.5% at each urgent share. Label every result as hypothetical. Do not describe it as a measurement.</li>
+<li>Write a short decision for Meridian: rule, learned model, human review, or hybrid. State what evidence you have, what is still unknown, and which error costs you would ask the product owner to define.</li>
+</ol>
+<p>The reference solution's results come from its run in this environment. If you edit it, rerun it before citing any changed output.</p>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">What a senior engineer refuses to assume</h2>
+<div class="callout senior"><p class="callout-title">No metric without its population and assumptions</p>
+<p>Ask what population the evaluation represents, how the labels were produced, what was held back, which errors matter, and which values were measured versus assumed. In this lesson, the classifier's held-back recall and the scenario's assumed false-alarm rates are different kinds of evidence. A responsible design keeps that difference visible.</p>
+</div>
+<p>Then decide who owns follow-up: who reviews suspected errors, who can pause automation, who corrects labels, and who decides whether the next model change is safer. If those questions have no answer, the model is not ready to own an important decision, whatever its test score.</p>
+<p>When the path later reaches <a href="../09-transformers-and-llms/inference-sampling.html">inference and sampling</a>, learn how a language model produces text. In <a href="../18-ai-evaluation-and-security/rag-agent-evaluation.html">RAG and agent evaluation</a>, learn ways to assess grounded responses and multi-step systems. Those lessons extend this same principle: content that sounds confident still needs evidence.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m01/limitations" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="ai-ml-dl-landscape.html"><span class="dir">Previous</span><span class="ttl">AI vs machine learning vs deep learning, narrow vs general, predictive vs generative</span></a><a class="next" href="../00-setup/python-environment.html"><span class="dir">Next</span><span class="ttl">Python, virtual environments, Jupyter and Git on Windows 11</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

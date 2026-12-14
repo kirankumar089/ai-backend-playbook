@@ -1,0 +1,7 @@
+toy generations 8 distinct of 8
+samples about the login page looks blurry thank you | about the report page is a little slow | about the colour of my password thank you | about the login page looks blurry
+wording stand-in approved / denied
+candidate exact scores [1, 0]
+overlap chooses refund refund refund refund exact 0 tokens 4
+toy labelled accuracy 0.844 bootstrap 95 CI [0.75, 0.922] n=64 seed=2
+synthetic demonstration only; bootstrap resamples questions, not new users

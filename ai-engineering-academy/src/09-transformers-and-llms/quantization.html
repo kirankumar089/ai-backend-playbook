@@ -1,0 +1,94 @@
+<lede>Quantization trades precision for a smaller representation of model weights. We will build simple integer quantizers with NumPy, measure their error on seeded vectors and an outlier, and calculate weight-only size without pretending that these toy errors predict a real model’s quality.</lede>
+
+<objectives><li>Explain why representing a weight with fewer bits can reduce weight storage.</li><li>Implement absmax int8 and block-scaled signed int4 quantizers with NumPy.</li><li>Measure reconstruction error and explain why a large outlier stretches a shared scale.</li><li>Estimate model weight sizes in decimal GB and state the missing runtime memory.</li></objectives>
+
+<prereq>Read Module 0 memory arithmetic and the model-weights lesson. This exercise uses NumPy only and runs on CPU; no real weights are downloaded.</prereq>
+
+<step id="what" title="Quantization stores approximate numbers with fewer bits">
+<p>Quantization maps a number in a high-precision representation to a smaller set of representable values. A compact integer code plus one or more scales can approximate floating-point weights. Less weight data can reduce storage and potentially make inference feasible on smaller hardware, but actual runtime needs format metadata and other memory.</p><p>We will implement two teaching schemes: one scale for an entire vector of signed 8-bit values; and signed 4-bit-like values with a separate scale per block. The second script stores restored values as NumPy float32 for the experiment; it does not pack values into a true 4-bit file.</p>
+</step>
+
+<step id="why" title="Weight storage can be the limiting budget">
+<p>Model weights consume memory before the system has handled an input. Lowering bytes per weight reduces that portion of the budget. It does not automatically shrink every runtime buffer, nor does it guarantee the model's output quality is preserved.</p><p>The LLM.int8 abstract reports an approach to 8-bit matrix multiplication for transformer projection layers that cuts inference memory in half while retaining full-precision performance in its reported setting, with outliers handled using mixed precision. GPTQ’s abstract frames the cost problem of inference for large models. These are paper claims within their work, not promises for our toy quantizer or all models: <a href="https://arxiv.org/abs/2208.07339">arXiv:2208.07339</a> and <a href="https://arxiv.org/abs/2210.17323">arXiv:2210.17323</a> (abstracts read 13 December 2026).</p>
+</step>
+
+<step id="relevance" title="Size estimates are a screening tool, not deployment approval">
+<p>The learner’s laptop has 6 GB of video memory, but that capacity is not all available to weights. The Module 0 example reserves 0.8 GB as an assumption, leaving 5.2 GB for the simplified arithmetic. Real use also needs runtime overhead and context-related memory, and this lesson does not measure a model on that GPU. The calculations below are an early rejection test, not a promise that a model runs.</p><p>For a backend engineer, this is capacity planning: calculate the known component, list the unknowns, then measure on the intended runtime and hardware.</p>
+</step>
+
+<step id="internals" title="Scale, round, clip and restore">
+<p>For the simple int8 scheme, divide each weight by the vector’s largest absolute value divided by 127, round to a nearby integer and clip to the signed range. Restore by multiplying the integer by that scale. For the teaching int4 scheme, split into blocks; for each block use its largest magnitude divided by 7, round and clip to a small signed range, then restore.</p><p>A shared scale is efficient, but one unusually large value can consume most of its range. Other values then round coarsely. Block scales isolate that outlier if it falls in a different block, at the cost of storing more scale metadata. Real schemes vary and may handle outliers differently.</p><diagram title="Quantize and reconstruct a block" caption="The arrows identify the numeric operations. Per-block scaling is chosen before rounding; reconstructed values are approximate and errors are measured afterward.">
+flowchart TB
+ A["Float weights"] -->|find maximum magnitude per block| B["Scale"]
+ B -->|divide and round| C["Small integer codes"]
+ C -->|multiply by saved scale| D["Approximate restored weights"]
+ A -->|subtract restored values| E["Measured reconstruction error"]
+ D -->|compare element by element| E
+</diagram>
+</step>
+
+<step id="lifecycle" title="Compress weights before loading inference">
+<p>A post-training quantization workflow starts from an existing weight file, maps its values into a compact representation, saves that representation and loads it in an inference runtime that supports the format. The load and runtime step matters: a compact file alone is not a working model.</p><p>Training and quantization are different operations. The Module 0 float32 Adam rule of thumb counts weights, gradients and optimizer values during training, before activations. Inference does not need that same training state, but it still needs weights, context-related memory and runtime overhead.</p><diagram title="Post-training quantization lifecycle" caption="The arrows show the stored artifact being transformed then consumed. Evaluation compares outputs after quantization; successful conversion alone does not prove quality is acceptable.">
+flowchart TB
+ A["Existing trained weights"] -->|quantizer reads values| B["Quantized representation"]
+ B -->|save compact artifact| C["Quantized file"]
+ C -->|supported runtime loads| D["Inference process"]
+ E["Test prompts and reference outputs"] -->|evaluate differences| F["Quality and error review"]
+ D -->|produce quantized outputs| F
+</diagram>
+</step>
+
+<step id="visual" title="One outlier can stretch a global scale">
+<p>In the measured outlier vector, most values are near zero but one value is 18. With one absmax int8 scale, the reported scale is 0.14173 and the worst absolute reconstruction error is 0.06346. With block scales, the block containing ordinary values uses a smaller step than the block containing the outlier. This example shows why grouping values changes the scale allocation.</p><p>For the seeded random vector, the measured int8 worst absolute error is 0.00419 and the int4 block error is 0.06387. This is one synthetic vector and one quantizer implementation. Do not infer quality impact on a neural network from those numbers.</p><diagram title="Global and block-wise scaling around an outlier" caption="The global scale uses the largest value across the full vector. The block-wise path computes separate scales; the outlier affects its own block rather than every ordinary value.">
+flowchart LR
+ A["Ordinary weights + outlier"] -->|one maximum for all values| B["Global int8 scale"]
+ B -->|sets rounding step for every value| C["Ordinary weights lose resolution"]
+ A -->|split into blocks first| D["Per-block maxima"]
+ D -->|local scale for each block| E["Outlier influence confined to its block"]
+</diagram>
+</step>
+
+<step id="analogy" title="A ruler with fewer tick marks">
+<p>Imagine measuring a shelf with a ruler whose marks are far apart. Every measurement rounds to a nearby mark. If one unusually long shelf forces you to use an enormous ruler, short shelves lose detail. Using a separate ruler for each group gives more local resolution, but you must store which ruler each group used.</p><p>The analogy breaks because signed numeric codes, scaling and error depend on the quantizer. The actual model quality impact is not readable from this shelf example.</p>
+</step>
+
+<step id="numeric" title="Inspect the measured error and size table">
+<p>The output prints both the original vectors and reconstructed values. For the seeded random weights, int8 has max absolute error 0.00419 and root-mean-square error 0.00271; the block int4 implementation has max absolute error 0.06387 and root-mean-square error 0.03265. In the outlier vector, global int8's maximum absolute error is 0.06346; block int4's is 0.20000. These figures describe the arrays printed by this run only.</p><p>For a 7B-parameter weight estimate, the script calculates 28.00 GB at 4 bytes per parameter, 14.00 GB at 2, 7.00 GB at 1 and a 3.50 GB 4-bit floor. Hand arithmetic: <code>7 billion * 0.5 bytes / 1 billion = 3.5 GB</code> decimal. With the Module 0 reserve assumption, 6.0 - 0.8 = 5.2 GB is usable for simplified budgeting, so the 4-bit weight floor fits that subtraction while leaving 1.7 GB by arithmetic. That remainder must cover context and runtime, so it is not a promise of a successful load.</p><output id="m09/tokens_quantization"/>
+</step>
+
+<step id="python" title="Run a vector quantizer before trusting any format">
+<p>The script uses a seeded NumPy generator for the random vector, then a fixed array with one outlier. It prints scale, restored values and two error measurements. Its size table is arithmetic, not a benchmark. The helper functions are intentionally short and should be read line by line.</p><codeblock lang="bash" title="Run on CPU from the academy folder">cd examples/m09
+python tokens_quantization.py</codeblock><codeblock src="examples/m09/tokens_quantization.py" fn="quantize_int8,quantize_int4_blocks,show" level="learning" title="Two illustrative quantizers and error calculations"/><p>The example quantizes only a vector. It does not load a neural network, test a real model or test the learner’s NVIDIA GPU.</p>
+</step>
+
+<step id="realworld" title="Real quantization requires model-level evaluation">
+<p>Quantized weights can help fit storage or memory constraints, but a real quantization format includes its own packing, scale representation and kernel/runtime requirements. Compare the quantized model with its original on task-specific evaluations, including outputs that matter to the product. The papers cited above report specific research results; their abstracts do not establish the result for a different checkpoint, workload or laptop.</p><p>Quality loss on real models is not demonstrated here.</p>
+</step>
+
+<step id="enterprise" title="Meridian: decide what fits only after measuring">
+<p>Meridian should first estimate weights, then account for runtime, context and concurrency, then verify actual load and answer quality in the selected runtime. The 6 GB budget is a boundary, not a recommendation to fill all of it.</p><meridian title="Stage 6: a weight-only fit is not a model-fit claim"><p>The table helps reject large weight-only formats early. A 7B 4-bit floor is 3.50 GB by the captured arithmetic, and under the 0.8 GB reserve assumption leaves 1.7 GB after weights. That does not show that a specific model can run in the remaining space. Meridian needs a real artifact, compatible runtime, context target and measured error tests; this offline guide downloads none.</p></meridian>
+</step>
+
+<step id="mistakes" title="Do not turn vector error into model quality">
+<p><strong>Lower bits always make a file exactly half as large:</strong> scale metadata and packing matter; the 4-bit floor ignores them.</p><p><strong>Small vector error proves acceptable language output:</strong> it does not. A weight perturbation’s effect depends on the model and task.</p><p><strong>Quantization equals training:</strong> quantization changes representation after weights exist; training fits model parameters.</p><p><strong>A weight-only fit means the model fits:</strong> context and runtime consume memory too.</p><callout type="warn" title="What the stand-in does not show"><p>These are tiny NumPy arrays and hand-built quantizers, not model weights. The measured reconstruction errors do not demonstrate real-model quality, speed, file size, or GPU compatibility. LLM.int8 and GPTQ citations are limited to what their abstracts state.</p></callout>
+</step>
+
+<step id="proscons" title="Compression exchanges precision for capacity">
+<p><strong>Potential benefits:</strong> lower weight storage and more headroom under a hardware limit. <strong>Costs:</strong> approximation error, scale metadata, format and runtime compatibility work, plus quality evaluation. Lower precision is unnecessary if the uncompressed option already meets memory and quality requirements.</p><p>This exercise's local CPU cost is a few small vector operations and no monetary spend. Real hardware performance is not measured.</p>
+</step>
+
+<step id="alternatives" title="Reduce the workload before shrinking the numbers">
+<p>Alternatives include a smaller model, a shorter context, fewer concurrent requests, a hosted service, or deterministic retrieval and rules where generation is unnecessary. Each introduces different costs and dependencies. In the offline guide, do not download or call a hosted model; use arithmetic and stand-ins only.</p><p>Choose quantization only when measurements show memory matters and task evaluation shows the compressed model remains acceptable.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What does quantization do?" ><p>It represents values using a reduced set of numeric codes, commonly with scales to reconstruct approximations. It can reduce weight storage, but can introduce error and does not eliminate runtime memory.</p></qa><qa level="fundamental" q="Why can an outlier hurt absmax quantization?" ><p>The global scale is set by the largest magnitude. That expands the spacing of representable values for every weight, so smaller values may round more coarsely.</p></qa><qa level="intermediate" q="Why use block-wise scales?" ><p>Each block has its own range, which can preserve more local resolution when values have different magnitudes. It adds scale metadata and the example’s blocks are only a teaching scheme.</p></qa><qa level="intermediate" q="What does 7B at 4-bit mean in the simple size table?" ><p>By the 0.5 byte-per-parameter floor, 7 billion times 0.5 bytes is 3.5 billion bytes or 3.50 decimal GB. This excludes scale data, runtime and context, so it is not a fit guarantee.</p></qa><qa level="advanced" q="The quantized vector has low error. Can you ship the model?" ><p>No. Vector reconstruction error does not measure task behavior. Run representative model evaluations, verify runtime compatibility and measure memory on the target hardware.</p></qa><qa level="advanced" q="How do training and inference memory differ?" ><p>The cited Module 0 training rule counts weights, gradients and optimizer values, before activations. Inference does not need that full training state but needs model weights, runtime and context-related memory. A real budget must reflect the actual stack.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: test another block size">
+<p>Change the int4 block size and predict which groups include the outlier. Run the script, record the maximum absolute error, and explain why a change in this small vector does not establish real-model quality. Keep a reference run and solution in <code>examples/m09/solutions/tokens_quantization_solution.py</code>.</p><codeblock src="examples/m09/solutions/tokens_quantization_solution.py" level="learning" title="Reference exercise solution"/><output id="m09/tokens_quantization_solution"/>
+</step>
+
+<step id="senior" title="Separate arithmetic, loadability and quality gates">
+<p>Use three gates: a storage/memory estimate, a successful load and workload run on target hardware, and an evaluation showing acceptable task behavior. Record the exact file format, quantizer, runtime and context. Keep a fallback if quality or memory fails. A fit claim without a model artifact and measured environment is not a design decision.</p><p>Next: <a href="lesson:m09/open-vs-proprietary">model access and limitations</a>. The later <a href="lesson:m09/gpu-memory-kv-cache">KV-cache lesson</a> derives additional context memory.</p>
+</step>

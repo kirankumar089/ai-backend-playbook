@@ -1,0 +1,8 @@
+labelled lines: 20
+TP FP FN: 12 0 4
+precision recall: 1.00 0.75
+name missed: True
+redacted: Customer Alice called about ticket [ID]
+name leaked: True
+symptom: the ticket id is masked, the name is not; recall 0.75 hides the miss
+fix: minimise collection first; pattern redaction is a backstop, not the boundary

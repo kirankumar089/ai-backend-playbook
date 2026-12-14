@@ -1,0 +1,7 @@
+Environment report
+Python: 3.13.18
+Implementation: CPython
+Virtual environment active: True
+Operating system: Darwin
+Course pin: Python 3.13
+Recreate packages with: python -m pip install -r requirements/phase1.txt

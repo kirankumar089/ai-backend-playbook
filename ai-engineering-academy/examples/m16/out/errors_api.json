@@ -1,0 +1,12 @@
+{
+ "python": "3.13.18",
+ "platform": "Darwin arm64",
+ "captured": "2026-12-13",
+ "packages": {
+  "fastapi": "0.168.0",
+  "numpy": "2.5.5",
+  "pydantic": "2.14.4"
+ },
+ "timing": false,
+ "cmd": "python apps/errors_api.py"
+}

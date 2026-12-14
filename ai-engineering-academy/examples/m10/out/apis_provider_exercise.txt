@@ -1,0 +1,4 @@
+solution: local adapter returned the scripted ticket reply
+solution: usage total is positive: True
+solution: authorization is redacted: True
+solution: canonical cache key ignores object key order

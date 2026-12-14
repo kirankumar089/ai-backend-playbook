@@ -1,0 +1,198 @@
+<lede>This is a project guide, not a finished application: it tells you what to build, in which order, starting from which lesson code, and how to know each part works. The target is Meridian's document-based assistant: upload PDFs and knowledge-base pages, retrieve evidence for a question, and answer with citations or a refusal. You assemble the pieces yourself from the twelve Module 11 lessons; nothing here is a completed product.</lede>
+<objectives><li>State the seven milestones of a document-based assistant and what each stage would fail without</li><li>Build each milestone from the module's shared functions and prove it with a small acceptance check you ran</li><li>Measure retrieval per category on the 64 labelled Meridian questions and the replies with the five generation proxies</li><li>Defend the assistant against two measured failures: the archived-policy conflict and the injected instruction</li><li>Decide the trade-offs (chunk size, hybrid fusion, refusal threshold) from measured evidence instead of defaults</li></objectives>
+<prereq>Finish all twelve Module 11 lessons first; this page reuses their code and captured numbers. The offline stack is <code>examples/offline_rag</code> (GloVe-average embedder, labelled Meridian corpus of 32 documents, 4 PDFs and 64 questions) plus the <code>examples/m11</code> libraries <code>ingest_lib.py</code>, <code>hybrid_lib.py</code>, <code>eval_metrics.py</code>, <code>eval_generation_metrics.py</code>, <code>eval_diagnose.py</code> and <code>eval_regression_harness.py</code>. No GPU, no hosted API and no network are used at any point.</prereq>
+
+<step id="what" title="What you are building, and why it caps this module">
+<p><strong>The finished thing</strong> is a question-answering loop over your own documents: PDFs and Markdown knowledge-base pages are extracted, cleaned and split into labelled chunks; chunks are embedded and stored with metadata; a question retrieves evidence through hybrid search, metadata filters, a reranker and a token budget; a grounded answer step replies with <code>[doc#chunk]</code> citations or the refusal sentence; and a measurement step scores every stage on the labelled questions. The module's lessons taught each stage separately; the project is where they meet, and where integration bugs surface.</p>
+<p>It is the right capstone because it exercises every lesson's one load-bearing idea: chunking with metadata (<a href="lesson:m11/ingestion-chunking">ingestion and chunking</a>), unit-length vectors and score meaning (<a href="lesson:m11/embeddings">embeddings</a>, <a href="lesson:m11/similarity-search">similarity search</a>), hybrid fusion and filters (<a href="lesson:m11/hybrid-metadata">hybrid retrieval and metadata</a>), the query-time funnel (<a href="lesson:m11/retrieval-reranking">retrieval and reranking</a>), grounding and refusal (<a href="lesson:m11/generation-citations">generation and citations</a>), and measurement before improvements (<a href="lesson:m11/rag-evaluation-failures">evaluation and failures</a>). The two advanced lessons (<a href="lesson:m11/advanced-rag">advanced RAG</a>, <a href="lesson:m11/query-transformation">query transformation</a>) stay optional extensions until measurement asks for them.</p>
+<callout type="key" title="Guide, not product"><p>Per the course's study-guide format you build this yourself; there is no reference application to download. Every milestone below names the lesson to reread, the exact functions to start from, an acceptance check that was run against the existing libraries, and the mistake people make there with the measured number that shows it.</p></callout>
+</step>
+
+<step id="why" title="Why the stages exist, in this order">
+<p>Each stage exists because a later measurement showed what fails without it. The order is the order the lessons taught it, which is also the order a builder meets the dependencies: you cannot pack context you did not retrieve, and you cannot score replies you did not generate.</p>
+<ul>
+<li><strong>Ingest first</strong> because retrieval inherits ingestion's defects. With whole documents as chunks, the buried transfer rule for question q64 is invisible: the 2,029-word gold document ranks 13 of 32 (<a href="lesson:m11/rag-evaluation-failures">evaluation and failures</a> diagnose). The chunk sweep in <a href="lesson:m11/ingestion-chunking">ingestion and chunking</a> measured 41/56 recall@3 for markdown sections and 33/56 for 100-token chunks with overlap 25 - the size decision moves eleven questions.</li>
+<li><strong>Embed and store second</strong> because every later score assumes unit-length vectors in one consistent space. GloVe-average is a bag of word vectors: question q49's one distinctive word <code>saml</code> is not in the 69,609-word vocabulary, coverage drops, and the gold document lands at rank 7 (<a href="lesson:m11/rag-evaluation-failures">evaluation and failures</a>).</li>
+<li><strong>Retrieve third</strong> because one score is not enough. Dense retrieval wins paraphrase (10/14 vs keyword 5/14), keyword wins exact values (10/10 vs 8/10); fusing the two rankings with RRF lifts multi-document questions to 6/6 and the total to 46/56 (<a href="lesson:m11/hybrid-metadata">hybrid retrieval and metadata</a>).</li>
+<li><strong>Filter and rerank fourth</strong> because top-k is a candidate budget, not correctness: q22's gold document ranks 6, and q64's gold chunk ranks 11 of 37 with score 0.867 - outside any top-5 (<a href="lesson:m11/retrieval-reranking">retrieval and reranking</a>).</li>
+<li><strong>Ground and refuse fifth</strong> because retrieval hit@3 of 82.1% still left only 21/56 replies carrying the labelled evidence, and 7 answerable questions falsely refused at threshold 2 (<a href="lesson:m11/rag-evaluation-failures">evaluation and failures</a>, <a href="lesson:m11/generation-citations">generation and citations</a>).</li>
+<li><strong>Measure last and continuously</strong> because the two retrievers tie at 46/56 while failing on opposite questions; only the per-category table shows that (<a href="lesson:m11/rag-evaluation-failures">evaluation and failures</a>).</li>
+</ul>
+</step>
+
+<step id="relevance" title="Your laptop is the target machine">
+<p>Everything runs on CPU: the GloVe-average embedder loads a 50-dimensional, float16 vocabulary of 69,609 words from a local file, the corpus is 32 short documents, and the answerer is a scripted rule stand-in behind the same FakeServer shape used in Module 10. A 6 GB laptop runs all of it; nothing here was run on Windows, and no step needs one. What you will not get: a neural sentence model, a real reranker, or a real generation model - the course's stand-ins are honest about that, and so should your build be.</p>
+<p>The time budget is honest: reading the milestone and running its acceptance check takes 20 to 40 minutes each, roughly 3 hours for all seven; actually implementing each milestone from the lesson code is a further 5 to 10 hours total for a beginner. Treat the acceptance checks as the definition of done for each milestone, not as optional tests.</p>
+</step>
+
+<step id="internals" title="The architecture and the seven milestones">
+<diagram title="Document assistant architecture: ingest path and query path" caption="Solid boxes are stores you build once per corpus change; the query path runs per question. Every stage names the milestone that owns it. Ingestion refuses one PDF (the scan has no text layer); the query path ends in validation, refusal or a measured answer.">
+flowchart TD
+  PDF["4 PDFs + 32 KB pages"] --> ING["M1: extract, clean, chunk<br/>(label with doc, chunk id, page, span)"]
+  ING --> EMB["M2: embed chunks<br/>(unit 50-dim vectors)"]
+  EMB --> STORE["Store: vectors + metadata"]
+  Q["Question"] --> RET["M3: dense + BM25 -> RRF,<br/>metadata filter, rerank"]
+  STORE --> RET
+  RET --> PACK["M4: pack labelled chunks<br/>under token budget"]
+  PACK --> ANS["M5: grounded answer<br/>+ citations or refusal"]
+  ANS --> VAL["Validate citations,<br/>detect injection"]
+  VAL --> MEAS["M6: score per category,<br/>M7: defend + regression-test"]
+  MEAS -->|failures feed back| ING
+</diagram>
+<svgdiagram title="The ingest path, milestone by milestone" caption="Two inputs, one refusal. Text-bearing sources flow left to right through extraction, cleaning and splitting into labelled chunks; the scanned PDF is refused at extraction because OCR is not part of the build. The refusal is an acceptance check, not an error to suppress."><svg viewBox="0 0 840 330" role="img" aria-label="KB Markdown pages and PDFs enter extraction; the scanned PDF is refused; cleaned text is chunked into Chunk records carrying doc_id, chunk_id, page, heading and character span."><defs><marker id="pgArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="20" y="30" width="240" height="60" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="140" y="54" text-anchor="middle" font-weight="600">32 KB pages</text>
+<text x="140" y="76" text-anchor="middle" font-size="11.5">MKB-001.md ... MKB-032.md</text>
+<rect x="290" y="30" width="240" height="60" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="410" y="54" text-anchor="middle" font-weight="600">4 PDFs</text>
+<text x="410" y="76" text-anchor="middle" font-size="11.5">3 with text, 1 scanned</text>
+<rect x="560" y="30" width="270" height="60" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="695" y="54" text-anchor="middle" font-weight="600">REFUSED at M1</text>
+<text x="695" y="76" text-anchor="middle" font-size="11.5">scanned_notice.pdf: no text layer</text>
+<rect x="20" y="130" width="240" height="60" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="140" y="154" text-anchor="middle" font-weight="600">kb_loader.extract_pdf</text>
+<text x="140" y="176" text-anchor="middle" font-size="11.5">one string per page</text>
+<rect x="290" y="130" width="240" height="60" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="410" y="154" text-anchor="middle" font-weight="600">ingest_lib.clean_pages</text>
+<text x="410" y="176" text-anchor="middle" font-size="11.5">drops repeated running matter</text>
+<rect x="560" y="130" width="270" height="60" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="695" y="154" text-anchor="middle" font-weight="600">split under a size cap</text>
+<text x="695" y="176" text-anchor="middle" font-size="11.5">recursive_split, chunk_tokens</text>
+<rect x="20" y="235" width="480" height="60" rx="8" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55"/>
+<text x="260" y="259" text-anchor="middle" font-weight="600">Chunk(doc_id, chunk_id, text, page, heading, span)</text>
+<text x="260" y="281" text-anchor="middle" font-size="11.5">the label every later citation points back to</text>
+<line x1="140" y1="90" x2="140" y2="126" stroke="currentColor" marker-end="url(#pgArrow)"/>
+<line x1="410" y1="90" x2="410" y2="126" stroke="currentColor" marker-end="url(#pgArrow)"/>
+<line x1="530" y1="60" x2="556" y2="60" stroke="currentColor" marker-end="url(#pgArrow)"/>
+<line x1="260" y1="160" x2="286" y2="160" stroke="currentColor" marker-end="url(#pgArrow)"/>
+<line x1="530" y1="160" x2="556" y2="160" stroke="currentColor" marker-end="url(#pgArrow)"/>
+<line x1="695" y1="190" x2="505" y2="262" stroke="currentColor" marker-end="url(#pgArrow)"/>
+<text x="560" y="242" font-size="11.5">labelled chunks</text>
+<text x="20" y="322" font-size="12">Refusing early is the M1 acceptance check; OCR is not part of this build.</text>
+</svg></svgdiagram>
+<p>The milestones in build order. <strong>M1 Ingest.</strong> Reread <a href="lesson:m11/ingestion-chunking">ingestion and chunking</a>. Start from <code>kb_loader.extract_pdf(path)</code> (one string per PDF page), <code>ingest_lib.clean_pages(pages)</code> (repeated running matter removed, report dict) and <code>ingest_lib.recursive_split</code> / <code>chunk_markdown_sections</code> / <code>chunk_tokens</code> (Chunk dataclass: doc_id, chunk_id, text, page, heading, char_start, char_end). <em>Typical mistake:</em> trusting a scanned PDF - extraction silently returns empty pages, so refuse it; the corpus's fourth PDF raises <code>ValueError: no extractable text</code> by design, and a zero-overlap split cut the phrase "30 calendar days" so no chunk contained it (overlap 9 fixed it).</p>
+<p><strong>M2 Embed and store.</strong> Reread <a href="lesson:m11/embeddings">embeddings</a> and <a href="lesson:m11/vector-databases">vector databases</a>. Start from <code>GloveAverageEmbedder</code>: <code>embed_many(texts)</code> for the corpus, <code>embed(question)</code> at query time, <code>coverage(text)</code> to see dropped words. Store one NumPy matrix plus a list of Chunk records; a file-backed store is enough here (the vector-database lesson's mini-store). <em>Typical mistake:</em> forgetting that every nonzero output is unit length - dot product equals cosine only under that convention, and an unknown-word question returns the zero vector, scoring 0.0 against everything.</p>
+<p><strong>M3 Retrieve: hybrid, filter, rerank.</strong> Reread <a href="lesson:m11/similarity-search">similarity search</a>, <a href="lesson:m11/hybrid-metadata">hybrid retrieval and metadata</a>, <a href="lesson:m11/retrieval-reranking">retrieval and reranking</a>. Start from <code>hybrid_lib.bm25_scores(query, texts)</code>, <code>hybrid_lib.rrf(rankings)</code>, <code>hybrid_lib.rerank(query, texts)</code>, <code>hybrid_lib.mmr(...)</code>, plus metadata predicates on <code>last_updated</code> and <code>owner</code>. <em>Typical mistake:</em> averaging raw dense and BM25 scores - BM25's scale is much larger, so for q20 the raw 50/50 sum dragged the dense-correct gold from rank 1 to rank 10; RRF kept it at rank 3.</p>
+<p><strong>M4 Pack under a token budget.</strong> Reread <a href="lesson:m11/retrieval-reranking">retrieval and reranking</a> (context construction). Start from <code>chunk_tokens</code> with the local GPT-2 tokenizer file and the lesson's greedy packer: budget 500 tokens, reserve 80 for the answer, one <code>[doc#chunk]</code> label per chunk. <em>Typical mistake:</em> cutting candidates at 5 before packing - q64's gold chunk sat at rank 11, so it never reached a packer that fit 5.</p>
+<p><strong>M5 Grounded answer with citations and refusal.</strong> Reread <a href="lesson:m11/generation-citations">generation and citations</a>. Start from <code>offline_rag.grounded_chat.grounded_assistant()</code> (a FakeChat you can also mount behind <code>FakeServer</code> with the real anthropic client, as the lesson shows) and the lesson's citation validator (regex <code>[doc#chunk]</code> pairs checked against the retrieved set). <em>Typical mistake:</em> treating a valid citation as proof - the lesson's "real id, wrong claim" fixture cites MKB-001#c1 and still asserts 90 days where the document says 30.</p>
+<p><strong>M6 Measure on the 64 labelled questions.</strong> Reread <a href="lesson:m11/rag-architecture">RAG architecture</a> and <a href="lesson:m11/rag-evaluation-failures">evaluation and failures</a>. Start from <code>eval_metrics.score_question(q, ranked)</code>, <code>eval_generation_metrics.score_reply(q, ids, answer)</code> and <code>eval_diagnose.diagnose(question_id)</code>. <em>Typical mistake:</em> quoting one aggregate - retrieval hit@3 46/56 for both retrievers hides that keyword misses 9 of 14 paraphrases while GloVe misses exact-value and negation questions.</p>
+<p><strong>M7 Defend.</strong> Reread <a href="lesson:m11/generation-citations">generation and citations</a> and <a href="lesson:m11/hybrid-metadata">hybrid retrieval and metadata</a>. Defend two measured attacks: the archived-policy conflict (MKB-005 2025 vs MKB-004 2026) with a date pre-filter, and the injected instruction in MKB-031 with the untrusted-context prompt contract. <em>Typical mistake:</em> trusting that retrieval ranking prefers the current policy - for q41 the archived document ranked first of the dense top-3.</p>
+</step>
+
+<step id="lifecycle" title="One question, end to end, on the built pipeline">
+<p>With all milestones assembled, a question takes this measured path on the corpus: embed the question (one GloVe average); score all stored vectors (dot product, exact - at 32 documents there is no reason for an approximate index, the <a href="lesson:m11/ann-indexes">ANN lesson's</a> numbers start mattering around 10^4-10^5 vectors); score the same texts with BM25; fuse both rankings with RRF (k=60 as a run value, not a law); apply metadata predicates (for conflict questions, <code>last_updated >= 2026-01-01</code> keeps only MKB-004); rerank the top candidates with the rule scorer; pack labelled chunks into the budget; send system + context + question to the answer step; validate every citation against the retrieved set; refuse with the fixed sentence when nothing supports an answer; and record the reply against the label.</p>
+<p>The <a href="lesson:m11/rag-architecture">RAG architecture lesson</a> measured this loop on q01 and q03: correct citations both times, 434 stand-in input tokens per request. The <a href="lesson:m11/rag-evaluation-failures">evaluation lesson</a> then measured all 64: hit@3 46/56, reply-correct 21/56, 4 false refusals, 1 honest refusal, and 23 wrong-or-partial echoes - the reply layer is its own failure surface.</p>
+</step>
+
+<step id="visual" title="The acceptance-check loop, and where the gold hides">
+<p>Each milestone is closed by a check you run, in this shape: import the lesson's functions, reproduce a small fixture or a labelled question, assert the known value, print the evidence. The seven checks below were all run against the existing libraries; if your build passes the same assertions, the milestone is done, and if one fails, the assertion names the stage that broke.</p>
+<diagram title="Where each milestone's measured failure hides" caption="A funnel view of the query path with the measured rank at which gold documents were lost when a stage was skipped or misconfigured. Reranking over a wider candidate pool lifted q64's gold chunk from rank 11 to 1 (retrieval and reranking lesson); the date filter removed the archived document that outranked the current one for q41 (hybrid lesson).">
+flowchart TD
+  A["Dense only"] -->|"q22 gold rank 6"| B["+ BM25 + RRF"]
+  B -->|"q20: raw sum rank 10, RRF keeps 3"| C["+ metadata filter"]
+  C -->|"q41 archived first"| D["+ rerank top-20"]
+  D -->|"q64 chunk rank 11"| E["+ pack budget 500/80"]
+  E -->|"fit 5, input 368"| F["Answer + validate"]
+</diagram>
+</step>
+
+<step id="analogy" title="A reference desk with a card catalogue">
+<p>The assistant is a reference desk: the catalogue (embeddings) finds shelves by topic, the catalogue's keyword index (BM25) finds shelves by exact title, the librarian (reranker) walks the shortlist and pulls the actual pages, the desk lamp (token budget) limits how much paper fits on the reading table, and the librarian refuses to answer from memory when no page supports it. The analogy breaks where it matters: a real librarian notices "this page contradicts that one", while the stand-in answerer only counts word overlap - the conflict questions (q41-q45) exist precisely because overlap does not understand "supersedes".</p>
+</step>
+
+<step id="numeric" title="Numbers you should be able to reproduce by hand">
+<p>Before running anything, redo these three hand calculations from the lessons; they are the ones your build can silently break.</p>
+<ul><li><strong>BM25 saturation</strong> (<a href="lesson:m11/hybrid-metadata">hybrid retrieval and metadata</a>): corpus "refund refund" / "refund invoice invoice" / "invoice", query "refund": idf = ln(1.6) = 0.470; D1 tf=2 gives 0.646, D2 tf=1 gives 0.390, D3 gives 0. Repeating a term does not double the score.</li>
+<li><strong>RRF fusion</strong> (same lesson): ranking A d1,d2,d3,d4 and ranking B d2,d3,d1,d4 at k=0 give d2 = 1/2+1/1 = 1.5, d1 = 1/1+1/3 = 1.333, so d2 first - rank fusion needs no score scaling.</li>
+<li><strong>Threshold overlap</strong> (<a href="lesson:m11/similarity-search">similarity search</a>, <a href="lesson:m11/generation-citations">generation and citations</a>): best top-1 cosine spans 0.621-0.958 across the 56 answerable questions and 0.776-0.922 across the 8 unanswerable ones; the ranges overlap, so no cutoff accepts all of one and rejects all of the other.</li></ul>
+<output id="m11/hybrid_metadata_demo"/>
+</step>
+
+<step id="python" title="Run the seven acceptance checks">
+<p>The checks live in <code>examples/m11</code> as <code>guide_ingest.py</code>, <code>guide_embed_store.py</code>, <code>guide_retrieve.py</code>, <code>guide_pack.py</code>, <code>guide_answer.py</code>, <code>guide_measure.py</code> and <code>guide_defend.py</code>. Run them from <code>examples/m11</code>; each exits silently only if every assertion passed, and prints its evidence otherwise. They are short on purpose (30 lines or fewer) so you can read every line they execute.</p>
+<codeblock lang="bash" title="Run offline from examples/m11">python guide_ingest.py
+python guide_embed_store.py
+python guide_retrieve.py</codeblock>
+<p>M1 refuses the scanned PDF, cleans the messy runbook (878 boilerplate characters removed of 3,211 extracted) and splits the buried-rule document into 32 labelled chunks.</p>
+<output id="m11/guide_ingest"/>
+<p>M2 verifies the stored matrix (32 rows by 50 dims, unit norms), determinism, and the zero-vector trap that swallows q49's distinctive word.</p>
+<output id="m11/guide_embed_store"/>
+<p>M3 reproduces the scale bug and the filter and reranker wins: for q20, dense rank 1 (cosine 0.886) against BM25 rank 12; the raw 50/50 sum rank 10; RRF rank 3.</p>
+<output id="m11/guide_retrieve"/>
+<p>M4 packs 20 real 80-token candidates into a 500-token budget with an 80-token reserve: 5 chunks fit, 368 tokens estimated - exactly the lesson's context-construction run.</p>
+<output id="m11/guide_pack"/>
+<p>M5 answers q01 with a valid citation, refuses q56 with the fixed sentence, and shows both injection behaviors on MKB-031: overlap-quoting echoes the injected sentence with a valid-looking citation, and the obey-injected flag answers it outright.</p>
+<output id="m11/guide_answer"/>
+<p>M6 reproduces the per-category table: both retrievers hit 46/56 in total while disagreeing on paraphrase (10/14 vs 5/14), exact-value (8/10 vs 10/10) and negation (3/4 vs 4/4).</p>
+<output id="m11/guide_measure"/>
+<p>M7 shows the stale-policy defense: unfiltered, q41's dense top-3 puts the archived 2025 table first and the reply cites it; the date filter keeps only MKB-004 and the reply cites the current table.</p>
+<output id="m11/guide_defend"/>
+<p>The regression step of M6/M7 uses the existing harness, no new script: <code>python eval_regression_harness.py</code> prints <code>RESULT: no regressions (0 improved) -&gt; exit code 0</code>, and <code>python eval_regression_harness.py --variant k1</code> (top-1 retrieval) exits 1 with 14 regressions and 2 improvements - the harness is the acceptance check for every future change you make to your build.</p>
+</step>
+
+<step id="realworld" title="What is NOT production-ready in this build">
+<ul>
+<li><strong>The answerer is a rule stand-in</strong> (word-overlap sentence selection behind a scripted FakeChat shape). It demonstrates the contract - cite, refuse, go stale, obey injection - not model behavior. A real model can cite documents it was never given, which is why the citation validator must stay even though the stand-in passes it by construction (<a href="lesson:m11/generation-citations">generation and citations</a>).</li>
+<li><strong>No OCR:</strong> the scanned PDF is refused, not read. A real pipeline needs an OCR stage with its own error measurement.</li>
+<li><strong>No multi-tenancy or access control:</strong> the hybrid lesson's tenant-leak fixture showed what a missing owner predicate leaks; enforcement belongs server-side, outside this build.</li>
+<li><strong>No incremental updates:</strong> the corpus is rebuilt wholesale; the graph lesson measured a full rebuild at 7,034 regex applications vs 169 for one changed document, and your vector store needs the same incremental story.</li>
+<li><strong>Score thresholds are uncalibrated:</strong> the refusal threshold sweep (1/8 vs 4/56 false refusals at threshold 1; 8/8 vs 46/56 at threshold 4) must be re-calibrated on your own labelled set, never copied.</li>
+</ul>
+<p>Next reading after the build: <a href="lesson:m11/advanced-rag">advanced RAG</a> for graph and agent add-ons (measured: mean word-overlap F1 0.30 vs 0.27 for the chunk pipeline, at a real build cost), and <a href="lesson:m11/query-transformation">query transformation</a> for the follow-up rewrite (gold rank 14 alone vs 2 rewritten) and its measured drift case.</p>
+</step>
+
+<step id="enterprise" title="Meridian stage 8: assemble and defend the grounded assistant">
+<meridian title="Stage 8: assemble and defend the grounded assistant"><p>Meridian's stage 7 built semantic search; stage 8 answers customer questions from uploaded documents with citations. The milestones above are that stage: ingest Meridian's four PDFs (refusing the scan), embed and store, retrieve with hybrid search and filters, pack the context, answer with citations or the refusal sentence, measure on the 64 labelled questions per category, and defend the two documented attacks (the 2025/2026 policy conflict and the MKB-031 injected instruction). A stage is done when its acceptance check passes and its numbers are recorded next to the lesson's.</p></meridian>
+</step>
+
+<step id="mistakes" title="Pitfalls and integration bugs to expect">
+<ul>
+<li><strong>The scanned PDF "works":</strong> extraction returns pages but empty text; retrieval then returns arbitrary top-k with score 0.0. Refuse on empty extraction before embedding (M1 check).</li>
+<li><strong>Zero vectors from unknown words:</strong> an all-unknown-word question scores 0.0 against every document and the ranking is a tie broken by document order - add a lexical fallback or refuse (M2 check reproduces it).</li>
+<li><strong>Raw-score fusion:</strong> averaging dense and BM25 scores without rank fusion let BM25's larger scale drag q20's correct answer from rank 1 to 10 (M3 check).</li>
+<li><strong>Candidate cut too early:</strong> a top-5 budget discarded q64's gold chunk at rank 11; rerank over a wider pool lifted it to 1 (M4 check; <a href="lesson:m11/retrieval-reranking">retrieval and reranking</a>).</li>
+<li><strong>Citation theatre:</strong> a citation that validates can still carry a wrong claim, and MKB-031 shows a valid-looking citation quoting an injected instruction. Validate the pair AND treat context as untrusted data (M5 check).</li>
+<li><strong>Aggregate-only reporting:</strong> 46/56 for both retrievers hides opposite per-category profiles; the diagnose step showed 10 failures visible to retrieval metrics and 32 more that appear only when replies are scored (M6 check).</li>
+<li><strong>Stale wins by score:</strong> for q41 the archived document outranks the current one and an overlap answerer quotes it; enforce recency with a pre-filter, not with prompting alone (M7 check).</li>
+</ul>
+<callout type="warn" title="When your check passes but the number differs"><p>Scorer conventions move counts: a second scorer with different tie-breaks reported keyword paraphrase 4/14 where the main one reports 5/14 (<a href="lesson:m11/rag-evaluation-failures">evaluation and failures</a>). Record top-k, tie-break rule and granularity with every number you report.</p></callout>
+</step>
+
+<step id="proscons" title="Decisions you must make, with the measured evidence">
+<ul>
+<li><strong>Chunk size:</strong> the sweep measured 41/56 for markdown sections and 800-token chunks, 40/56 for 400-token, 33/56 for 100-token overlap-25 - and q64's transfer rule is only findable inside one chunk of its 12,464-character document. Pick per corpus and re-measure; there is no universal size (<a href="lesson:m11/ingestion-chunking">ingestion and chunking</a>).</li>
+<li><strong>Dense, keyword or hybrid:</strong> dense 41/56, BM25 44/56, hybrid 46/56 recall@3 with MRR 0.712/0.814/0.816 - hybrid wins multi-document 6/6, but negation favors BM25 alone (1/4 vs 4/4). Hybrid costs a second scorer per query (<a href="lesson:m11/hybrid-metadata">hybrid retrieval and metadata</a>).</li>
+<li><strong>Refusal threshold:</strong> threshold 1 refuses 1/8 unanswerable with 4 false refusals on answerable questions; threshold 4 refuses 8/8 with 46 false refusals. Pick the error you can afford and record it (<a href="lesson:m11/rag-evaluation-failures">evaluation and failures</a>).</li>
+<li><strong>Reranker or not:</strong> the rule reranker fixed the refund-window fixture (precision@1 0 to 1) and lifted q64's gold from rank 11 to 1, but the lesson also showed a harm case where it reordered gold to rank 2. Measure both directions before keeping it (<a href="lesson:m11/retrieval-reranking">retrieval and reranking</a>).</li>
+<li><strong>Advanced add-ons:</strong> the graph built 89 edges from 94 regex matches in 7,034 applications and scored mean F1 0.30 vs 0.27 - a real but small gain for a real build cost; the agent improved 5 answers and worsened 7. Neither enters Meridian before a measured case (<a href="lesson:m11/advanced-rag">advanced RAG</a>).</li>
+</ul>
+</step>
+
+<step id="alternatives" title="Extensions, ranked by difficulty">
+<ul>
+<li><strong>Easier - query rewriting for follow-ups:</strong> restate "what about Enterprise?" into a standalone question before retrieval; the transformation lesson measured gold rank 14 alone vs rank 2 rewritten (and one drift case where a blind rewrite hurt rank 8 to 15). Reuse <code>qt_transformation_demo.py</code> fixtures.</li>
+<li><strong>Easier - lexical fallback on zero vectors:</strong> when the query embeds to zero or coverage is 0, fall back to BM25-only ranking; the negation and exact-value categories already favor keyword (4/4 and 10/10).</li>
+<li><strong>Medium - per-category dashboards:</strong> extend <code>guide_measure.py</code> to also call <code>eval_diagnose.diagnose</code> on the misses and group verdicts (retrieval vs abstention vs echo), the 23/21/10/7/2/1 split from the evaluation lesson.</li>
+<li><strong>Harder - graph side-index:</strong> add the regex-extracted (subject, relation, object) store beside the vectors; keep the measured costs in view: 7,034 applications to build, 169 for one changed document, +0.03 mean F1.</li>
+<li><strong>Harder - multi-question decompositions:</strong> split q52-style two-part questions and merge per-part rankings; the transformation lesson measured combined ranks [4, 5] vs per-part [1, 6] and [9, 1].</li>
+</ul>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="Why does the guide insist on unit-length vectors before storing?"><p>Because every downstream score assumes it: dot product equals cosine only for unit vectors, an unnormalized dot rewards length, and the zero vector (all-unknown-word input) has no direction at all - it scores 0.0 against everything, so the ranking is an arbitrary tie.</p></qa>
+<qa level="fundamental" q="What does the citation validator check, and what does it not?"><p>It parses [doc#chunk] pairs and flags pairs that were not in the retrieved context. It does not verify the sentence's truth: the lesson's fixture cites a real MKB-001 chunk and still claims 90 days where the text says 30. A pointer is not proof.</p></qa>
+<qa level="intermediate" q="Why RRF instead of a weighted sum of dense and BM25 scores?"><p>Scales differ: BM25 values are much larger, so the raw 50/50 sum for q20 dropped the dense-correct gold from rank 1 to rank 10. RRF fuses ranks (1/(k+rank)), needs no calibration, and kept the gold at rank 3.</p></qa>
+<qa level="intermediate" q="Where does the token budget reserve go, and why?"><p>Reserve is subtracted for the generated answer (80 of 500 in the measured run), so packed context cost 346 tokens with 5 chunks and an estimated input of 368. Without reserve, long answers silently truncate the prompt.</p></qa>
+<qa level="advanced" q="Your pipeline hits 82.1% retrieval. Why is that not the assistant's accuracy?"><p>Because hit@3 measures whether gold documents were retrieved, not what the reply says. The measured pipeline retrieved 46/56 but only 21/56 replies carried the labelled evidence; 32 failures (23 echoes, 7 abstentions, 2 false refusals) appear only at the reply layer.</p></qa>
+<qa level="advanced" q="How do you defend against an injected instruction inside a retrieved document?"><p>Treat retrieved text as untrusted data: system prompt with instruction hierarchy, delimiters around context, and validation after generation. The MKB-031 measurement shows the residual risk: an overlap answerer echoes the injected sentence with a valid-looking citation even when the flag says ignore it, so mitigation reduces but does not remove the attack.</p></qa>
+</step>
+
+<step id="exercise" title="Build it yourself">
+<p>The milestone list above IS the exercise: there is no reference application. Work one milestone at a time, from the lesson's own scripts, and close each with its acceptance check before starting the next. Suggested loop: reread the lesson's python step, write the milestone in a fresh file of your own reusing the shared functions, run the corresponding <code>guide_*.py</code> check, and record the numbers next to the lesson's.</p>
+<ul><li><strong>Self-check checklist.</strong> Scanned PDF refused with a ValueError, not silently embedded. Every chunk carries doc_id, chunk_id and character span. Stored matrix is (N, 50) with unit norms; re-embedding reproduces it exactly. Hybrid retrieval reproduces q20's four ranks (dense 1, BM25 12, raw 10, RRF 3). Packer fits 5 chunks at 368 estimated tokens under 500/80. q01 cites only retrieved docs; q56 is refused with the fixed sentence; MKB-031 is quoted, not obeyed. Per-category table matches 46/56 both retrievers. Date filter removes MKB-005 for conflict questions. Harness exits 0 on your baseline and 1 on the k1 variant.</li></ul>
+<callout type="key" title="How to know you are done"><p>You are done when all seven checks pass on your build and you can explain, without the page, why each milestone exists - using its measured number (33/56 vs 41/56 for chunk size, 1 to 10 for raw fusion, 11 to 1 for the reranker, 46/56 vs 21/56 for the two layers, 1/8 vs 46/56 for the threshold). If any number in your build differs from the lesson's, your pipeline changed something the lesson measured; find out what before trusting either.</p></callout>
+</step>
+
+<step id="senior" title="Senior review of the plan">
+<p>A senior reviewer asks what each stage would cost at 10,000 documents, not 32: exact vector search becomes an index decision (the ANN lesson's recall/speed table), BM25 needs a real index, and per-question dual scoring doubles query cost - the hybrid win (46/56 vs 41/56) must be re-measured at that scale before committing. They would also ask who owns the corpus lifecycle: the stale-policy defense is a pre-filter today, but a real deployment needs document versioning, incremental re-embedding and a review path for community contributions like MKB-031. Finally they would ask what the stand-in hides: a rule answerer cannot be compared with a real model on these numbers; the measurement layer (M6) is the part worth keeping unchanged when the answerer is swapped, which is exactly why it exists.</p>
+</step>

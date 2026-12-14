@@ -1,0 +1,16 @@
+A. sequential: 50 lookups, one at a time
+   2.26 s  (50 x 0.04 s of waiting, nothing overlapped)
+
+B. concurrent: 50 lookups, at most 5 in flight
+   0.46 s  (max in flight: 5; the semaphore held the line)
+
+C. what the concurrency must not change
+   same 50 tickets, same order: True
+   total minutes both ways: 2675 (sequential) = 2675 (concurrent)
+   retries used: 4 lookups hit one seeded 500 each and succeeded on retry (both passes)
+
+   speedup: 4.9x on this run.
+   The arithmetic says the ceiling is the limit: 50/5 rounds x 0.04 s = 0.40 s, which is what B measured.
+   -> concurrency collapses WAITING; it does not create CPU. The win
+      exists only because the job is almost all waiting (an I/O job),
+      and the limit is politeness: the server decides how much is abuse.

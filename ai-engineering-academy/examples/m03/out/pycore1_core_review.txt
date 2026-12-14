@@ -1,0 +1,6 @@
+groups: [('urgent', ['red', 'amber'])]
+default threshold: [('routine', ['blue']), ('urgent', ['red', 'amber'])]
+closure: ticket: T-7
+unpack: [('urgent', 2), ('routine', 1)]
+true division: 3.5 floor division: 3
+f-string: 3 records; urgent=1

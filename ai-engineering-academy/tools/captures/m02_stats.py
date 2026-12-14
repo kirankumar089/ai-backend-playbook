@@ -1,0 +1,8 @@
+add("m02/st_descriptive")
+add("m02/st_probability")
+add("m02/st_distributions")
+add("m02/st_hypothesis")
+add("m02/st_descriptive_exercise", cmd=["solutions/st_descriptive_exercise.py"])
+add("m02/st_probability_exercise", cmd=["solutions/st_probability_exercise.py"])
+add("m02/st_distributions_exercise", cmd=["solutions/st_distributions_exercise.py"])
+add("m02/st_hypothesis_exercise", cmd=["solutions/st_hypothesis_exercise.py"])

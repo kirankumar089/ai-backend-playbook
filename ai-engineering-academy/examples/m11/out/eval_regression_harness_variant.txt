@@ -1,0 +1,20 @@
+run: top-1 retrieval, refusal threshold 1 [variant k1]
+summary: hit 32/56 answerable, reply-correct 17/64, false refusals 11, honest refusals 2
+baseline: top-3 retrieval, refusal threshold 1
+REGRESSION q03: correct True -> False, hit True -> False
+REGRESSION q07: correct True -> False, hit True -> False
+REGRESSION q13: correct True -> False, hit True -> False
+REGRESSION q15: correct False -> False, hit True -> False
+REGRESSION q23: correct False -> False, hit True -> False
+REGRESSION q24: correct False -> False, hit True -> False
+REGRESSION q30: correct False -> False, hit True -> False
+REGRESSION q31: correct True -> False, hit True -> False
+REGRESSION q32: correct True -> False, hit True -> False
+REGRESSION q35: correct True -> False, hit True -> False
+REGRESSION q48: correct False -> False, hit True -> False
+REGRESSION q50: correct False -> False, hit True -> False
+REGRESSION q51: correct True -> False, hit True -> False
+REGRESSION q54: correct False -> False, hit True -> False
+improvement q46: correct False -> True
+improvement q63: correct False -> True
+RESULT: 14 question(s) regressed -> exit code 1

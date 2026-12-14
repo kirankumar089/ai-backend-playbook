@@ -1,0 +1,130 @@
+<lede>Full fine-tuning of a model with a billion parameters needs more memory than most laptops own, and the arithmetic proves it in three lines. LoRA changes the arithmetic by freezing the big weights and training two small matrices per adapted layer; QLoRA shrinks the frozen part to 4 bits. This lesson does all of it by hand.</lede>
+
+<objectives><li>Compute full fine-tuning memory for an invented 1B-parameter model with the weights, gradients and optimizer-state formula.</li><li>Compute LoRA trainable parameters as r x (d_in + d_out) per adapted matrix, and explain the alpha over r scaling.</li><li>Describe QLoRA strictly as its abstract describes it, and do the 4-bit memory arithmetic for an invented 3B model.</li><li>State what the PEFT library does, quoting its documentation, and what remains untested on a 6 GB card.</li></objectives>
+
+<prereq>Read <a href="lesson:m00/memory-arithmetic">memory arithmetic</a> for the bytes-per-parameter formulas, <a href="lesson:m09/pretraining-sft">pretraining and SFT</a> for what training teaches, and <a href="lesson:m09/quantization">quantization</a> for bits and scales. Nothing in this lesson is run, installed or called; every model configuration used in arithmetic is invented and labelled.</prereq>
+
+<step id="what" title="Supervised fine-tuning, and the memory wall it hits">
+<p>Supervised fine-tuning continues training a pretrained model on your dataset, the operation introduced in <a href="lesson:m09/pretraining-sft">Module 9</a>: rows from <a href="lesson:m12/datasets">the dataset lesson</a> are rendered, a loss is computed on the completion tokens, and gradients update the weights. The word "full" in full fine-tuning means every parameter receives those updates, and that single word carries the training memory bill: a gradient per weight and optimizer values per weight, the rule of thumb <a href="lesson:m00/memory-arithmetic">Module 0</a> taught.</p><p>Parameter-efficient fine-tuning, or PEFT, is the family of methods that changes that bill by freezing the pretrained weights and training only a small set of added parameters. The Hugging Face PEFT documentation, read 14 December 2026, describes PEFT as a library for adapting large pretrained models "without fine-tuning all of a model's parameters", with methods that "only fine-tune a small number of (extra) model parameters - significantly decreasing computational and storage costs - while yielding performance comparable to a fully fine-tuned model". This lesson covers the two methods that matter on a small GPU: LoRA, and QLoRA's quantized-base variant of it.</p>
+</step>
+
+<step id="why" title="The LoRA idea, in the authors' own words">
+<p>The LoRA paper's abstract page, read 14 December 2026, states the proposal in one line: LoRA "freezes the pre-trained model weights" and "injects trainable rank decomposition matrices into each layer of the Transformer architecture". Instead of updating a large weight matrix W, LoRA keeps W frozen and learns a low-rank correction to it, made of two small matrices whose product can approximate the update. The same abstract reports, for its GPT-3-scale experiments, that LoRA can "reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times", and highlights that unlike adapters it adds "no additional inference latency" once the correction is folded into the weights.</p>
+<p>The LoRA abstract also names its motivation: "deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive". That is the engineering problem being solved, and it is the same problem a learner with one 6 GB card faces at smaller scale: many behaviours, one model, not enough memory to train full copies of it for each behaviour.</p>
+</step>
+
+<step id="relevance" title="Six gigabytes is a hard ceiling, checked by hand">
+<p>The learner's card has 6 GB of video memory, the constraint <a href="lesson:m00/hardware-reality">Module 0</a> set up. Nothing in this lesson is run on it, and every fit statement below is arithmetic plus an explicit "not tested here": the rule of thumb ignores activations, runtime overhead and memory already in use. What the arithmetic can still do is reject plans early, which is what it will do to full fine-tuning of a 1B model in the numeric step, and give a reasoned green light worth testing to the LoRA variant of the same model.</p>
+<p>The relevance is that LoRA and QLoRA are the mechanisms that make the later project lesson possible on this hardware: a frozen base that fits, adapters that are megabytes not gigabytes, and an optimizer bill proportional to the adapter size rather than the model size. The rank r becomes the budget dial and the alpha scaling the calibration dial, and both are numbers a learner can choose with a calculator before launching anything.</p>
+
+</step>
+
+<step id="internals" title="How the low-rank update is built">
+<p>Take one linear layer with input size d_in and output size d_out; its weight matrix W has d_out x d_in entries. The PEFT documentation's LoRA conceptual guide, read 14 December 2026, writes the update as W' = W + (alpha over r) times B times A: the frozen W stays, the correction is the product of a small matrix B with shape d_out x r and a small matrix A with shape r x d_in, scaled by alpha divided by r. Because r is much smaller than either dimension, B times A has at most rank r, the "low-rank" in the name.</p>
+<p>The same guide states where LoRA usually attaches: it "is typically applied to the query and value projection matrices of the attention mechanism", the matrices introduced in <a href="lesson:m09/attention-qkv">Module 9</a>. It gives the initialization: A random Gaussian, B zero, so the correction starts as exactly zero and grows only as training finds something to learn. And it states the deployment property: "the low-rank matrices can be merged with the original weights, eliminating inference latency", because after merging there is literally one matrix again.</p>
+</step>
+
+<step id="lifecycle" title="From base model to saved adapter">
+<p>The lifecycle of a LoRA fine-tune runs: load a base model; create a LoRA configuration naming the adapted modules and the rank; wrap the model so the chosen layers gain trainable adapter matrices; train on the dataset; then either save the adapter alone or merge it into the base weights. The PEFT Quicktour, read 14 December 2026, describes exactly this arc, and notes that the adapter for its 350M-parameter example is stored as a file of about 6.3 MB, next to a base model of roughly 700 MB.</p>
+<p>After the lifecycle comes the decision the evaluation lesson handles: compare against the prompted baseline on the same held-out questions, check for regressions, then either keep the adapter swappable, which the Quicktour supports by naming multiple adapters on one base model, or merge for deployment. Choosing r and alpha belongs to the training project lesson; here it is enough that both are recorded in the configuration and that the adapter file is the artefact you version.</p>
+</step>
+
+<step id="visual" title="Three pictures: the memory bill, the branch, the QLoRA stack">
+<p>Diagram A compares the two memory bills: full fine-tuning of the invented 1B model needs the 16-bytes-per-parameter rule, 16 GB, while LoRA needs the frozen 16-bit weights, 2 GB, plus a small adapter state; the arrows carry the byte rules and the end boxes the verdicts on a 6 GB card. Diagram B is the branch inside one layer: the input feeds the frozen W and the adapter path, whose B and A are the only trainable tensors, added after scaling by alpha over r; the correction starts at zero because B is initialized to zero. Diagram C is the QLoRA stack: a base stored at 4 bits stays frozen, backpropagation passes through it into the LoRA adapters, and only adapter weights change and get saved, the arrangement the QLoRA abstract describes.</p>
+<diagram title="Full fine-tuning versus LoRA memory, invented 1B model" caption="The arrows carry the byte rules from Module 0. Verdicts are arithmetic, not measurements: nothing here was run on any GPU, and activation memory is not included.">
+flowchart TD
+  F["Full fine-tuning: weights + gradients + Adam states"] -->|"16 bytes per parameter (rule of thumb)"| T1["16 GB for the invented 1B model"]
+  L["LoRA: frozen 16-bit weights + adapters"] -->|"2 bytes per frozen weight + adapter state"| T2["About 2 GB plus a few MB of adapter state"]
+  T1 -->|"16 GB exceeds"| G["6 GB card: rejected by arithmetic"]
+  T2 -->|"room left for activations: test it, not tested here"| H["6 GB card: worth testing"]
+</diagram>
+<diagram title="The LoRA branch inside one adapted layer" caption="W is frozen; only B and A train. Their product is scaled by alpha over r and added to the frozen path, so the correction starts at zero (B is initialized to zero) and grows only through learning.">
+flowchart TD
+  X["Input x"] --> F["Frozen weight W: no update"]
+  X --> A["A: shape r x d_in, trainable, random start"]
+  A --> B["B: shape d_out x r, trainable, zero start"]
+  B -->|"scale by alpha over r"| ADD["Add the paths: h = Wx + (alpha over r) BAx"]
+  F --> ADD
+</diagram>
+<diagram title="The QLoRA stack" caption="As described by the QLoRA abstract: gradients flow through a frozen 4-bit quantized base model into LoRA adapters; the saved artefact is the adapter, the base model is unchanged.">
+flowchart TD
+  D["Training data"] -->|"forward pass, loss and gradients"| Q["Frozen base model: stored at 4 bits"]
+  Q -->|"gradients reach only the adapters"| L["LoRA adapters: trainable"]
+  L -->|"only adapter weights are updated"| S["Saved: adapter files; base model unchanged"]
+</diagram>
+</step>
+
+<step id="analogy" title="A transparent overlay, not a rewrite">
+<p>Think of the frozen weight matrix as a printed page of a book. Full fine-tuning reprints the whole book for every new behaviour: expensive, and every copy must be stored separately. LoRA lays a transparent sheet over the page and writes only on the sheet: the print underneath is untouched, the sheet is thin because it is built from a few long strokes rather than a full page of ink, and if you dislike the annotations you lift the sheet off. Several sheets can sit over the same book for several behaviours.</p>
+<p>The analogy's weak spot is instructive: a transparent sheet is applied at read time, which would be latency, while LoRA can be merged so the annotations become the print, the property the LoRA abstract highlights with its "no additional inference latency" claim. The merge is also why you keep the original sheet: it is a one-way convenience for serving, and the unmerged pair is what you keep for further training.</p>
+</step>
+
+<step id="numeric" title="The arithmetic heart: 16 GB versus 2 GB, by hand">
+<p>Everything here is an invented configuration, computed by hand and not tested here. Full fine-tuning of an invented 1,000,000,000-parameter model, with the Module 0 rule of 16 bytes per parameter: weights 4 bytes x 1,000,000,000 = 4 GB. Gradients, one value per parameter: 4 GB. Adam optimizer values, two per parameter at 4 bytes: 2 x 4 x 1,000,000,000 = 8 GB. Total 4 + 4 + 8 = 16 bytes per parameter, 16 GB before activations. On a 6 GB card, 16 GB does not fit; the arithmetic rejects full fine-tuning outright.</p>
+<p>Now LoRA on the same model, frozen weights at 16-bit, 2 bytes: 1,000,000,000 x 2 = 2 GB, frozen, so no gradients and no optimizer state for them. Adapters, invented transformer: 32 layers, LoRA on the query and value projections, each a 512 x 512 matrix, so d_in = d_out = 512, rank r = 8. Trainable parameters per adapted matrix: r x (d_in + d_out) = 8 x (512 + 512) = 8,192. Per layer, two matrices: 16,384. For 32 layers: 524,288 trainable parameters, about 0.05% of the model. Adapter training state at the same 16-bytes rule: 524,288 x 16 = 8,388,608 bytes, about 8.4 MB. Total roughly 2 GB plus 8.4 MB plus activations: within 6 GB on paper, not tested here.</p>
+<p>Deliberate variation: raise r to 16. Per matrix: 16,384; per layer 32,768; for 32 layers 1,048,576 parameters, about 1.05M, and the state doubles to about 16.8 MB. The frozen 2 GB is unchanged: rank doubles the adapter bill, never the base bill. Finally the scale: with alpha = 16 and r = 8, alpha over r = 2, so the learned product BA is applied at twice its raw magnitude.</p>
+</step>
+
+<step id="python" title="Read the real configuration from the PEFT documentation">
+<p>Nothing in this lesson is run, installed or called anywhere, including the learner's Windows laptop. The snippets below are quoted as constructs from the PEFT Quicktour documentation page, read 14 December 2026, and were not executed here. The first block is the Quicktour's LoRA configuration example, showing the parameters this lesson computed by hand: the rank r, the alpha, the target modules and the dropout that regularises the adapter path. The second block is the Quicktour's wrap-and-save arc: a configuration and a base model produce the trainable wrapped model, and saving stores only the adapter weights.</p>
+<p>Read the configuration against the arithmetic you just did by hand. The r is the rank in the parameter formula, the alpha is the numerator of the alpha-over-r scale, and the target list decides how many matrices the r x (d_in + d_out) count is paid for; on a 6 GB card each of those three choices has a byte cost you can compute before any run.</p>
+<codeblock lang="python" level="learning" title="Not run here: the LoRA configuration from the PEFT Quicktour, read 14 December 2026">from peft import LoraConfig, TaskType
+
+peft_config = LoraConfig(target_modules=["q_proj"], task_type=TaskType.CAUSAL_LM,
+                          inference_mode=False, r=8, lora_alpha=32, lora_dropout=0.1)</codeblock>
+<codeblock lang="python" level="learning" title="Not run here: the wrap and save arc from the same page">from peft import get_peft_model
+
+peft_model = get_peft_model(model, peft_config)
+# ... train with a standard trainer, then:
+peft_model.save_pretrained("output_dir")</codeblock>
+</step>
+
+<step id="realworld" title="QLoRA: what the abstract actually claims">
+<p>The QLoRA abstract page, read 14 December 2026, describes the method in one sentence: "QLoRA backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters (LoRA)". It introduces "4-bit NormalFloat (NF4), a new data type" for the quantized base and uses "double quantization to reduce the average memory footprint". Its headline result, quoted as the paper's own claim for its setting: the memory footprint lets it "finetune a 65B parameter model on a single 48GB GPU" "while preserving full 16-bit finetuning task performance". Those are claims from the paper's abstract about its own experiments, not promises about your hardware.</p>
+<p>The 4-bit arithmetic on the learner's scale, invented and by hand: an invented 3B-parameter model at 16 bits is 3,000,000,000 x 2 = 6 GB of weights, the entire card. At 4 bits, one weight takes 0.5 byte, the floor from <a href="lesson:m09/quantization">Module 9</a>: 3,000,000,000 x 0.5 = 1.5 GB, leaving 4.5 GB nominal for adapters, activations and runtime. That is the shape of the QLoRA trick: shrink the frozen part, train the small part; the claim is about the paper's 48 GB setting, not tested here on 6 GB.</p>
+</step>
+
+<step id="enterprise" title="One base model, many adapters, one governance story">
+<p>The enterprise appeal of adapters is the storage and swap story the PEFT Quicktour documents: saving keeps only the extra trained weights, its 350M-parameter example being about 6.3 MB of adapter next to a roughly 700 MB base, and multiple adapters can be installed on one base model and switched by name. One frozen base, one evaluation harness, one rollback path, and per-task behaviour as small versioned files is a materially different asset inventory from one full fine-tune per use case.</p>
+<p>The governance questions follow the dataset lesson's checklist: the base model's licence must permit tuned derivatives, the adapter inherits the sensitivity of the data it trained on, and it must carry the same paired evaluation record as any other model artefact, as <a href="lesson:m18/model-llm-evaluation">Module 18</a> requires. Decide the merge policy explicitly: merged weights serve faster but blur provenance; the swappable form is the one that audits cleanly.</p>
+<meridian title="Meridian: the supporting stage's mechanism"><p>Meridian's routing tune, when the study-guide phase ends, is a LoRA or QLoRA adapter on a small base model, not a full fine-tune: the arithmetic of this lesson is the justification. Freeze the base, train the adapter on the audited dataset from the previous lesson, save the adapter beside the base, and evaluate it against the prompted baseline on the same held-out questions. Nothing is trained in this phase; the numbers here only establish that the plan is worth a test later.</p></meridian>
+</step>
+
+<step id="mistakes" title="Six mistakes, each with its arithmetic antidote">
+<p><strong>Rank too high by reflex.</strong> Doubling r doubles the adapter bill; start small and let the evaluation justify raising it.</p>
+<p><strong>Treating alpha as a learning rate.</strong> Alpha only scales the correction as alpha over r; if r changes between runs, the same alpha changes the effective scale, which is why the pair is recorded together.</p>
+<p><strong>Forgetting the frozen weights still must fit.</strong> LoRA shrinks the training bill, not the base model's footprint; a base that does not fit at inference does not fit for tuning, and the 4-bit arithmetic is the next lever.</p>
+<p><strong>Skipping the trainable-parameter count.</strong> The Quicktour shows the library printing exactly this in its health-check example, with a percent-trainable figure; not checking it is flying blind.</p>
+<p><strong>Losing the base model reference.</strong> An adapter is meaningless without the exact base it wrapped; version the pair together.</p>
+<p><strong>Assuming the merge changed quality.</strong> Merging is arithmetic on paper, but the habit of re-scoring after any transformation still applies.</p>
+<callout type="warn" title="Not run here"><p>Nothing in this lesson was run, installed or called on any machine, including the learner's Windows laptop with its 6 GB RTX 4050. All model sizes, layer shapes, memory figures and fit statements are hand arithmetic on invented configurations and are explicitly "not tested here"; paper claims are limited to what the LoRA and QLoRA abstracts and the PEFT documentation pages state, each read 14 December 2026.</p></callout>
+</step>
+
+<step id="proscons" title="Three training modes side by side">
+<p>Full fine-tuning: every parameter adapts, the most flexible mode, at 16 bytes per parameter by the rule of thumb, plus a full model copy per task; justified when behaviour must change deeply and the hardware and data exist. LoRA: the frozen base plus adapters, trainable parameters of order r x (d_in + d_out) per matrix, adapters of megabytes that merge for latency-free serving, per the LoRA abstract and the PEFT guide; the default candidate for a first fine-tune. QLoRA: the frozen base shrunk to 4 bits with NF4 and double quantization as the abstract describes, adapters trained through it; the candidate when the base alone would not fit.</p><p>The trade each mode makes: full pays memory for flexibility; LoRA pays a rank constraint for swap-ability; QLoRA pays quantization error for headroom. None of the three removes the obligations of the dataset lesson or the evaluation lesson. The honest summary is a decision rule: pick the cheapest mode whose memory arithmetic fits with room to spare, then let the paired evaluation promote or reject it.</p>
+</step>
+
+<step id="alternatives" title="Other parameter-efficient methods and non-training roads">
+<p>LoRA is one method in a family. The PEFT documentation's method-overview page groups several parameter-efficient approaches, and its Quicktour names prompt tuning as another example with a similar configuration-and-wrap workflow; each arranges the small trainable parameters differently, and choosing among them is an empirical question for your task. This lesson claims no ranking, and the sources read here make none.</p>
+<p>The non-training roads are the ones <a href="lesson:m12/customize-decision">the decision lesson</a> established: better prompts, retrieval for knowledge, structured outputs for format, routing for cost, or a classical classifier for plain single-label tasks. LoRA earns its complexity only when the measured behaviour gap survived those, the dataset audit produced a clean split, and the memory arithmetic says the plan fits the card with margin. Any missing leg means the training run is premature.</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What does LoRA freeze, and what does it train?"><p>It freezes the pretrained weights and injects trainable rank-decomposition matrices into Transformer layers, in the abstract's words. Per adapted matrix, the trainable part is B with shape d_out x r and A with shape r x d_in, applied as a correction scaled by alpha over r.</p></qa>
+<qa level="fundamental" q="Why does LoRA add no inference latency once merged?"><p>Because the correction is folded into the base weights: W' = W + (alpha over r)BA replaces W, so serving multiplies by one matrix exactly as before. The LoRA abstract and the PEFT conceptual guide both state this merging property.</p></qa>
+<qa level="intermediate" q="Compute LoRA trainable parameters for a 512 by 512 matrix at r = 8."><p>r x (d_in + d_out) = 8 x (512 + 512) = 8,192 parameters: A is r x d_in, 8 x 512 = 4,096, and B is d_out x r, 512 x 8 = 4,096. Against the full matrix's 512 x 512 = 262,144 entries that is about 3% of one layer's one matrix, invented configuration.</p></qa>
+<qa level="intermediate" q="What do the QLoRA abstract's NF4 and double quantization do?"><p>NF4 is the abstract's "new data type" for storing the quantized 4-bit base, and double quantization is described as reducing "the average memory footprint". Both are components of the arrangement in which gradients flow through the frozen 4-bit base into LoRA adapters.</p></qa>
+<qa level="advanced" q="Your LoRA run at r = 16 uses what extra memory over r = 8, and what does that buy?"><p>Adapter trainable parameters double: per adapted 512 by 512 matrix from 8,192 to 16,384, so at the 16-bytes rule the state doubles too, in this lesson's example from about 8.4 MB to 16.8 MB. The frozen weight bill is unchanged. The extra rank raises the maximum rank of the correction the adapter can express; only the paired evaluation says whether it helps.</p></qa>
+<qa level="advanced" q="Why can QLoRA claim to preserve 16-bit performance, and why should you not generalise it?"><p>That is the paper's own reported claim: its abstract says it finetunes a 65B parameter model on a single 48GB GPU "while preserving full 16-bit finetuning task performance". It is a result from the paper's experiments, quoted with its date; it does not transfer automatically to your model, task or 6 GB card, and your own paired evaluation is the only admissible local evidence.</p></qa>
+</step>
+
+<step id="exercise" title="Paper exercise: a different layer and a 2B QLoRA model">
+<p>Work both parts on paper. Part 1: an invented attention projection maps from d_in = 1,024 to d_out = 512, with LoRA at r = 8 and alpha = 24. How many trainable parameters does the adapter path add, what is the full matrix size, and what scale is applied to BA? Part 2: an invented 2,000,000,000-parameter model is the QLoRA base. Compute the frozen weight storage at 16 bits and at 4 bits, and state what remains of a 6 GB card in each case.</p>
+<p>Worked answer. Part 1: full matrix is d_out x d_in = 512 x 1,024 = 524,288 entries. Adapter: r x (d_in + d_out) = 8 x 1,536 = 12,288 parameters; check: A is 8 x 1,024 = 8,192 and B is 512 x 8 = 4,096, and 8,192 + 4,096 = 12,288. The scale is alpha over r = 24 / 8 = 3. Part 2: at 16 bits, 2,000,000,000 x 2 = 4 GB of frozen weights, leaving 2 GB nominal for everything else; at 4 bits, 2,000,000,000 x 0.5 = 1 GB, leaving 5 GB nominal. Both are invented configurations, arithmetic only, and any claim that a real run fits is not tested here.</p>
+</step>
+
+<step id="senior" title="Choosing r and alpha like an owner">
+<p>The senior decision in a LoRA project is the budget dial and its calibration, set before the run and justified after. Treat r as a capacity budget: it bounds the rank of the correction any adapted matrix can express, so it belongs to task complexity; a task that plateaus at low rank is the only honest signal to raise it. Treat alpha as a scale: because the correction enters as alpha over r times BA, any change of r silently changes the effective scale, so fix the pair and record both, as the Quicktour's configuration does.</p>
+<p>Two further ownership points. First, the adapter is an artefact with a lifecycle: version it with its base reference, its dataset version, and its evaluation score, in the discipline of <a href="lesson:m17/experiments-versioning">Module 17</a>. Second, keep the unmerged form canonical: merging is a serving optimisation, and the merge arithmetic, W' = W + (alpha over r)BA on a small toy, is what the evaluation-and-merging lesson works by hand next.</p>
+<callout type="key" title="The load-bearing idea"><p>Full fine-tuning bills 16 bytes per parameter by the rule of thumb, so a 1B model wants about 16 GB before activations; LoRA freezes the base and bills only r x (d_in + d_out) per adapted matrix, roughly 0.05% of the parameters in the worked example; QLoRA shrinks the frozen base to 4 bits, halving and halving again the floor. All of it is hand arithmetic on invented configurations, "not tested here", with paper claims quoted only from the abstracts and documentation pages read 14 December 2026.</p></callout>
+</step>

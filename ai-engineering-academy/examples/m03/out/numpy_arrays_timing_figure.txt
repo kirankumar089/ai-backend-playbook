@@ -1,0 +1,7 @@
+timing machine: author environment; each point is mean seconds per call
+n=10: loop=0.00000062 s; array=0.00000064 s
+n=100: loop=0.00000448 s; array=0.00000066 s
+n=1000: loop=0.00004254 s; array=0.00000096 s
+n=10000: loop=0.00043114 s; array=0.00000360 s
+n=100000: loop=0.00463306 s; array=0.00004247 s
+figure: assets/img/m03/numpy_loop_vector_time.png

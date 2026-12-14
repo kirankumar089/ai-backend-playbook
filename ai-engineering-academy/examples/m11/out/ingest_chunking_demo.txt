@@ -1,0 +1,35 @@
+Offline source: Meridian Support Cloud corpus (32 docs, 64 questions); GloVe-average stand-in; GPT-2 tokenizer from a local file (not a provider tokenizer).
+Chunk dataclass fields: doc_id, chunk_id, text, page, heading, char_start, char_end
+PDF handbook.pdf: pages=6 extract_chars=3051 clean_chars=2331 removed=720 repeated_lines_removed=['Internal help-centre reference. Policies in the source documents control if a summary differs.', 'MERIDIAN SUPPORT CLOUD']
+  preview: MERIDIAN SUPPORT CLOUD / HANDBOOK  |  SECTION 1 OF 6 / 1. Billing and invoices / Refund request | MERIDIAN SUPPORT CLOUD / HANDBOOK  |  SECTION 2 OF 6 / 2. Plans and workspace access / The curr
+PDF invoice_faq.pdf: pages=2 extract_chars=1156 clean_chars=1156 removed=0 repeated_lines_removed=[]
+  preview: Invoice FAQ / Every invoice carries a workspace name, invoice ID, billing period, currency, sub | Invoice FAQ - continued / Can a charge be refunded? / Open a refund request within 30 calendar 
+PDF messy_runbook.pdf: pages=4 extract_chars=3211 clean_chars=2333 removed=878 repeated_lines_removed=['CHECKS AND HANDOFF', 'Confirm whether the issue affects one workspace or all', 'Escalation copy - verify against the current policy', 'MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK', 'Record the export job ID and check the queue before', 'authenti-', 'cation failures should be compared with the most recent', 'respond-', 'timeline agree.', 'transac-', 'work-']
+  preview: MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK / Escalation copy - verify against the current policy | MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK / Escalation copy - verify against the current policy
+PDF scanned_notice.pdf: REFUSED no extractable text in scanned_notice.pdf; OCR not run here
+hand arithmetic: L=10 chars, size=6, overlap=0 -> ceil(10/6)=2 chunks; overlap=2 -> stride 6-2=4 -> 3 chunks
+chunk counts code: overlap0=10 overlap2=14; offsets overlap2=[(0, 6), (4, 10), (8, 14), (12, 18), (16, 22), (20, 26), (24, 30), (28, 34), (32, 38), (36, 42), (40, 46), (44, 50), (48, 54), (52, 56)]
+boundary evidence: '30 calendar days'; zero-overlap chunks=['policy says renew wi', 'thin 30 calendar day', 's, no exceptions']; found=False
+boundary evidence: overlap-9 chunks=['policy says renew wi', ' renew within 30 cal', 'in 30 calendar days,', 'dar days, no excepti', 'o exceptions']; found=True
+mixed-topic one chunk can be matched by both terms: refund=True, password=True
+GPT-2 local token count for demo sentence=7; not the provider's tokenizer.
+straddled evidence on the real corpus: the buried-answer doc MKB-030 has 12464 chars -> 6 chunks at 400 tokens; the transfer rule sits inside one chunk and is invisible to a whole-doc scan
+measured chunk-size sweep: all 32 Meridian docs chunked, 56 answerable questions, GloVe-average stand-in,
+chunk-level retrieval, doc-level recall@3 = gold doc(s) all present among the top-3 retrieved chunks' docs.
+strategy size overlap chunks recall_at_3
+tokens  100       0     86 38/56
+tokens  100      10     89 36/56
+tokens  100      25     94 33/56
+tokens  200       0     43 40/56
+tokens  200      20     44 40/56
+tokens  200      50     47 40/56
+tokens  400       0     37 40/56
+tokens  400      40     38 40/56
+tokens  400     100     39 40/56
+tokens  800       0     34 41/56
+tokens  800      80     35 41/56
+tokens  800     200     35 41/56
+markdown sections    -       -     32 41/56
+sentence groups    -       -     85 37/56
+NOTE: this sweep is one embedder on one small corpus; it shows there is no universal best size, not that 400 tokens is a magic number.
+self-checks: Chunk metadata retained; recursive splitter returned chunks.

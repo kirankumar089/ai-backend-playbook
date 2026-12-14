@@ -1,0 +1,45 @@
+Predict every line BEFORE running. Then compare.
+
+1. late binding
+funcs = []
+for i in range(3):
+    funcs.append(lambda: i)
+return [f() for f in funcs]
+prints: [2, 2, 2]
+why: closures look the name up when CALLED; all three lambdas see i's final value 2. Bind it as a default: lambda n=i: n.
+
+2. mutable default
+def add_tag(ticket, tags=[]):
+    tags.append(ticket)
+    return tags
+first = add_tag("T-1")
+second = add_tag("T-2")
+return first, second, first is second
+prints: (['T-1', 'T-2'], ['T-1', 'T-2'], True)
+why: the default list is created ONCE at function definition; both calls append to the same list. Use None and build a fresh list inside.
+
+3. division
+return -7 // 2, -7 % 2, 7 // 2
+prints: (-4, 1, 3)
+why: Python's // floors toward negative infinity (-7 // 2 is -4, not -3), and % follows it: -7 % 2 is 1, not -1. Java's % truncates instead.
+
+4. block scope
+if True:
+    leaked = "set inside the if"
+return leaked
+prints: set inside the if
+why: Python has no block scope: an assignment inside if/for lives in the function. Java would refuse to compile the read of a variable declared inside the if.
+
+5. aliasing
+a = [1, 2, 3]
+b = a
+b.append(4)
+return a, a is b
+prints: ([1, 2, 3, 4], True)
+why: assignment does not copy: b and a are two names for ONE list, so appending through b is visible through a. a is b is True proves it.
+
+6. truthiness
+settings = {"retry_limit": 0, "env": "", "note": "0"}
+return bool(settings["retry_limit"]), bool(settings["env"]), bool(settings["note"])
+prints: (False, False, True)
+why: 0, "" and [] are falsy, but the STRING "0" is truthy. Using `value or default` silently replaces the number 0 even when 0 is a real setting.

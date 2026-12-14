@@ -1,0 +1,11 @@
+custom iterator: [3, 2, 1]
+source read T-1
+first streamed item: T-1
+source read T-2
+second streamed item: T-2
+source read T-3
+source read T-4
+peek without collecting: ['T-3', 'T-4']
+chain: ['a', 'b', 'c']
+batches: [(0, 1), (2, 3), (4,)]
+generator expression total: 14

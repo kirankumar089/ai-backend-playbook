@@ -1,0 +1,68 @@
+PDF: handbook.pdf
+Pages: 6
+Extracted characters: 3051
+First 12 extracted lines:
+  MERIDIAN SUPPORT CLOUD
+  HANDBOOK  |  SECTION 1 OF 6
+  1. Billing and invoices
+  Refund requests belong within 30 calendar days of the original charge. An approved refund returns to the
+  original payment method or becomes a credit note when that route is unavailable. Invoices list the billing
+  period, subtotal, tax amount, total, and status. A due date is 15 calendar days after issue. A declined
+  recurring charge is retried 3 times over 5 days.
+  Internal help-centre reference. Policies in the source documents control if a summary differs.
+  MERIDIAN SUPPORT CLOUD
+  HANDBOOK  |  SECTION 2 OF 6
+  2. Plans and workspace access
+  The current plan table sets Basic at 12 named seats, Pro at 40, and Enterprise at 250. Basic does not
+Repeated page-first header: 6 pages; text=MERIDIAN SUPPORT CLOUD
+Repeated page-last footer: 6 pages; text=Internal help-centre reference. Policies in the source documents control if a summary differs.
+Hyphenated line breaks counted: 0
+
+PDF: invoice_faq.pdf
+Pages: 2
+Extracted characters: 1156
+First 12 extracted lines:
+  Invoice FAQ
+  Every invoice carries a workspace name, invoice ID, billing period, currency, subtotal, tax amount, total, and payment
+  status. A billing profile accepts a legal entity name, billing address, Tax ID, and tax region.
+  Plan Named seats SAML single sign-on
+  Basic 12 No
+  Pro 40 Yes
+  Enterprise 250 Yes
+  When is an invoice due?
+  Payment is due 15 calendar days after issue. The invoice ID stays the same on the downloadable PDF.
+  What if a payment is declined?
+  Meridian retries a recurring payment 3 times during the following 5 calendar days. Update the saved payment method
+  in Workspace settings.
+Repeated page-first header: 0 pages; text=Invoice FAQ - continued
+Repeated page-last footer: 0 pages; text=secret.
+Hyphenated line breaks counted: 0
+
+PDF: messy_runbook.pdf
+Pages: 4
+Extracted characters: 3211
+First 12 extracted lines:
+  MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK
+  Escalation copy - verify against the current policy
+  PAGE 1: ALERT ARRIVAL
+  Acknowledge the alert in the incident console. Record the
+  UTC start time and affected workspace. Check the status
+  page before restarting a service. Write down the first visible
+  symptom and preserve the request ID.
+  authenti-
+  cation failures should be compared with the most recent
+  sign-in change. Do not request a password or one-time code.
+  CHECKS AND HANDOFF
+  Acknowledge the alert in the incident console.
+Repeated page-first header: 4 pages; text=MERIDIAN SUPPORT CLOUD | INTERNAL RUNBOOK
+Repeated page-numbered footer pattern: 4 pages; text=RUNBOOK COPY - PAGE # OF 4 MERIDIAN INTERNAL
+Hyphenated line breaks counted: 8
+
+PDF: scanned_notice.pdf
+Pages: 1
+Extracted characters: 0
+First 12 extracted lines:
+  (none)
+Repeated page-first header: 0 pages; text=none
+Repeated page-last footer: 0 pages; text=none
+Hyphenated line breaks counted: 0

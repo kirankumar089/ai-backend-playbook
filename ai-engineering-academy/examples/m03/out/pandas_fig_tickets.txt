@@ -1,0 +1,2 @@
+response by plan, medians: {'enterprise': 19.4, 'pro': 89.2, 'free': 237.8}
+free median / enterprise median = 12.2 times; on a log axis the gap of 1.09 decades is one readable step

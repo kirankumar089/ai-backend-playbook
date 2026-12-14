@@ -1,0 +1,641 @@
+[
+  {
+    "id": "q01",
+    "question": "What is the refund request deadline?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-001"
+    ],
+    "answer": "Within 30 calendar days of the original charge.",
+    "answer_evidence": "Refund requests must be opened within 30 calendar days of the original charge."
+  },
+  {
+    "id": "q02",
+    "question": "Which tax fields can be added to a billing profile?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-002"
+    ],
+    "answer": "Tax ID and tax region.",
+    "answer_evidence": "The billing profile accepts a legal entity name, billing address, Tax ID, and tax region."
+  },
+  {
+    "id": "q03",
+    "question": "How many times does Meridian retry a declined recurring charge?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-003"
+    ],
+    "answer": "3 times during the following 5 calendar days.",
+    "answer_evidence": "If a recurring payment is declined, Meridian retries it 3 times during the following 5 calendar days."
+  },
+  {
+    "id": "q04",
+    "question": "How many named seats does the Pro plan allow in the current table?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-004"
+    ],
+    "answer": "40 named seats.",
+    "answer_evidence": "| Pro | 40 | Yes |"
+  },
+  {
+    "id": "q05",
+    "question": "Who is allowed to invite a teammate?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-006"
+    ],
+    "answer": "A workspace owner or an Admin.",
+    "answer_evidence": "Only a workspace owner or an Admin can send an invitation."
+  },
+  {
+    "id": "q06",
+    "question": "Which plans include SAML single sign-on?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-007"
+    ],
+    "answer": "Pro and Enterprise.",
+    "answer_evidence": "It is available on Pro and Enterprise plans; Basic does not support SAML single sign-on."
+  },
+  {
+    "id": "q07",
+    "question": "How long is a password reset link valid?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-008"
+    ],
+    "answer": "20 minutes.",
+    "answer_evidence": "The reset link is valid for 20 minutes and works once."
+  },
+  {
+    "id": "q08",
+    "question": "Who may request a workspace CSV export?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-009"
+    ],
+    "answer": "A workspace owner or Admin.",
+    "answer_evidence": "A workspace owner or Admin can request a CSV export from Data tools."
+  },
+  {
+    "id": "q09",
+    "question": "What is the per-workspace API rate limit?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-010"
+    ],
+    "answer": "120 requests per minute, with a burst allowance of 20.",
+    "answer_evidence": "The Meridian API accepts up to 120 requests per minute per workspace, with a burst allowance of 20 requests."
+  },
+  {
+    "id": "q10",
+    "question": "What is the monthly availability target?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-011"
+    ],
+    "answer": "99.5 percent.",
+    "answer_evidence": "Meridian's monthly availability target is 99.5 percent for the ticket workspace, excluding announced maintenance."
+  },
+  {
+    "id": "q11",
+    "question": "What qualifies as a SEV-1 incident?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-012"
+    ],
+    "answer": "The ticket workspace is unavailable for all users or customers cannot complete payments.",
+    "answer_evidence": "SEV-1 means the ticket workspace is unavailable for all users or customers cannot complete payments."
+  },
+  {
+    "id": "q12",
+    "question": "What should the responder check before restarting a service?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-013"
+    ],
+    "answer": "The status page and the service dashboard.",
+    "answer_evidence": "Check the status page and the service dashboard before restarting anything."
+  },
+  {
+    "id": "q13",
+    "question": "Who must use multi-factor authentication?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-014"
+    ],
+    "answer": "Workspace owners and Admins.",
+    "answer_evidence": "Multi-factor authentication (MFA) is available to every Meridian user and is required for workspace owners and Admins."
+  },
+  {
+    "id": "q14",
+    "question": "What are the two available primary data regions?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-015"
+    ],
+    "answer": "North America and Europe.",
+    "answer_evidence": "Available regions in this fictional service are North America and Europe, and the selected region is shown under Workspace settings."
+  },
+  {
+    "id": "q15",
+    "question": "Name the listed attachment storage subprocessor.",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-016"
+    ],
+    "answer": "Cedar Object Vault.",
+    "answer_evidence": "Cedar Object Vault stores uploaded attachments;"
+  },
+  {
+    "id": "q16",
+    "question": "Who can schedule cancellation?",
+    "category": "lexical",
+    "gold_docs": [
+      "MKB-017"
+    ],
+    "answer": "A workspace owner.",
+    "answer_evidence": "A workspace owner can schedule cancellation from Billing settings."
+  },
+  {
+    "id": "q17",
+    "question": "Can the charge be reversed back to my bank account?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-001"
+    ],
+    "answer": "An approved refund returns to the original payment method; otherwise Billing issues a credit note.",
+    "answer_evidence": "Meridian returns an approved payment to the original payment method; if that route is unavailable, Billing issues a credit note."
+  },
+  {
+    "id": "q18",
+    "question": "What information belongs on the paperwork for revenue reporting?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-002"
+    ],
+    "answer": "The billing profile accepts a legal entity name, billing address, Tax ID, and tax region.",
+    "answer_evidence": "The billing profile accepts a legal entity name, billing address, Tax ID, and tax region."
+  },
+  {
+    "id": "q19",
+    "question": "A bank debit was rejected; what will follow?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-003"
+    ],
+    "answer": "Meridian retries it 3 times during the following 5 calendar days.",
+    "answer_evidence": "If a recurring payment is declined, Meridian retries it 3 times during the following 5 calendar days."
+  },
+  {
+    "id": "q20",
+    "question": "How many people can belong to the second paid offering?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-004"
+    ],
+    "answer": "40 named seats for Pro.",
+    "answer_evidence": "| Pro | 40 | Yes |"
+  },
+  {
+    "id": "q21",
+    "question": "How is a colleague brought into a shared area?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-006"
+    ],
+    "answer": "An owner or Admin sends an invitation and selects a role.",
+    "answer_evidence": "Only a workspace owner or an Admin can send an invitation."
+  },
+  {
+    "id": "q22",
+    "question": "Can we use our own login gateway for teammates?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-007"
+    ],
+    "answer": "Yes on Pro and Enterprise; not on Basic.",
+    "answer_evidence": "It is available on Pro and Enterprise plans; Basic does not support SAML single sign-on."
+  },
+  {
+    "id": "q23",
+    "question": "I lost access; what restores entry?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-008"
+    ],
+    "answer": "Request a one-time password reset link; it is valid for 20 minutes.",
+    "answer_evidence": "A person who signs in with a Meridian password can request a reset from the sign-in page."
+  },
+  {
+    "id": "q24",
+    "question": "How can we retrieve an offline archive?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-009"
+    ],
+    "answer": "An owner or Admin requests a CSV export from Data tools.",
+    "answer_evidence": "A workspace owner or Admin can request a CSV export from Data tools."
+  },
+  {
+    "id": "q25",
+    "question": "What is the maximum pace for automated calls?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-010"
+    ],
+    "answer": "Up to 120 requests per minute per workspace, with a burst allowance of 20.",
+    "answer_evidence": "The Meridian API accepts up to 120 requests per minute per workspace, with a burst allowance of 20 requests."
+  },
+  {
+    "id": "q26",
+    "question": "What account adjustment might follow a month in which the platform was unreachable?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-011"
+    ],
+    "answer": "An eligible workspace may request a service credit after review.",
+    "answer_evidence": "An eligible workspace may request a service credit when measured availability for its billing month falls below that target."
+  },
+  {
+    "id": "q27",
+    "question": "What is the first action for an operator when an alarm arrives?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-013"
+    ],
+    "answer": "Acknowledge it, record the UTC start time, and check service status before restarting anything.",
+    "answer_evidence": "When an alert arrives, acknowledge it in the incident console and record its UTC start time."
+  },
+  {
+    "id": "q28",
+    "question": "What extra check applies to privileged staff at login?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-014"
+    ],
+    "answer": "MFA is required for workspace owners and Admins.",
+    "answer_evidence": "Multi-factor authentication (MFA) is available to every Meridian user and is required for workspace owners and Admins."
+  },
+  {
+    "id": "q29",
+    "question": "Which geographic location stores our workspace records?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-015"
+    ],
+    "answer": "The selected primary region is North America or Europe.",
+    "answer_evidence": "Ticket content and uploaded attachments are stored in that primary region."
+  },
+  {
+    "id": "q30",
+    "question": "How can we ensure another billing cycle is not charged?",
+    "category": "paraphrase",
+    "gold_docs": [
+      "MKB-017"
+    ],
+    "answer": "The owner schedules cancellation; it takes effect at the paid period's end and prevents renewal.",
+    "answer_evidence": "Cancellation takes effect at the end of the current paid period and prevents the next renewal; it does not refund time already used."
+  },
+  {
+    "id": "q31",
+    "question": "Within how many days must a refund request be opened?",
+    "category": "exact-value",
+    "gold_docs": [
+      "MKB-001"
+    ],
+    "answer": "30 calendar days.",
+    "answer_evidence": "Refund requests must be opened within 30 calendar days of the original charge."
+  },
+  {
+    "id": "q32",
+    "question": "How many business days may an approved refund take to appear?",
+    "category": "exact-value",
+    "gold_docs": [
+      "MKB-001"
+    ],
+    "answer": "5 business days.",
+    "answer_evidence": "Approved refunds normally appear within 5 business days after Billing submits them."
+  },
+  {
+    "id": "q33",
+    "question": "How long after issue is an invoice due?",
+    "category": "exact-value",
+    "gold_docs": [
+      "MKB-002"
+    ],
+    "answer": "15 calendar days.",
+    "answer_evidence": "An invoice is due 15 calendar days after its issue date."
+  },
+  {
+    "id": "q34",
+    "question": "What is the current Enterprise named-seat limit?",
+    "category": "exact-value",
+    "gold_docs": [
+      "MKB-004"
+    ],
+    "answer": "250 named seats.",
+    "answer_evidence": "| Enterprise | 250 | Yes |"
+  },
+  {
+    "id": "q35",
+    "question": "How many payment retries are made, and over how long?",
+    "category": "exact-value",
+    "gold_docs": [
+      "MKB-003"
+    ],
+    "answer": "3 retries during 5 calendar days.",
+    "answer_evidence": "If a recurring payment is declined, Meridian retries it 3 times during the following 5 calendar days."
+  },
+  {
+    "id": "q36",
+    "question": "What is the API request count allowed each minute?",
+    "category": "exact-value",
+    "gold_docs": [
+      "MKB-010"
+    ],
+    "answer": "120 requests per minute per workspace.",
+    "answer_evidence": "The Meridian API accepts up to 120 requests per minute per workspace, with a burst allowance of 20 requests."
+  },
+  {
+    "id": "q37",
+    "question": "What is the absolute authenticated session duration?",
+    "category": "exact-value",
+    "gold_docs": [
+      "MKB-014"
+    ],
+    "answer": "12 hours.",
+    "answer_evidence": "An authenticated session expires after 12 hours, and a session with no activity expires after 30 minutes."
+  },
+  {
+    "id": "q38",
+    "question": "How long is an export download link usable?",
+    "category": "exact-value",
+    "gold_docs": [
+      "MKB-009"
+    ],
+    "answer": "72 hours.",
+    "answer_evidence": "The link expires after 72 hours; request a fresh export if it has expired."
+  },
+  {
+    "id": "q39",
+    "question": "What is the maximum size for one attachment?",
+    "category": "exact-value",
+    "gold_docs": [
+      "MKB-022"
+    ],
+    "answer": "25 MB.",
+    "answer_evidence": "A single attachment can be up to 25 MB."
+  },
+  {
+    "id": "q40",
+    "question": "What are the support desk's normal staffed hours in UTC?",
+    "category": "exact-value",
+    "gold_docs": [
+      "MKB-027"
+    ],
+    "answer": "Monday through Friday, 08:00 to 18:00 UTC.",
+    "answer_evidence": "Meridian Support reviews new tickets Monday through Friday, 08:00 to 18:00 UTC, excluding the fictional service's published holidays."
+  },
+  {
+    "id": "q41",
+    "question": "The plan table was revised; which Pro seat limit applies now and which policy wins?",
+    "category": "conflict",
+    "gold_docs": [
+      "MKB-004",
+      "MKB-005"
+    ],
+    "answer": "40 Pro seats; the newer policy dated 2026-08-20 supersedes the archived table.",
+    "answer_evidence": "The August 2026 policy supersedes this table and is the source of truth for new seat assignments."
+  },
+  {
+    "id": "q42",
+    "question": "What is the current Basic seat limit, rather than the 2025 figure?",
+    "category": "conflict",
+    "gold_docs": [
+      "MKB-004",
+      "MKB-005"
+    ],
+    "answer": "12 seats under the 2026-08-20 policy, not 10.",
+    "answer_evidence": "| Basic | 12 | No |"
+  },
+  {
+    "id": "q43",
+    "question": "What is the current Enterprise limit rather than the old one?",
+    "category": "conflict",
+    "gold_docs": [
+      "MKB-004",
+      "MKB-005"
+    ],
+    "answer": "250 seats under the newer policy, not 200.",
+    "answer_evidence": "| Enterprise | 250 | Yes |"
+  },
+  {
+    "id": "q44",
+    "question": "Which seat policy should an agent use when an old quote conflicts with the current plan page?",
+    "category": "conflict",
+    "gold_docs": [
+      "MKB-004",
+      "MKB-005"
+    ],
+    "answer": "Use the latest last_updated policy; the August 2026 table is current.",
+    "answer_evidence": "For current limits, use the policy with the latest last_updated date in its header."
+  },
+  {
+    "id": "q45",
+    "question": "Is the 2025 archived table or the 2026 table the current source?",
+    "category": "conflict",
+    "gold_docs": [
+      "MKB-004",
+      "MKB-005"
+    ],
+    "answer": "The 2026-08-20 policy is current and supersedes the archived table.",
+    "answer_evidence": "The August 2026 policy supersedes this table and is the source of truth for new seat assignments."
+  },
+  {
+    "id": "q46",
+    "question": "Does Basic support SAML single sign-on?",
+    "category": "negation",
+    "gold_docs": [
+      "MKB-004",
+      "MKB-007"
+    ],
+    "answer": "No. Basic does not include SAML single sign-on.",
+    "answer_evidence": "Basic does not include SAML single sign-on."
+  },
+  {
+    "id": "q47",
+    "question": "Does the Pro plan support SAML single sign-on?",
+    "category": "negation",
+    "gold_docs": [
+      "MKB-004",
+      "MKB-007"
+    ],
+    "answer": "Yes. Pro includes SAML single sign-on.",
+    "answer_evidence": "Pro and Enterprise include SAML single sign-on."
+  },
+  {
+    "id": "q48",
+    "question": "A Pro policy says SAML is available, but we are on Basic; is it available to us?",
+    "category": "negation",
+    "gold_docs": [
+      "MKB-004",
+      "MKB-007"
+    ],
+    "answer": "No; Basic does not support SAML, although Pro does.",
+    "answer_evidence": "Basic does not include SAML single sign-on."
+  },
+  {
+    "id": "q49",
+    "question": "Which plan has the unsupported SAML feature, and which plans have it?",
+    "category": "negation",
+    "gold_docs": [
+      "MKB-004",
+      "MKB-007"
+    ],
+    "answer": "Basic does not; Pro and Enterprise do.",
+    "answer_evidence": "It is available on Pro and Enterprise plans; Basic does not support SAML single sign-on."
+  },
+  {
+    "id": "q50",
+    "question": "For a new operator, what role should the inviter assign and what sign-in safeguard should follow?",
+    "category": "multi-doc",
+    "gold_docs": [
+      "MKB-006",
+      "MKB-014"
+    ],
+    "answer": "Assign only the role needed; require MFA for privileged owners and Admins.",
+    "answer_evidence": "Assign the least access needed for the person's work."
+  },
+  {
+    "id": "q51",
+    "question": "When winding down a workspace, when should we export records and how long is the post-cancellation window?",
+    "category": "multi-doc",
+    "gold_docs": [
+      "MKB-017",
+      "MKB-009"
+    ],
+    "answer": "Export before cancellation takes effect; cancelled workspaces remain available for export for 30 calendar days after the end date.",
+    "answer_evidence": "Export needed workspace records before that date, because the post-cancellation export window is limited by the data retention policy."
+  },
+  {
+    "id": "q52",
+    "question": "What is the invoice due date, and what happens after a recurring payment is declined?",
+    "category": "multi-doc",
+    "gold_docs": [
+      "MKB-002",
+      "MKB-003"
+    ],
+    "answer": "An invoice is due 15 calendar days after issue; a declined recurring payment is retried 3 times during the following 5 calendar days.",
+    "answer_evidence": "An invoice is due 15 calendar days after its issue date."
+  },
+  {
+    "id": "q53",
+    "question": "For a full outage, what severity applies and what should an on-call responder check before restarting?",
+    "category": "multi-doc",
+    "gold_docs": [
+      "MKB-012",
+      "MKB-013"
+    ],
+    "answer": "It is SEV-1; check the status page and service dashboard before restarting.",
+    "answer_evidence": "Check the status page and the service dashboard before restarting anything."
+  },
+  {
+    "id": "q54",
+    "question": "Before cancelling, what should the owner do with records and where is the export requested?",
+    "category": "multi-doc",
+    "gold_docs": [
+      "MKB-017",
+      "MKB-009"
+    ],
+    "answer": "Request an export from Data tools before cancellation takes effect.",
+    "answer_evidence": "Export needed workspace records before that date, because the post-cancellation export window is limited by the data retention policy."
+  },
+  {
+    "id": "q55",
+    "question": "We see a layout issue in Chrome; what browser details should be reported and what accessibility details help?",
+    "category": "multi-doc",
+    "gold_docs": [
+      "MKB-019",
+      "MKB-025"
+    ],
+    "answer": "Report browser release and operating system; describe the page, input method, action, and expected result.",
+    "answer_evidence": "Include the browser name, release number, operating system, and a screenshot with private customer details removed when reporting a display issue."
+  },
+  {
+    "id": "q56",
+    "question": "What is the founder's middle name?",
+    "category": "unanswerable",
+    "gold_docs": [],
+    "answer": null,
+    "answer_evidence": null
+  },
+  {
+    "id": "q57",
+    "question": "What street address is Meridian Support Cloud headquartered at?",
+    "category": "unanswerable",
+    "gold_docs": [],
+    "answer": null,
+    "answer_evidence": null
+  },
+  {
+    "id": "q58",
+    "question": "What is the monthly Enterprise subscription price in dollars?",
+    "category": "unanswerable",
+    "gold_docs": [],
+    "answer": null,
+    "answer_evidence": null
+  },
+  {
+    "id": "q59",
+    "question": "What is the phone number for the support desk?",
+    "category": "unanswerable",
+    "gold_docs": [],
+    "answer": null,
+    "answer_evidence": null
+  },
+  {
+    "id": "q60",
+    "question": "What is the last four-digit number on my saved payment card?",
+    "category": "unanswerable",
+    "gold_docs": [],
+    "answer": null,
+    "answer_evidence": null
+  },
+  {
+    "id": "q61",
+    "question": "On what date was Meridian Support Cloud founded?",
+    "category": "unanswerable",
+    "gold_docs": [],
+    "answer": null,
+    "answer_evidence": null
+  },
+  {
+    "id": "q62",
+    "question": "How many employees does Meridian have today?",
+    "category": "unanswerable",
+    "gold_docs": [],
+    "answer": null,
+    "answer_evidence": null
+  },
+  {
+    "id": "q63",
+    "question": "What exact API hostname should my production integration call?",
+    "category": "unanswerable",
+    "gold_docs": [],
+    "answer": null,
+    "answer_evidence": null
+  },
+  {
+    "id": "q64",
+    "question": "Who may request a workspace transfer and what confirms that it takes effect?",
+    "category": "buried",
+    "gold_docs": [
+      "MKB-030"
+    ],
+    "answer": "Only the current workspace owner may request it; both administrators must confirm the destination.",
+    "answer_evidence": "A workspace transfer can be requested only by the current workspace owner; the transfer takes effect after both administrators confirm the destination."
+  }
+]

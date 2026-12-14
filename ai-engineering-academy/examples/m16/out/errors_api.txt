@@ -1,0 +1,34 @@
+errors_api: one error shape, request ids, deadlines, degradation, idempotency
+(total deadline 10.0 s; stage budgets retrieval 0.4 s, model 1.2 s; failures are INJECTED knobs; all offline)
+
+1. HEALTH vs READINESS: liveness is 'process up', readiness is 'dependencies up'
+   GET /health -> 200 {'status': 'ok'}   X-Request-Id: req-0001
+   GET /ready  -> 200 ready checks=['index_rows', 'model_responds']
+   index emptied: GET /ready -> 503 not_ready failing=['index_rows']
+   GET /health -> 200 (still 200: the process is alive; the ORCHESTRATOR stops routing by /ready)
+
+2. THE HAPPY PATH: one answer, one request id, and log lines that join on it
+   POST /ask -> 200 model_calls=1 degraded=False
+   answer: Refund requests must be opened within 30 calendar days of the or...
+   X-Request-Id: req-0005   body.request_id: req-0005 (same id)
+   log lines for this request: 2 (every one carries the request_id)
+     {"degraded": false, "event": "ask_completed", "input_tokens": 203, "level": "info", "output_tokens":
+
+3. IDEMPOTENCY: a retried POST is free; a reused key with new work is a conflict
+   first  call -> 200 model_calls_total=2
+   retry (same key, same body) -> 200 replayed=True model_calls_total=2 (no second model call)
+   same key, different body -> 409 idempotency_conflict retryable=False
+   retry WITHOUT the key -> 200 model_calls_total=3 (the duplicate cost the key prevents)
+
+4. THE ERROR CONTRACT: two of the injected failures, the shape every failure shares
+   model that cannot fit its share -> 504 deadline_exceeded retryable=True stage=model planned=12.0s remaining=9.6s
+   (the model REFUSED work it could not finish in its deadline share - propagation)
+   provider 429 -> 429 rate_limited retryable=True Retry-After: 30s
+
+5. LOGS ARE JSON, AND SECRETS NEVER REACH THE SINK
+   {"authorization": "Bearer ***", "event": "debug_probe", "level": "info", "note": "should be masked", "request_id": "req-0000", "ts": "2030-03-18T04:00:00Z"}
+   raw secret anywhere in the captured logs: False (must be False)
+   every captured line is still single-line, valid JSON: True
+
+no network, no real provider: failures are injected knobs, the model is a
+scripted stand-in, and the failure matrix (6 ways) is printed by errors_gameday.py

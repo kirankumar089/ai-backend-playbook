@@ -1,0 +1,3 @@
+pre-filter last_updated >= 2026-01-01 -> ['MKB-004'] (MKB-005, the 2025 archive, never reaches top-k)
+rerank 'refund window' -> order [0, 2, 1] (coverage + phrase + number terms)
+MMR (lam=0.7) picks [0, 1, 2]: most relevant first, then the distinct passage over the near-duplicate

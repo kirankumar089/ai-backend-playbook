@@ -1,0 +1,10 @@
+exact_match=0 overlap_f1=0.800 rouge1_recall=0.800
+multiple_choice=0.75 (3/4)
+bigram_probs=1.00,1.00,1.00,0.50 perplexity=1.189
+hand: (1*1*1*1/2)^(-1/4)=2^(1/4)=1.189
+raters_agree=18/20=0.90 kappa=(0.900-0.575)/(1-0.575)=0.765
+golden v1: billing=5/5 account=5/5 shipping=5/5 security=5/5
+golden v2: billing=5/5 account=5/5 shipping=5/5 security=0/5
+review diff: 5 regressions; first=security-1; improvements=0
+bootstrap 95% CI (seed 0; 1000 resamples): v1 overall [1.00,1.00]; v2 security [0.00,0.00]
+suite result: v1 PASS; v2 FAIL (security regression); invented stand-in data only

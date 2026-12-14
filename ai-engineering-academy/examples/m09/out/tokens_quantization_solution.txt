@@ -1,0 +1,2 @@
+int8: max_abs_error=0.00118
+block int4: max_abs_error=0.02143

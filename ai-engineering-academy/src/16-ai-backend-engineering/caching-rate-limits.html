@@ -1,0 +1,176 @@
+<lede>A model call costs tokens, can be repeated accidentally, and may be throttled when many callers arrive together. This lesson adds three controls to the service: exact response caching for identical requests, a token bucket that limits request rate, and a bounded retry plan that honours <code>Retry-After</code> and adds jitter. Then it deliberately breaks a semantic cache: a question about a router is similar enough to a stored password question to return the wrong answer. You will learn both how to save calls and when a cache is too risky to use.</lede>
+<objectives><li>Build a canonical exact-cache key that is stable across JSON object key order</li><li>Explain the cache trade-off for stochastic generation, changing prompts/models and user-specific answers</li><li>Implement a token bucket with an injected clock and calculate its retry time</li><li>Return HTTP 429 with a useful <code>Retry-After</code> response header</li><li>Calculate bounded exponential backoff with jitter and distinguish retryable from non-retryable failures</li><li>Explain why semantic-cache similarity can select an unsafe answer</li></objectives>
+<prereq>Know request latency, token accounting and failure boundaries from <a href="lesson:m16/architecture">AI backend architecture</a>, and the SDK retry/error mapping from <a href="lesson:m16/fastapi-llm">FastAPI for LLM applications</a>. Exact cache and bucket examples are deterministic and offline. The semantic-cache demonstration uses the academy's local embedding fixture; it does not download a model or contact a provider.</prereq>
+
+<step id="what" title="Do not pay twice for the same work">
+<p>Every duplicate model request can repeat latency and token spend. If the request is equivalent and the answer is allowed to be reused, an exact cache can skip the model call. If callers send too many new requests, a rate limiter can refuse excess work politely. If a request fails transiently, a bounded retry plan can try again with increasing waits.</p>
+<callout type="key" title="The load-bearing idea: a saved call and a safe call are different questions">
+<p>A cache answers, “May this prior answer stand in for this request?” A limiter answers, “May this caller start another expensive request now?” A retry policy answers, “Is this failure temporary, and is another attempt worth its latency and cost?” These controls have different keys, state and failure semantics. Exact caching is a conservative equality test; semantic caching is a relevance judgment and can return an answer to the wrong question. Rate-limit and retry budgets protect an upstream; they do not prove the answer is correct.</p>
+</callout>
+<p>We will build exact caching and a process-local token bucket around a real SDK call to FakeServer, then show the semantic-cache false hit explicitly. All clocks and randomness are injected where we need deterministic arithmetic.</p>
+</step>
+
+<step id="why" title="Metered dependencies need a budget owner">
+<p>In a CRUD service, duplicate GET requests may be cheap. In a model-backed service, an identical request can cost additional tokens and latency. Cache hits can avoid that spend, but only if the full request semantics are identical: model, system prompt, messages, tools, generation settings and any user/tenant context that changes the answer.</p>
+<p>Rate limits protect availability and shared quota. A token bucket permits short bursts up to its capacity and replenishes at a controlled rate. When empty, the service can reject with 429 and a <code>Retry-After</code> hint so callers know when to try again. Retries from clients and SDKs must be counted against the same overall latency and cost budget; unbounded retry loops convert an upstream throttle into a request storm.</p>
+<p>Caching can also be wrong even when a semantic similarity score is high. In an FAQ, “How do I reset my password?” and “How do I reset my router?” share many words, but the answers are not interchangeable. The safety question is not “is the score high?”; it is “what bad answer can this threshold serve, and is there a safe validator or refusal path?”</p>
+</step>
+
+<step id="relevance" title="Spring cache and resilience patterns, with new dimensions">
+<p>The Spring patterns are familiar: exact caching resembles a cache-aside lookup around a service method; rate limiting resembles a bucket/quota filter; retry with backoff resembles Resilience4j's retry policy. The operational differences are the dimensions you must add:</p>
+<ul><li><strong>Cache identity includes prompt state.</strong> Include model and all answer-changing inputs; include tenant/user when answers can be private or personalized. A key that omits the system prompt can serve an answer generated under different policy.</li><li><strong>A hit changes model cost, not necessarily answer quality.</strong> It may return stale content or bypass a new safety policy unless versioned/expired deliberately.</li><li><strong>Rate limit is a budget contract.</strong> Respond with 429 and a bounded retry hint; do not make clients guess or hammer the endpoint.</li><li><strong>Retries are for transient errors.</strong> A 400 is not transient. A 429 or 5xx may be; honor provider retry hints, bound attempts and the total request deadline.</li></ul>
+<p>Where the analogy breaks: generic caches are often designed around stable values; LLM answers can vary because generation is stochastic, context-sensitive and governed by evolving prompts. A cache key is part of your product's correctness and privacy contract.</p>
+</step>
+
+<step id="internals" title="Cache first, then limiter, then the remote call">
+<p>The demo's flow checks a process-local token bucket before calling the model, then looks up an exact canonical key and skips the model on a hit. This particular order means <em>every request</em>, including cache hits, consumes one request token; that is a deliberate API-abuse policy. A product that wants cache hits free of the limit could check the cache first, but then callers can still spend CPU/cache capacity without consuming quota.</p>
+<diagram title="Request path through limiter and exact cache" caption="A request enters the token bucket first. If the bucket is empty, return 429 with Retry-After. If admitted, canonicalize all answer-affecting inputs and check the exact cache. A hit returns a stored response; a miss calls the model and stores the result. Order is a product choice: in this lesson cache hits still consume a request token, which protects the service boundary even when no model call is made.">flowchart TD
+  REQ["request"] --> BUCKET["token bucket"]
+  BUCKET -->|"empty"| LIMIT["429 + Retry-After"]
+  BUCKET -->|"allowed"| KEY["canonical exact key"]
+  KEY --> CACHE["cache lookup"]
+  CACHE -->|"hit"| HIT["return cached response"]
+  CACHE -->|"miss"| MODEL["async model call"]
+  MODEL --> STORE["store exact result"] --> RESP["return response"]
+  HIT --> RESP</diagram>
+<p>The key is a stable hash of sorted, compact JSON, so equivalent objects with different key order match. It must cover all semantic inputs; this demo includes model, system and messages, and deliberately leaves temperature and tool schema fixed by the service.</p>
+<codeblock src="examples/m16/apps/cache_service.py" fn="canonical_key" level="learning" title="Order-independent key for the full request shape"/>
+<p>In production, use a shared cache if multiple application instances should share results; define a TTL and invalidation/version policy; scope private answers by authenticated identity; and avoid storing sensitive prompt text in cache keys or values where access controls do not protect it.</p>
+</step>
+
+<step id="lifecycle" title="Token bucket: refill, spend, deny, advise">
+<p>A token bucket begins with a capacity, such as 2 request tokens. At a refill rate of 1 token per second, elapsed time replenishes the bucket up to capacity. Each admitted request spends 1 token. If the bucket has less than one token, reject and calculate how long until one token is available: <strong>(1 - current_tokens) / refill_rate</strong>.</p>
+<svgdiagram title="Token bucket with a two-token burst and one-token-per-second refill" caption="At time 0 the bucket contains two tokens. Requests at 0.0 and 0.1 seconds consume both. At 0.2 seconds only 0.1 token has refilled, so a third request is denied and must wait 0.9 seconds for one whole token (the example's trace uses a capacity-one bucket to make its 0.8/0.4-second values easy to inspect). The bucket never grows beyond its capacity.">
+<svg viewBox="0 0 840 330" role="img" aria-label="Token bucket with capacity two. At t=0 it contains two tokens; two requests spend them. Refill proceeds at one token per second; denied requests are told how long to wait until one whole token is available.">
+<rect x="12" y="12" width="816" height="306" rx="8" fill="none" stroke="currentColor"/>
+<text x="34" y="44" font-size="17" font-weight="bold" fill="currentColor">Capacity = 2 · refill = 1 token/s · each request costs 1</text>
+<rect x="45" y="84" width="150" height="142" rx="8" fill="none" stroke="var(--accent)" stroke-width="2"/>
+<path d="M58 132 Q120 78 182 132" fill="none" stroke="var(--accent)" stroke-width="2"/>
+<circle cx="90" cy="172" r="15" fill="var(--accent)"/><circle cx="148" cy="172" r="15" fill="var(--accent)"/>
+<text x="120" y="211" text-anchor="middle" font-size="14" fill="currentColor">2 tokens</text>
+<line x1="220" y1="154" x2="324" y2="154" stroke="currentColor" stroke-width="2"/>
+<text x="272" y="138" text-anchor="middle" font-size="13" fill="currentColor">request 1: spend 1</text>
+<rect x="335" y="84" width="150" height="142" rx="8" fill="none" stroke="currentColor"/>
+<circle cx="380" cy="172" r="15" fill="currentColor"/>
+<text x="410" y="211" text-anchor="middle" font-size="14" fill="currentColor">1 token left</text>
+<line x1="510" y1="154" x2="604" y2="154" stroke="currentColor" stroke-width="2"/>
+<text x="557" y="138" text-anchor="middle" font-size="13" fill="currentColor">request 2: spend 1</text>
+<rect x="615" y="84" width="170" height="142" rx="8" fill="none" stroke="currentColor"/>
+<text x="700" y="145" text-anchor="middle" font-size="14" fill="currentColor">0 tokens</text>
+<text x="700" y="174" text-anchor="middle" font-size="13" fill="var(--accent)">request 3 → 429</text>
+<text x="700" y="198" text-anchor="middle" font-size="12" fill="currentColor">Retry-After: 1 s</text>
+<line x1="50" y1="266" x2="785" y2="266" stroke="currentColor"/>
+<text x="50" y="293" font-size="13" fill="currentColor">time flows →</text>
+<text x="240" y="293" font-size="13" fill="currentColor">refill is capped at capacity; rejected request does not spend a token</text>
+</svg>
+</svgdiagram>
+<p>The unit trace uses an injected fake clock: start with capacity 2, refill at 1.25 tokens/s. A request at t=0 spends one; at 0.1 spends the second; at 0.2 only 0.125 has refilled, so it is denied and retry wait is (1 - 0.125) / 1.25 = 0.70 s. The actual trace in the script uses a capacity-one bucket and prints its own exact values. An injected clock makes this arithmetic test deterministic without real sleeps.</p>
+<codeblock src="examples/m16/apps/cache_service.py" fn="TokenBucket" level="learning" title="Refill and spend using a controllable monotonic clock"/>
+<p>The HTTP contract is 429 plus <code>Retry-After</code>. In FastAPI, attach that header to the raised <code>HTTPException</code>; mutating a response object and then raising discards those headers. The example uses integer seconds rounded up so the client is not told to retry early.</p>
+</step>
+
+<step id="visual" title="Retry only transient failures, and jitter the wait">
+<p>Exponential backoff grows the delay after repeated transient failures; jitter spreads clients out so they do not retry in lock-step. A server-provided <code>Retry-After</code> is stronger guidance and should be honoured rather than replaced by a shorter local backoff.</p>
+<diagram title="Retry decision: classify, bound, wait, stop" caption="Do not retry every exception. A 400 request rejection cannot succeed with the same bytes and should stop immediately. Transient rate-limit/server/connection failures may retry within a fixed attempt and total-deadline budget. Honor Retry-After if present; otherwise use capped exponential backoff with jitter. If the deadline or budget is exhausted, return a clear error.">flowchart TB
+  ERROR["typed SDK error"] -->|"400 / invalid request"| STOP["stop: caller must change request"]
+  ERROR -->|"429 / 5xx / connection"| TRANSIENT["potentially transient"]
+  TRANSIENT --> BUDGET["attempt and deadline budget left?"]
+  BUDGET -->|"no"| RETURN["return mapped error"]
+  BUDGET -->|"yes; Retry-After exists"| HONOR["wait at least Retry-After"]
+  BUDGET -->|"yes; no Retry-After"| JITTER["capped exponential backoff + jitter"]
+  HONOR --> RETRY["retry call"]
+  JITTER --> RETRY
+  RETRY --> ERROR</diagram>
+<p>The SDK has a built-in retry policy; adding a second retry loop around it multiplies attempts. Know which layer owns retries, set <code>max_retries</code> deliberately, and include their waits within the application deadline. A hand-written loop should only exist when the application needs a policy the SDK does not provide.</p>
+</step>
+
+<step id="analogy" title="A bouncer's bucket, and why similarity is not identity">
+<p>The token bucket is like a venue whose entry tokens refill steadily: a short burst is allowed, but when the last token is gone the next request gets a time to return. A retry is like waiting for the venue to reopen, not sending a whole crowd every 50 milliseconds. A cache is like saving the exact answer to an exact question that need not be re-answered.</p>
+<p>Where the analogy breaks: semantic cache keys do not know the difference between nearby words that change the subject. An embedding can put “password” and “router” questions close together because they share syntax (“How do I reset my ...?”). A human bouncer sees the topic shift; a cosine threshold only sees a number. The semantic-cache demo makes that false hit visible instead of hiding it.</p>
+</step>
+
+<step id="numeric" title="By hand: cache savings and token refill">
+<p>Two pieces of arithmetic drive the lesson:</p>
+<h4>Exact cache</h4>
+<p>First identical request: miss, so FakeServer receives one model call. Second identical request: hit, so the request log remains at 1. A changed user message: miss, request log becomes 2. Calls avoided for that three-request sequence: <strong>3 total requests - 2 model calls = 1 call saved</strong>. The answer is an exact hit only because model, system and messages are identical. Run the capture to verify the log counts.</p>
+<output id="m16/caching_exact_cache"/>
+<h4>Token bucket</h4>
+<p>The injected-clock trace begins with capacity 1 and refill rate 0.5 token/s. At t=0 a request spends its token. At t=0.2, the bucket has gained <strong>0.2 x 0.5 = 0.1</strong> token; it needs 0.9 more, so retry wait is <strong>0.9 / 0.5 = 1.8 s</strong>. The script's actual rates and times are shown below; use the same formula to check each denied value. Waiting for just 0.1 seconds would refill only 0.05 token, still not enough to admit a request.</p>
+<output id="m16/caching_rate_limit"/>
+<h4>Backoff</h4>
+<p>Without a server hint, exponential delays before jitter are <strong>0.5, 1.0, 2.0, 4.0 seconds</strong> for successive waits, capped at 8. The seeded example multiplies each by a jitter factor in [0.75, 1.0], producing about 0.39, 0.81, 1.79, 3.74 s. With <code>Retry-After: 2</code>, each planned wait is 2 s instead of a shorter local delay. The live injected run sends 429 with <code>Retry-After: 0.05</code>, the SDK makes three total attempts and succeeds after about 0.12 s.</p>
+<output id="m16/caching_retry_backoff"/>
+<p>All these numbers are either recomputed from an injected clock/seed or measured against the local FakeServer. No provider pricing, quota or retry schedule is asserted.</p>
+</step>
+
+<step id="python" title="Run the cache, limiter and retry examples">
+<p>Run the deterministic scripts from <code>examples/m16</code>. Each starts and stops the offline FakeServer where needed; the token bucket uses an injected clock instead of sleeping.</p>
+<codeblock lang="bash" title="Run the examples">cd examples/m16
+python caching_exact_cache.py
+python caching_rate_limit.py
+python caching_semantic_cache.py
+python caching_retry_backoff.py</codeblock>
+<p>The exact-cache output demonstrates that the model request log does not grow on a hit. The HTTP limiter output shows two successes, a 429 with <code>Retry-After: 1</code>, then success after refill. The semantic cache prints both similarity and answer for each query so the wrong match is inspectable.</p>
+<output id="m16/caching_semantic_cache"/>
+<callout type="warn" title="What the stand-in does not show">
+<p>FakeServer answers in milliseconds, so a cache hit here saves no measurable latency — with a real model the hit is the difference between milliseconds and seconds, which is the whole economic argument. The semantic-cache scores (0.862 for the false hit, 1.000 and 0.315 for the controls) come from the academy's offline GloVe-average fixture; a production embedding model would give different numbers, so the threshold 0.85 is a teaching prop, never a recommendation. A real provider's limits are dynamic and account-specific, not the fixed bucket we simulate, and the SDK retry behaviour shown is that of the installed version (2.20.0), verified by reading its source — not a contract for future releases.</p>
+</callout>
+<p>For the app implementation, see <code>examples/m16/apps/cache_service.py</code>. Its route applies the bucket, uses a canonical SHA-256 key over model/system/messages, and caches the typed output. It is intentionally one-process state; the service is a teaching example, not shared cache infrastructure.</p>
+</step>
+
+<step id="realworld" title="The cache key is part of authorization and product correctness">
+<p>Exact caching requires a complete key. In addition to model and messages, real answer-affecting inputs can include temperature, max output tokens, tool schema, prompt-template version, locale, user/tenant, safety policy and provider-specific parameters. Omit one and a request can incorrectly share an answer. Include private user context but omit identity and you may leak one user's answer to another.</p>
+<p>Pick a TTL or explicit invalidation policy for facts that change, version prompts and model configurations, and define whether a cached answer can outlive a user correction or policy update. A key hash prevents raw prompt text from appearing as the key, but cached values still contain the answer and need access controls and retention rules. Cache hit/miss metrics and cost saved are useful; logging raw prompt/cache contents is not.</p>
+<p>For semantic caching, define an error budget and negative tests with near-neighbor but different-intent questions. A score threshold must be calibrated on the exact embedding model, corpus and query distribution. High similarity is evidence of vector proximity, not proof of interchangeable meaning. If a wrong answer has safety or financial impact, do not use semantic cache without a stronger verification or abstention gate.</p>
+</step>
+
+<step id="enterprise" title="Meridian: per-tenant budgets come next">
+<meridian title="Stage 10 and beyond: reuse is a policy decision">
+<p>Meridian's offline cache demo proves one exact duplicate can avoid one model call and that rate limiting can express a polite 429 contract. The next project stages must add identity-aware cache scope, distributed quota, per-tenant cost budgets, and a model/prompt version in the cache key. Those are why the module has separate lessons for <a href="lesson:m16/auth-multitenancy">auth and multi-tenancy</a> and <a href="lesson:m16/routing-cost">routing and cost management</a>.</p>
+</meridian>
+<p>Rate limits should have an owner and a unit: per-user requests per second, per-tenant tokens per minute, global concurrent calls, or provider quota. The lesson's process-local bucket is only a single-process illustration. Multiple worker processes each get their own bucket and therefore multiply the effective allowed rate unless state is shared or quotas are partitioned intentionally.</p>
+<p>Retry storms are distributed. A few local retries across many service instances can overwhelm an already-throttled provider. Respect response headers, jitter, cap attempts, set a global deadline and coordinate retries with the SDK rather than stacking layers accidentally.</p>
+</step>
+
+<step id="mistakes" title="Common mistakes and misconceptions">
+<callout type="misconception" title="A high semantic similarity means the cached answer is correct">
+<p>False. Similarity is a numeric relation between vector representations, not a correctness proof. The demo returns a password reset answer for a router reset question at cosine similarity 0.862 with threshold 0.85. That is a concrete wrong-answer hit, not a corner case hidden by the lesson.</p>
+</callout>
+<ul><li><strong>Key only on the user text.</strong> System prompt, model, tools and user context can change the answer. Include every answer-affecting input and version.</li><li><strong>Cache across users by default.</strong> Personalized or private answers can leak. Scope identity/tenant where appropriate.</li><li><strong>Cache forever.</strong> Prompts, model behavior, product facts and safety policy change. Use TTL/invalidation/versioning.</li><li><strong>Limit only misses without considering abuse.</strong> Cache hits still use service capacity and can be abused; decide whether quota covers requests, tokens, model calls or all three.</li><li><strong>Return 429 without Retry-After.</strong> Clients cannot coordinate and may hammer the endpoint.</li><li><strong>Use fixed, synchronized retry waits.</strong> Many clients wake together. Add jitter and a finite attempt/deadline budget.</li><li><strong>Retry a 400.</strong> Identical rejected bytes do not get better on another attempt.</li><li><strong>Stack SDK retries under application retries.</strong> Four app attempts each with three SDK attempts can make twelve upstream requests.</li><li><strong>Assume an in-memory bucket is global.</strong> It is per process; replicas multiply capacity.</li></ul>
+</step>
+
+<step id="proscons" title="Exact cache, semantic cache, and no cache">
+<div class="cols-2"><div class="card"><h4>Exact cache</h4><ul><li>Strongest reuse condition: full canonical request is equal.</li><li>Easy to test, audit and reason about.</li><li>Lower hit rate when requests vary or answers are stochastic.</li><li>Needs TTL, key completeness, privacy scope and invalidation.</li></ul></div><div class="card"><h4>Semantic cache</h4><ul><li>Can reuse across paraphrases and improve hit rate.</li><li>Needs embeddings, threshold calibration and a corpus policy.</li><li>Near-neighbor intent can differ; false hits serve wrong answers.</li><li>Often inappropriate where answer correctness/safety is critical without another gate.</li></ul></div></div>
+<p>No cache is also a valid choice when generation is personalized, stochasticity is valuable, freshness matters, or the cost of a false hit outweighs the saved call. Measure hit quality and cost saved separately; a high hit rate that harms correctness is not success.</p>
+</step>
+
+<step id="alternatives" title="Where to enforce limits and retries">
+<p>Request limits, token budgets and concurrency limits answer different questions:</p>
+<ul><li><strong>Rate limit:</strong> how many requests may start in a time interval (token bucket at this lesson's boundary).</li><li><strong>Token budget:</strong> how much prompt/output usage a tenant or account may consume over a period (usage accounting, covered by <a href="lesson:m16/routing-cost">routing and cost management</a>).</li><li><strong>Concurrency limit:</strong> how many expensive model calls may be in flight at once, protecting worker and provider capacity.</li><li><strong>Retry budget:</strong> how many extra attempts this one operation can make before its deadline or cost cap ends.</li></ul>
+<p>Enforce a user-facing quota at the authenticated service boundary, and respect the provider's own throttling inside the client policy. Use one retry owner where possible. If the provider's <code>Retry-After</code> exceeds the request's deadline, stop and return a rate-limit response; do not keep the caller's connection open just because the upstream said “later.”</p>
+</step>
+
+<step id="interview" title="Interview questions">
+<qa level="fundamental" q="What does an exact cache key need to include for a model call?"><p>Every input that can change the answer: at minimum model, system prompt and message list; in a real service also generation parameters, tools, prompt version, locale, policy and user/tenant scope if personalized or private.</p></qa>
+<qa level="fundamental" q="What does a token bucket do when it is empty?"><p>It rejects a request until refill supplies a token, ideally with HTTP 429 and a Retry-After delay calculated from the current deficit and refill rate. Its capacity bounds bursts; its refill rate bounds sustained traffic.</p></qa>
+<qa level="intermediate" q="Why use an injected clock to test a rate limiter?"><p>It makes refill arithmetic deterministic and fast without real sleeps. A fake clock can move from t=0 to t=0.5 and assert exact allowed/denied decisions and retry delay.</p></qa>
+<qa level="intermediate" q="What should a client do with Retry-After on 429?"><p>Wait at least the specified time if its own request/deadline budget permits, then retry only within bounded policy. The service should not ask the client to guess or encourage an immediate request storm.</p></qa>
+<qa level="intermediate" q="Why should a semantic cache threshold be treated as a risk decision?"><p>Embedding similarity measures vector proximity, not whether answers are interchangeable. A near-neighbor query can express a different intent and get the wrong cached answer; test false hits as well as paraphrase hits.</p></qa>
+<qa level="advanced" q="How can retry layering multiply upstream attempts?"><p>If the app makes A attempts and each SDK call can make S total attempts including internal retries, worst-case upstream attempts can approach A x S. Make one layer own retries or account for the product in latency and cost budgets.</p></qa>
+<qa level="advanced" q="Why might a cache hit still consume rate-limit quota?"><p>It still consumes service resources and a caller could abuse the cache endpoint. Whether it should consume model-token quota or request quota is a product/policy choice; distinguish request rate, model calls, tokens and concurrency.</p></qa>
+</step>
+
+<step id="exercise" title="Exercise: add expiry to the exact cache">
+<p>Run the reference solution. It wraps the exact cache with a TTL: the first request misses; the second within 3,600 seconds hits; after the injected clock advances past expiry, the cache entry is evicted and the model is called again. Predict the request-log count after each time point before running.</p>
+<p>The clock is injected, so the script can advance from 0 to 1,800 to 4,000 seconds without sleeping. A production cache would also need shared storage and a deliberate TTL/invalidation policy.</p>
+<codeblock lang="bash" title="Run the reference solution">cd examples/m16
+python solutions/caching_exercise.py</codeblock>
+<hint title="Reference output"><output id="m16/caching_exercise"/></hint>
+</step>
+
+<step id="senior" title="Senior review: define the savings and the failure mode">
+<p>Before turning on caching, retries or rate limiting, ask:</p>
+<ul><li><strong>What exactly is an equivalent request?</strong> List every answer-affecting field and privacy boundary in the cache key.</li><li><strong>How stale may the answer be?</strong> Define TTL, prompt/model versioning, invalidation and user-correction behavior.</li><li><strong>What is quota measured in?</strong> Requests, tokens, concurrent generations or spend; per-user, tenant and global limits may differ.</li><li><strong>What retry layer owns attempts?</strong> SDK versus app, retryable statuses, Retry-After handling, jitter, maximum attempts, deadline and cost cap.</li><li><strong>What failure is a false hit?</strong> Build a negative test set of similar-but-different intents and decide if semantic caching is acceptable at all.</li><li><strong>How does this work across replicas?</strong> In-memory cache/bucket state does not coordinate; choose shared state or partition quotas deliberately.</li></ul>
+<p>A cache hit is not just a performance metric; it is a correctness promise. A retry is not just reliability; it is another potential bill. A limiter is not just a 429; it is your service's agreement about fair use.</p>
+<div class="callout warn"><p class="callout-title">Not production-ready</p><p>The app uses process-local dict cache and token bucket, no TTL except in the exercise wrapper, no shared multi-instance state, no authentication or tenant scopes, and no production quota ledger. Exact cache semantics omit configurable sampling/tools because the demo fixes them. Semantic similarity uses an offline GloVe average embedding fixture and handcrafted FAQs; its measured score/false hit is specific to that fixture, not a threshold recommendation. SDK timings and statuses are from the installed SDK/stand-in, not a promise about a future version or provider. Do not copy limits, retry waits, prices or thresholds into production without measurement and policy review.</p></div>
+</step>

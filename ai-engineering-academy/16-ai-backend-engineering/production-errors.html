@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Production error handling and reliability · AI Engineering Academy</title>
+<meta name="description" content="Six things go wrong — a model that cannot finish inside the request&#x27;s deadline, a provider 429, a provider 500, malformed JSON, a stream that dies mid-answer, a retrieval index that is unreachable — and the client sees the same body every time: {&quot;error&quot;: {code, message, request_id, retryable}} . That one shape, plus the request id that joins an error to its logs, plus an idempotency key that makes a retried request free, is most of what &quot;production error handling&quot; means: measured on this lesson&#x27;s service, a 4-request retry storm bills 4 model calls without a key and 1 with one; during a provider outage /health stays 200 while /ready says 503 with the failing check named; and the deadline refuses a 12.0-second model call against 9.6 seconds of remaining budget before the call is made. This lesson builds all of it, then runs a game day — six failures injected on purpose, on a healthy service — and writes the runbook the pages will one day quote.">
+<script>(function(){var r=document.documentElement;try{var t=localStorage.getItem('academy.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.setAttribute('data-theme',t);if(localStorage.getItem('academy.code')==='dark')r.setAttribute('data-code','dark');}catch(e){r.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/academy.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="sidebar-toggle" aria-label="Toggle lesson list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="../index.html"><span class="brand-mark">AI</span><span>AI Engineering Academy</span></a>
+  <nav class="topnav" aria-label="Main"><a href="../index.html" class="">Dashboard</a><a href="../roadmap.html" class="">Roadmap</a><a href="../projects/meridian.html" class="">Meridian</a><a href="../interview-preparation/index.html" class="">Interview prep</a><a href="../exercises/index.html" class="">Exercises</a><a href="../diagrams/index.html" class="">Diagrams</a><a href="../references/index.html" class="">Sources</a></nav>
+  <span class="topbar-spacer"></span>
+  <button class="icon-btn" id="search-btn" aria-label="Search lessons (press /)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+  <button class="icon-btn" id="code-toggle" aria-label="Toggle dark code blocks" title="Dark code blocks">{ }</button>
+  <button class="icon-btn" id="theme-toggle" aria-label="Toggle light and dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="reading-progress"><span></span></div>
+<div class="shell"><nav class="sidebar" aria-label="Lessons"><div class="nav-group-title"><a href="index.html">Module 16 · AI Backend</a></div><ul class="nav-list"><li class="nav-item" data-lesson="m16/architecture"><a href="architecture.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">1</span><span>Designing AI-powered backend applications<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/fastapi-llm"><a href="fastapi-llm.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">2</span><span>FastAPI for LLM applications: async calls, timeouts and retries<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/streaming"><a href="streaming.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">3</span><span>Streaming responses: Server-Sent Events and WebSockets<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/conversations-context"><a href="conversations-context.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">4</span><span>Conversation management, chat history and the context window<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/background-ingestion"><a href="background-ingestion.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">5</span><span>Background jobs and document ingestion pipelines<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/caching-rate-limits"><a href="caching-rate-limits.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">6</span><span>Caching LLM responses, rate limits and retry strategies<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/auth-multitenancy"><a href="auth-multitenancy.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">7</span><span>Authentication, authorisation and multi-tenancy<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/routing-cost"><a href="routing-cost.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">8</span><span>Model routing, token tracking and cost management<span class="nav-meta">3 h · phase 3</span></span></a></li><li class="nav-item current" data-lesson="m16/production-errors"><a href="production-errors.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">9</span><span>Production error handling and reliability<span class="nav-meta">2.5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/project-ai-backend"><a href="project-ai-backend.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">10</span><span>Project: a production-oriented AI backend<span class="nav-meta">5 h · phase 3</span></span></a></li><li class="nav-item" data-lesson="m16/interview"><a href="interview.html" style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px"><span class="nav-num">★</span><span>Module review &amp; interview preparation<span class="nav-meta">3 h · phase 3</span></span></a></li></ul><details class="nav-modules"><summary>All modules</summary><ul class="nav-list"><li class="nav-item"><a href="../00-setup/index.html"><span class="nav-num">0</span><span>Setup<span class="nav-meta">4/4 ready</span></span></a></li><li class="nav-item"><a href="../01-ai-fundamentals/index.html"><span class="nav-num">1</span><span>AI Fundamentals<span class="nav-meta">7/7 ready</span></span></a></li><li class="nav-item"><a href="../03-python-for-ai/index.html"><span class="nav-num">3</span><span>Python<span class="nav-meta">13/13 ready</span></span></a></li><li class="nav-item"><a href="../02-mathematics/index.html"><span class="nav-num">2</span><span>Mathematics<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../04-data-engineering/index.html"><span class="nav-num">4</span><span>Data<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../05-machine-learning/index.html"><span class="nav-num">5</span><span>Machine Learning<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../06-deep-learning/index.html"><span class="nav-num">6</span><span>Deep Learning<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../07-computer-vision/index.html"><span class="nav-num">7</span><span>Vision<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../08-natural-language-processing/index.html"><span class="nav-num">8</span><span>NLP<span class="nav-meta">10/10 ready</span></span></a></li><li class="nav-item"><a href="../09-transformers-and-llms/index.html"><span class="nav-num">9</span><span>Transformers &amp; LLMs<span class="nav-meta">15/15 ready</span></span></a></li><li class="nav-item"><a href="../10-generative-ai/index.html"><span class="nav-num">10</span><span>GenAI Engineering<span class="nav-meta">12/12 ready</span></span></a></li><li class="nav-item"><a href="../11-embeddings-and-rag/index.html"><span class="nav-num">11</span><span>Embeddings &amp; RAG<span class="nav-meta">14/14 ready</span></span></a></li><li class="nav-item current"><a href="../16-ai-backend-engineering/index.html"><span class="nav-num">16</span><span>AI Backend<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../13-agentic-ai/index.html"><span class="nav-num">13</span><span>Agents<span class="nav-meta">18/18 ready</span></span></a></li><li class="nav-item"><a href="../14-mcp-and-tool-integration/index.html"><span class="nav-num">14</span><span>MCP<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../20-ai-tools-and-ecosystem/index.html"><span class="nav-num">20</span><span>AI Tools<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../15-ai-frameworks/index.html"><span class="nav-num">15</span><span>Frameworks<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../18-ai-evaluation-and-security/index.html"><span class="nav-num">18</span><span>Evaluation &amp; Security<span class="nav-meta">9/9 ready</span></span></a></li><li class="nav-item"><a href="../12-fine-tuning/index.html"><span class="nav-num">12</span><span>Fine-Tuning<span class="nav-meta">8/8 ready</span></span></a></li><li class="nav-item"><a href="../17-mlops-and-llmops/index.html"><span class="nav-num">17</span><span>MLOps<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../19-latest-ai-trends/index.html"><span class="nav-num">19</span><span>Latest Trends<span class="nav-meta">11/11 ready</span></span></a></li><li class="nav-item"><a href="../21-advanced-ai-engineering/index.html"><span class="nav-num">21</span><span>Advanced<span class="nav-meta">10/10 ready</span></span></a></li></ul></details></nav><main class="content"><article><header class="lesson-header"><p class="eyebrow"><span class="crumb"><a href="../index.html">Academy</a> / <a href="index.html">Module 16</a></span><span>Lesson 9 of 10</span></p><h1>Production error handling and reliability</h1><p class="lede">Six things go wrong — a model that cannot finish inside the request's deadline, a provider 429, a provider 500, malformed JSON, a stream that dies mid-answer, a retrieval index that is unreachable — and the client sees the same body every time: <code>{"error": {code, message, request_id, retryable}}</code>. That one shape, plus the request id that joins an error to its logs, plus an idempotency key that makes a retried request free, is most of what "production error handling" means: measured on this lesson's service, a 4-request retry storm bills 4 model calls without a key and 1 with one; during a provider outage <code>/health</code> stays 200 while <code>/ready</code> says 503 with the failing check named; and the deadline refuses a 12.0-second model call against 9.6 seconds of remaining budget <em>before</em> the call is made. This lesson builds all of it, then runs a game day — six failures injected on purpose, on a healthy service — and writes the runbook the pages will one day quote.</p><div class="meta-row"><span class="pill accent">2.5 h study + practice</span><span class="pill">Module 16 · AI Backend</span><span class="pill green">Phase 3</span><span class="pill">17-step lesson</span></div><div class="objectives"><h2>After this lesson you will be able to</h2><ul><li>Design one error taxonomy — exception classes with status, <code>code</code> and <code>retryable</code> — and render every failure through it as one stable error body, with <code>Retry-After</code> passed through on 429</li>
+<li>Stamp every request with an id in middleware, echo it in the <code>X-Request-Id</code> header, and join "user saw an error" to "what the server did" through it</li>
+<li>Emit single-line JSON logs with a redacting filter — and test that a secret never reaches a captured line, and that masking leaves the line valid JSON</li>
+<li>Propagate a deadline through the request's stages: refuse work that cannot finish in its remaining budget before starting it</li>
+<li>Decide graceful degradation in advance and label it: fail closed (503) or answer without context with <code>degraded=true</code> — never a confident answer from a degraded pipeline</li>
+<li>Tell <code>/health</code> from <code>/ready</code>, make retries free with idempotency keys on POST, and rehearse the whole thing as a game day with a runbook</li></ul></div><p class="prereq-note"><strong>Before you start:</strong> This lesson is the operational sequel to <a href="routing-cost.html">model routing, token tracking and cost management</a>: its budget gate invented the 429 + <code>Retry-After</code> contract for one specific failure, and this lesson generalises that shape to every failure the service has — which is why the idempotency story is told in MC (the invented prices from that lesson) and why "a retry bills twice" is a measured claim there. The bearer tokens whose values must never reach a log sink are <a href="auth-multitenancy.html">the auth lesson's</a>; the retrieval index whose emptiness flips readiness is <a href="background-ingestion.html">the ingestion lesson's</a>; the grounded assistant that answers (and refuses honestly, which is what makes degradation honest) is <a href="../11-embeddings-and-rag/generation-citations.html">the citations lesson's</a>. The retries-on-the-client-side half of the story — exponential backoff, jitter, rate-limit handling — is <a href="caching-rate-limits.html">the caching and rate-limits lesson's</a> and is only referenced here. Everything runs offline: the six failures are INJECTED as knobs into the offline stand-in service (no real network, no real provider, no model downloads), the clock is injected so log lines and deadlines are deterministic, and scripts run from <code>examples/m16</code>.</p></header>
+
+
+
+
+
+<section class="step" data-step="what" id="step-what"><div class="step-head"><span class="step-chip">1</span><span class="step-label">What is it?</span></div><h2 data-toc="1. What is it?">The pattern: many failures, one exit</h2>
+<p>Four facts the whole lesson hangs on:</p>
+<ul>
+<li><strong>The error body is the contract, not the exception.</strong> Internally you may raise a dozen exception classes; what crosses the wire is one JSON envelope — <code>code</code> (machine-readable, stable), <code>message</code> (human-readable), <code>request_id</code> (the join key), <code>retryable</code> (the client's instruction). A client that learns one shape never gets one wrong; a client facing six shapes gets one wrong in production.</li>
+<li><strong>Failures of your dependencies are yours to translate.</strong> A provider 500, a truncated stream, a dead retrieval index — the client did not choose those dependencies, you did, so the client must not have to know about them. You translate every upstream failure into your taxonomy with a status that says whose fault it is not (502/503/504 — retryable) versus what the client must fix (422, 409 — not retryable).</li>
+<li><strong>Time is a budget you hand down.</strong> A request gets a total deadline (10 s taught here); each stage — retrieval, model — declares its planned duration and refuses work it cannot finish in its remaining share, <em>before starting it</em>. Refusing early is the cheapest failure: no tokens spent, no latency waited, retryable.</li>
+<li><strong>Retries are requests too, and they must be free.</strong> A POST that the client retries after a lost response must not run the model twice. An <code>Idempotency-Key</code> header makes the retry replay the stored answer — measured here: 4 identical requests, 4 model calls without the key, 1 with it.</li>
+</ul>
+<div class="callout key"><p class="callout-title">The idea in one sentence</p>
+<p>Translate every failure — yours and every dependency's — into one stable error body carrying <code>code</code>, <code>message</code>, <code>request_id</code> and <code>retryable</code>; stamp every request with an id so logs and errors join; refuse work that cannot fit its deadline before starting it; degrade only when you have decided to, and label it; keep liveness ("the process is up") separate from readiness ("the dependencies work"); and make retries free with idempotency keys — then rehearse all of it as a game day before production holds one for you.</p>
+</div>
+<p>Where each piece sits in the request path — every failure below is real code in this lesson's app, injected as a knob:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="flowchart TD
+  C[&quot;client: POST /ask&quot;] --&gt; MW[&quot;request-id middleware&lt;br/&gt;stamp and echo the id&quot;]
+  MW --&gt; IDEM[&quot;idempotency check&quot;]
+  IDEM --&gt; RET[&quot;retrieval stage&lt;br/&gt;plans 0.4 s of a 10 s budget&quot;]
+  RET --&gt; MOD[&quot;model stage&lt;br/&gt;refused if its planned time exceeds the time left&quot;]
+  MOD --&gt; OK[&quot;200 answer + usage&lt;br/&gt;stored under the key&quot;]
+  IDEM -.-&gt;|&quot;same key, same body: replay, no model call&quot;| OK
+  IDEM -.-&gt;|&quot;same key, new body&quot;| ERR[&quot;raise one AppError&lt;br/&gt;(409, 503, 504, 429, 502)&quot;]
+  RET -.-&gt;|&quot;unreachable: 503, or degrade to empty context&quot;| ERR
+  MOD -.-&gt;|&quot;deadline, 429, 500, bad JSON, cut stream&quot;| ERR
+  ERR --&gt; HAND[&quot;exception handler:&lt;br/&gt;one error body&quot;]
+  HAND --&gt; LOG[&quot;one JSON log line,&lt;br/&gt;with request_id&quot;]" role="img" aria-label="One request, every way it can fail: the machinery and the one exit"></div><noscript><pre>flowchart TD
+  C["client: POST /ask"] --&gt; MW["request-id middleware&lt;br/&gt;stamp and echo the id"]
+  MW --&gt; IDEM["idempotency check"]
+  IDEM --&gt; RET["retrieval stage&lt;br/&gt;plans 0.4 s of a 10 s budget"]
+  RET --&gt; MOD["model stage&lt;br/&gt;refused if its planned time exceeds the time left"]
+  MOD --&gt; OK["200 answer + usage&lt;br/&gt;stored under the key"]
+  IDEM -.-&gt;|"same key, same body: replay, no model call"| OK
+  IDEM -.-&gt;|"same key, new body"| ERR["raise one AppError&lt;br/&gt;(409, 503, 504, 429, 502)"]
+  RET -.-&gt;|"unreachable: 503, or degrade to empty context"| ERR
+  MOD -.-&gt;|"deadline, 429, 500, bad JSON, cut stream"| ERR
+  ERR --&gt; HAND["exception handler:&lt;br/&gt;one error body"]
+  HAND --&gt; LOG["one JSON log line,&lt;br/&gt;with request_id"]</pre></noscript></div><figcaption><strong>One request, every way it can fail: the machinery and the one exit.</strong> The middleware stamps the request id first, so even failures inside the middleware's call are attributable. The idempotency store can short-circuit a retry before any stage runs. Each stage checks its planned duration against the deadline budget handed down to it. Retrieval is the one stage with a decided degradation policy; the model call is where the provider's four failures enter. All six failures exit through the same handler into the same body shape - only the status, code and retryable differ.</figcaption></figure>
+</section>
+
+<section class="step" data-step="why" id="step-why"><div class="step-head"><span class="step-chip">2</span><span class="step-label">Why does it exist?</span></div><h2 data-toc="2. Why does it exist?">Why — the failures without the machinery, measured</h2>
+<div class="callout warn"><p class="callout-title">What each missing piece costs, from this lesson's own runs</p>
+<p><strong>Six shapes instead of one:</strong> a client retry loop that special-cases each failure gets one case wrong — the game day's assertion exists because the only honest way to claim "one shape" is to walk all six failures through one assertion function and pass. <strong>No request id:</strong> "the user saw an error at 3:14" cannot be joined to what the server did — the app's happy path shows two log lines carrying the same <code>request_id</code> as the response header, which is the entire debugging story reduced to a grep. <strong>No idempotency key:</strong> the measured retry storm — 4 identical requests — bills <strong>4 model calls instead of 1</strong>; at the routing lesson's small-model price (0.0616 MC a call, invented) that is 0.2464 MC instead of 0.0616 MC, paid for nothing, on every flaky network in your customer base. <strong>Readiness confused with liveness:</strong> during a provider outage this lesson's service answers <code>/health</code> 200 and <code>/ready</code> 503 — swap those and the orchestrator restarts a healthy pod for a provider's outage, adding your own crash to someone else's. <strong>No deadline:</strong> a 12.0-second model call inside a 10-second budget either blocks a connection slot for 12 seconds or gets killed half-way, having spent the tokens.</p>
+</div>
+<p>The quieter reason this lesson exists at all: an AI backend fronts a dependency whose failure modes are <em>informational</em>, not just operational. A truncated stream is not merely slow — it is a <em>half an answer</em>, and returning half an answer as if it were complete is a correctness bug wearing an uptime costume. That is why the taxonomy has a distinct <code>upstream_truncated</code> code and why the failure is retryable, never returned.</p>
+</section>
+
+<section class="step" data-step="relevance" id="step-relevance"><div class="step-head"><span class="step-chip">3</span><span class="step-label">Why an AI engineer should learn it</span></div><h2 data-toc="3. Why an AI engineer should learn it">Why an AI backend specifically</h2>
+<ul>
+<li><strong>You are the proxy for someone else's outage.</strong> When the provider 500s, your logs are full of 200s from your own point of view — the 502 you return is a judgement you make about a dependency's health. The taxonomy in this lesson (502/503/504 for things that are not the client's fault, 422/409 for things that are) is that judgement written down.</li>
+<li><strong>Token spend makes retries a financial event.</strong> In a CRUD service a retry is a wasted round trip; here it is a second model call — the routing lesson metered exactly that, and the idempotency store is the piece that makes the retry free rather than merely polite.</li>
+<li><strong>Retrieval failure has a unique third option.</strong> Most dependencies fail closed (return an error) or fail open (pretend nothing happened). A RAG pipeline can answer <em>honestly from an empty context</em> — the grounded assistant's own refusal — which is why degradation here is a three-way policy decision (fail closed, labelled degrade, or silent) and only the first two are acceptable.</li>
+<li><strong>Streaming introduces failures that finish late.</strong> A non-streaming call fails before you have committed to anything; a stream that dies mid-answer fails after the user has started reading. Half an answer must be detected (this lesson: the stream's stop event never arrives) and refused, not truncated-and-shipped.</li>
+<li><strong>The billing and the debugging story join on the same key.</strong> The request id that explains an error is the key the cost ledger wants on every row — one identifier serving the finance audit and the 3 a.m. page.</li>
+</ul>
+</section>
+
+<section class="step" data-step="internals" id="step-internals"><div class="step-head"><span class="step-chip">4</span><span class="step-label">How does it work internally?</span></div><h2 data-toc="4. How does it work internally?">Under the hood: the taxonomy, the handler, the middleware, the clock</h2>
+<p><strong>1. The taxonomy: exceptions carry status, code, retryable as class attributes.</strong> One base class renders every failure; subclasses only name it:</p>
+<div class="code-block" data-lang="python" data-start="76"><div class="code-bar"><span class="code-title">The base of the taxonomy: code, status and retryable live on the class, not at each raise site</span><span class="level production">Production-style</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>class AppError(Exception):
+    """One error shape for the whole service: code, message, status, retryable.
+
+    `retryable` is the contract's most load-bearing field: it tells the client whether
+    the SAME request may succeed later (504 deadline, 502 upstream, 429 rate limit,
+    503 dependency down) or whether retrying is pointless (422 bad input, 409 conflict).
+    """
+    status = 500
+    code = "internal"
+    retryable = False
+
+    def __init__(self, message: str, **details):
+        super().__init__(message)
+        self.message = message
+        self.details = details
+
+
+class RateLimitedError(AppError):
+    status, code, retryable = 429, "rate_limited", True
+
+    def __init__(self, retry_after_s: int):
+        super().__init__(f"rate limited; retry after {retry_after_s}s", retry_after_s=retry_after_s)
+        self.retry_after_s = retry_after_s
+</code></pre></div>
+<p>Every raise site therefore answers three questions by construction: what HTTP status, what machine-readable code, and — the field clients build retry loops on — can the SAME request succeed later? This lesson's answer sheet: <code>deadline_exceeded</code>, <code>upstream_error</code>, <code>upstream_malformed</code>, <code>upstream_truncated</code>, <code>retrieval_unavailable</code>, <code>rate_limited</code> are all retryable; <code>bad_request</code> and <code>idempotency_conflict</code> are not.</p>
+<p><strong>2. One renderer for every failure — the middleware, the handler, the body.</strong> The middleware stamps the request id before anything else runs (so failures are attributable); the exception handler is the single exit:</p>
+<div class="code-block" data-lang="python" data-start="268"><div class="code-bar"><span class="code-title">Stamp first, render once: the request-id middleware, the one error body, and the handlers that funnel into it</span><span class="level production">Production-style</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>    @app.middleware("http")
+    async def request_ids(request: Request, call_next):
+        """Stamp every request with an id; echo it; log lines join on it."""
+        rid = f"req-{next(_REQ_SEQ):04d}"
+        request.state.request_id = rid
+        response = await call_next(request)
+        response.headers["X-Request-Id"] = rid
+        return response
+
+    def error_response(request: Request, exc: AppError):
+        """THE one error shape: code, message, request_id, retryable (+ details)."""
+        body = {"error": {"code": exc.code, "message": exc.message,
+                          "request_id": request.state.request_id,
+                          "retryable": exc.retryable, **exc.details}}
+        headers = {"Retry-After": str(exc.retry_after_s)} if hasattr(exc, "retry_after_s") else None
+        json_log("warning", "request_failed", request.state.request_id, now_fn(),
+                 code=exc.code, status=exc.status)
+        return JSONResponse(status_code=exc.status, content=body, headers=headers)
+
+    @app.exception_handler(AppError)
+    async def app_error_handler(request: Request, exc: AppError):
+        return error_response(request, exc)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_handler(request: Request, exc: RequestValidationError):
+        """Even 422 gets the stable shape: bad input is NOT retryable as-is."""
+        return JSONResponse(status_code=422, content={"error": {
+            "code": "bad_request", "message": "request body failed validation",
+            "request_id": request.state.request_id, "retryable": False}})</code></pre></div>
+<p>Three details that are the contract: the body's <code>request_id</code> equals the <code>X-Request-Id</code> header (the exercise asserts it); <code>Retry-After</code> rides along only when the failure knows a comeback time (the provider's 429 — and the routing lesson's budget gate set the precedent with its seconds-to-window-reset); and even FastAPI's own validation failure is re-rendered into the same shape, because "bad input" still deserves <code>code</code>, <code>request_id</code> and <code>retryable=false</code>.</p>
+<p><strong>3. The deadline as arithmetic, not waiting.</strong> The taught version keeps the lesson deterministic — stages declare <em>planned</em> durations and a simulated stage clock advances by them; a real service does the identical arithmetic with wall-clock reads:</p>
+<div class="code-block" data-lang="python" data-start="298"><div class="code-bar"><span class="code-title">The propagated check: refuse work that cannot finish in the remaining budget</span><span class="level production">Production-style</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>    def check_deadline(stage: str, planned_s: float) -&gt; float:
+        """Deadline propagation, stage by stage: refuse work that cannot finish in the
+        request's remaining budget BEFORE starting it. stage_clock["t"] is the request's
+        elapsed time - it advances by PLANNED durations, so this is deterministic (no
+        real waiting); a real service does the same arithmetic with wall-clock reads."""
+        if stage_clock["t"] + planned_s &gt; TOTAL_DEADLINE_S:
+            raise DeadlineExceeded(f"stage '{stage}' cannot finish in time",
+                                   stage=stage, planned_s=planned_s,
+                                   remaining_s=round(TOTAL_DEADLINE_S - stage_clock["t"], 1))
+        return planned_s</code></pre></div>
+<p><strong>4. The idempotency store.</strong> A table keyed by the client's header value, storing a body hash and the successful response. Same key + same body → replay the stored answer (marked <code>replayed=true</code>, no model call); same key + different body → 409 (the key identifies a request, not a customer); only 2xx responses are stored, so a failed attempt never poisons its own key.</p>
+<p>And the anatomy of the six failures converging on one exit — the game day's table, drawn from its measured run:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 1080 330" role="img" aria-label="A funnel diagram: six failure labels on the left map one-to-one into a taxonomy column in the middle showing status, code and retryable for each; all six converge through one renderer into a single error body box on the right; the seventh row is a 200 that never reaches the error exit." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:960px">
+<text x="30" y="30" font-weight="700">six ways it fails (all measured, all injected)</text>
+<text x="380" y="30" font-weight="700">the taxonomy decides</text>
+<text x="800" y="30" font-weight="700">the one exit</text>
+<g font-size="11.5">
+<text x="30" y="66">model cannot fit its share</text>
+<text x="30" y="102">provider 429</text>
+<text x="30" y="138">provider 500</text>
+<text x="30" y="174">malformed provider JSON</text>
+<text x="30" y="210">stream cut mid-answer</text>
+<text x="30" y="246">retrieval unreachable</text>
+<text x="30" y="282">retrieval unreachable, degrade decided</text>
+</g>
+<g font-size="11">
+<text x="380" y="66">504 deadline_exceeded  retryable=true</text>
+<text x="380" y="102">429 rate_limited  retryable=true  Retry-After: 30</text>
+<text x="380" y="138">502 upstream_error  retryable=true</text>
+<text x="380" y="174">502 upstream_malformed  retryable=true</text>
+<text x="380" y="210">502 upstream_truncated  retryable=true</text>
+<text x="380" y="246">503 retrieval_unavailable  retryable=true</text>
+<text x="380" y="282">200 (answered)  degraded=true, the refusal as the answer</text>
+</g>
+<g stroke="currentColor" stroke-opacity="0.45" fill="none">
+<path d="M 310 62  L 375 62"/>
+<path d="M 310 98  L 375 98"/>
+<path d="M 310 134 L 375 134"/>
+<path d="M 310 170 L 375 170"/>
+<path d="M 310 206 L 375 206"/>
+<path d="M 310 242 L 375 242"/>
+<path d="M 660 170 L 785 170"/>
+</g>
+<rect x="800" y="130" width="250" height="118" rx="5" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-opacity="0.6"/>
+<text x="812" y="152" font-size="11.5" font-weight="700">exception handler: one renderer</text>
+<text x="812" y="172" font-size="11">{"error": {</text>
+<text x="826" y="190" font-size="11">code, message, request_id,</text>
+<text x="826" y="208" font-size="11">retryable, + details}}</text>
+<text x="812" y="232" font-size="10.5" fill-opacity="0.75">the client learns ONE shape</text>
+<text x="380" y="312" font-size="10.5" fill-opacity="0.75">the seventh row never reaches the error exit: it is a 200 the client is told to distrust - the label IS the contract</text>
+</svg></div><figcaption><strong>Six failures, one exit: the taxonomy as a funnel.</strong> Left: the six ways this lesson's ask pipeline fails, with the measured status each gets. Middle: the class attributes that decide it - status, code, retryable - plus Retry-After where the failure knows a comeback time. Right: the one body every one of them renders. The client's entire decision logic is in the retryable column and the Retry-After value: 504, 502 and 503 mean 'try again later, unchanged'; 422 and 409 mean 'fix the request'. The game day asserts all of this in one loop.</figcaption></figure>
+</section>
+
+<section class="step" data-step="lifecycle" id="step-lifecycle"><div class="step-head"><span class="step-chip">5</span><span class="step-label">The complete execution lifecycle</span></div><h2 data-toc="5. The complete execution lifecycle">Two requests under failure, from both sides</h2>
+<p>The contract has two halves — what the server says, and what the client does with it. Act one: a failure the client must retry; act two: a success the client never saw and must not pay for twice:</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><div class="mermaid" data-src="sequenceDiagram
+  participant C as client
+  participant M as request-id middleware
+  participant A as POST /ask
+  participant P as provider stand-in
+  C-&gt;&gt;M: POST /ask (Idempotency-Key: k-1)
+  M-&gt;&gt;A: stamped req-0042
+  A-&gt;&gt;P: model call
+  P--&gt;&gt;A: 500 Internal Server Error
+  A-&gt;&gt;A: handler: translate, don&#x27;t leak
+  A--&gt;&gt;C: 502 {code: upstream_error, request_id: req-0042, retryable: true}
+  note over C: backoff, then retry SAME request
+  C-&gt;&gt;M: POST /ask again (nothing was stored: attempt 1 failed)
+  M-&gt;&gt;A: stamped req-0043
+  A-&gt;&gt;P: model call
+  P--&gt;&gt;A: answer + usage
+  A-&gt;&gt;A: store response under key k-1
+  A--&gt;&gt;C: 200 {answer, degraded: false, replayed: false}
+  note over C: network drops the 200 - client saw nothing
+  C-&gt;&gt;M: POST /ask, same key k-1, same body
+  M-&gt;A: stamped req-0044
+  A-&gt;&gt;A: idempotency hit: body hash matches
+  A--&gt;&gt;C: 200 {same answer, replayed: true} - no model call
+  note over P: billed once, answered once, retried safely" role="img" aria-label="A retried 502, and a lost 200: the contract from the client&#x27;s side"></div><noscript><pre>sequenceDiagram
+  participant C as client
+  participant M as request-id middleware
+  participant A as POST /ask
+  participant P as provider stand-in
+  C-&gt;&gt;M: POST /ask (Idempotency-Key: k-1)
+  M-&gt;&gt;A: stamped req-0042
+  A-&gt;&gt;P: model call
+  P--&gt;&gt;A: 500 Internal Server Error
+  A-&gt;&gt;A: handler: translate, don't leak
+  A--&gt;&gt;C: 502 {code: upstream_error, request_id: req-0042, retryable: true}
+  note over C: backoff, then retry SAME request
+  C-&gt;&gt;M: POST /ask again (nothing was stored: attempt 1 failed)
+  M-&gt;&gt;A: stamped req-0043
+  A-&gt;&gt;P: model call
+  P--&gt;&gt;A: answer + usage
+  A-&gt;&gt;A: store response under key k-1
+  A--&gt;&gt;C: 200 {answer, degraded: false, replayed: false}
+  note over C: network drops the 200 - client saw nothing
+  C-&gt;&gt;M: POST /ask, same key k-1, same body
+  M-&gt;A: stamped req-0044
+  A-&gt;&gt;A: idempotency hit: body hash matches
+  A--&gt;&gt;C: 200 {same answer, replayed: true} - no model call
+  note over P: billed once, answered once, retried safely</pre></noscript></div><figcaption><strong>A retried 502, and a lost 200: the contract from the client's side.</strong> Act one: the provider 500s. The handler translates it into 502 upstream_error with retryable=true and the request id; the client backs off and retries - and because the first attempt failed, nothing was stored under the idempotency key, so the retry is a real (second) model call. That is correct: failed attempts must not poison the key. Act two: the server completed the call and stored the response, but the response never reached the client. The retry with the same Idempotency-Key and the same body replays the stored answer - the gameday measured model_calls_total staying at 1 - which is what makes an aggressive retry policy safe to run.</figcaption></figure>
+<p>Read the two acts as one rule: <strong>failures are stored never, successes always</strong> — the 502's retry re-runs the work (correct, the first attempt produced nothing), and the lost 200's retry replays it (correct, the work is already paid for). The client's side of this contract — backoff, jitter, honouring <code>Retry-After</code> — is <a href="caching-rate-limits.html">the caching and rate-limits lesson's</a> machinery; this lesson's job is to make the server side worth retrying against.</p>
+</section>
+
+<section class="step" data-step="visual" id="step-visual"><div class="step-head"><span class="step-chip">6</span><span class="step-label">Visual explanation</span></div><h2 data-toc="6. Visual explanation">The game-day matrix, on one chart</h2>
+<p>The six injected failures, one at a time against a fresh healthy service — the measured matrix from <code>errors_gameday.py</code>'s run (all numbers from the capture; each row is a real HTTP exchange):</p>
+<figure class="diagram"><div class="diagram-body"><span class="diagram-hint">Click to enlarge</span><svg viewBox="0 0 960 360" role="img" aria-label="A ladder chart of the six injected failures. Each rung is a failure at its HTTP status height: 504 deadline_exceeded, 429 rate_limited with Retry-After 30, three 502s upstream_error, upstream_malformed and upstream_truncated, 503 retrieval_unavailable, and a 200 degraded row." fill="currentColor" font-size="13" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" style="width:100%;height:auto;max-width:960px">
+<!-- status axis: rows at 504, 429, 502 (x3), 503, and the 200 degraded band -->
+<line x1="90" y1="310" x2="920" y2="310" stroke="currentColor" stroke-opacity="0.6"/>
+<line x1="90" y1="310" x2="90" y2="40" stroke="currentColor" stroke-opacity="0.6"/>
+<g font-size="11.5" font-weight="700">
+<text x="86" y="62" text-anchor="end">504</text>
+<text x="86" y="92" text-anchor="end">429</text>
+<text x="86" y="152" text-anchor="end">502</text>
+<text x="86" y="212" text-anchor="end">503</text>
+<text x="86" y="256" text-anchor="end">200</text>
+</g>
+<!-- rows -->
+<g font-size="12">
+<text x="150" y="58">model cannot fit its share</text>
+<text x="470" y="58" font-weight="700">deadline_exceeded</text>
+<text x="660" y="58" font-size="10.5" fill-opacity="0.75">retryable=true &#183; planned 12.0 s vs 9.6 s left</text>
+<text x="150" y="88">provider 429</text>
+<text x="470" y="88" font-weight="700">rate_limited</text>
+<text x="660" y="88" font-size="10.5" fill-opacity="0.75">Retry-After: 30 &#183; honour it, then retry same</text>
+<text x="150" y="118">provider 500</text>
+<text x="470" y="118" font-weight="700">upstream_error</text>
+<text x="660" y="118" font-size="10.5" fill-opacity="0.75">backoff + retry; page if the rate stays high</text>
+<text x="150" y="148">malformed provider JSON</text>
+<text x="470" y="148" font-weight="700">upstream_malformed</text>
+<text x="660" y="148" font-size="10.5" fill-opacity="0.75">backoff + retry; alarm if it persists</text>
+<text x="150" y="178">stream cut mid-answer</text>
+<text x="470" y="178" font-weight="700">upstream_truncated</text>
+<text x="660" y="178" font-size="10.5" fill-opacity="0.75">never ship half an answer; retry same key</text>
+<text x="150" y="208">retrieval down, fail closed</text>
+<text x="470" y="208" font-weight="700">retrieval_unavailable</text>
+<text x="660" y="208" font-size="10.5" fill-opacity="0.75">fail loudly; readiness already flipped</text>
+</g>
+<rect x="140" y="228" width="770" height="42" rx="5" fill="currentColor" fill-opacity="0.10"/>
+<text x="150" y="252">retrieval down, degrade decided</text>
+<text x="470" y="252" font-weight="700">200, degraded=true</text>
+<text x="660" y="252" font-size="10.5" fill-opacity="0.75">the honest refusal as the answer - labelled</text>
+<text x="150" y="292" font-size="11.5" fill-opacity="0.85">every row above 503: the client retries the SAME request, unchanged -</text>
+<text x="150" y="306" font-size="11.5" fill-opacity="0.85">that is what retryable=true promises; 422 and 409 (below the fold) are the 'fix the request' statuses</text>
+</svg></div><figcaption><strong>The game-day matrix: six failures, their statuses, codes and the client's next move.</strong> Vertical position is the status the client gets; the annotation gives the machine-readable code and what the client should do. Five of the six failures answer with a retryable error - the client's move is always some version of 'back off and try the same request'. The sixth is not an error at all: retrieval is unreachable and the decided policy is to answer without context, so the client gets a 200 that is marked degraded=true and carries the assistant's honest refusal as the answer. The exercise walks all six rows through a single assertion function - the proof that the contract really is one shape.</figcaption></figure>
+<p>One disclosure about the matrix itself: the failures are <strong>injected as knobs</strong> — flags that make the provider stand-in raise, or the retrieval step act unreachable. That is deliberate: a game day's whole point is that the failure arrives on a healthy system, on schedule, with everyone watching the dashboards — not during a real incident, when it arrives with customers watching instead. The full run — the matrix, the five invariants checked after it, the idempotent recovery, and the three runbook entries:</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run the game day</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m16
+python errors_gameday.py</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>errors_gameday: break six things on purpose, check the answers against the runbook
+(service: apps/errors_api.py; failures injected as knobs; fixed clock; all offline)
+
+baseline: a healthy service answers first - What is the refund request deadline?
+   200, degraded=False, answer: Refund requests must be opened within 30 calendar days of ...
+
+the six failures, one at a time (each against a fresh, healthy service):
+   failure                          status  code                   retry  Retry-After  request id / what the client does next
+   --------------------------------------------------------------------------------------------------------------------------
+   1 slow model (cannot fit 10 s)      504  deadline_exceeded       True            -  req-0005  retry with backoff; a smaller answer or model may fit
+   2 provider 429                      429  rate_limited            True           30  req-0008  honour the Retry-After; then retry the SAME request
+   3 provider 500                      502  upstream_error          True            -  req-0011  retry with backoff; page if the rate stays high
+   4 malformed provider JSON           502  upstream_malformed      True            -  req-0014  retry with backoff; alarm if it persists
+   5 truncated stream                  502  upstream_truncated      True            -  req-0017  retry with the SAME idempotency key; never show half text
+   6a empty retrieval, fail closed     503  retrieval_unavailable   True            -  req-0020  fail loudly; do not answer without being asked to
+   6b empty retrieval, degrade         200  (200 answered)             -            -  req-0023  answer is marked degraded=true
+
+the invariants a game day exists to check:
+   1. one shape held: 6 error responses, each with code, message,
+      request_id, retryable - one client contract, not one per failure
+   2. /health stayed 200 through all of them - failures failed loudly,
+      they did not crash the service (that is the whole point of the handlers)
+   3. /ready tracked the real break: during the 500s it reported not_ready,
+      failing=['model_responds'] - traffic drains from this pod, not all of them
+   4. the degraded answer did NOT pretend: status 200 with degraded=true and
+      the assistant's own refusal as the answer - no confident nonsense
+   5. the deadline row carries its arithmetic: stage=model,
+      planned=12.0 s vs 9.6 s remaining after retrieval's 0.4 s - checked by hand
+
+the recovery the matrix promises: a retry after a lost response is free
+   first attempt: 200, model_calls_total=1
+   retry (same key, same body): 200 replayed=true, model_calls_total=1 - the model was NOT billed twice
+
+runbook: what to do when the pages start arriving
+   'answers are wrong'  -&gt; grep the logs for event=degraded_answer (retrieval
+      degraded?), event=ask_replayed (stale?), then check citation rate against
+      the eval bar from the routing lesson - wrong-with-citations is a data
+      problem, refusals are a retrieval problem, degraded=true is an outage
+   'everything is slow'  -&gt; grep code=deadline_exceeded (which stage in detail),
+      the provider's latency, retrieval k; /ready stays 200 here because
+      slowness is not unavailability - check the deadline_exceeded rate, not /ready
+   'the bill spiked'    -&gt; the routing lesson's ledger rollup by tenant and model;
+      then look for retries without idempotency keys (model_calls_total vs
+      request count) - a retry storm bills twice for every failure it hides
+
+all assertions passed: the contract held under all six failures, /health never
+died, /ready told the truth, degradation was labelled, and the retry was free</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, fastapi 0.168.0, macOS (Apple silicon).</div></div>
+</section>
+
+<section class="step" data-step="analogy" id="step-analogy"><div class="step-head"><span class="step-chip">7</span><span class="step-label">Everyday analogy</span></div><h2 data-toc="7. Everyday analogy">The parcel service</h2>
+<p>A courier company already runs most of this lesson: the <strong>tracking number</strong> is the request id (the customer service quote joins it to every scan the parcel ever had); the <strong>five delivery statuses</strong> are the one error shape (whether the delay was weather, a full depot or a wrong address, the app shows the same status vocabulary); <strong>"we will redeliver automatically tomorrow"</strong> is <code>retryable=true</code>, and <strong>"the address is wrong"</strong> is 422 — nobody retries a wrong address. The <strong>same-day cutoff</strong> is the deadline: a parcel that cannot make the last van is refused at the counter, not accepted into a queue it cannot fulfil. <strong>Idempotency</strong> is the courier not shipping your order twice because the confirmation page timed out. And <strong>readiness vs liveness</strong>: a full depot stops accepting new parcels (readiness 503) without anyone declaring the depot on fire (liveness 200) — you route the trucks to other depots, you do not rebuild the depot.</p>
+<div class="callout warn"><p class="callout-title">Where the analogy breaks</p>
+<p>Parcels are physical: once it is in the van, the work is committed, and a redelivery is a second physical object only if someone makes a mistake. Tokens are informational, so a retry <em>silently</em> duplicates the work and the bill — the courier's "never ship twice" is a courtesy; the idempotency store is that courtesy turned into an engineering control. And the courier's five statuses are a standard because one industry converged on them; APIs have no such standard, which is why your taxonomy is a <em>published contract</em> your clients code against — change it carelessly and you break them the way a courier would break every tracking page by renaming its statuses overnight.</p>
+</div>
+</section>
+
+<section class="step" data-step="numeric" id="step-numeric"><div class="step-head"><span class="step-chip">8</span><span class="step-label">Numerical example</span></div><h2 data-toc="8. Numerical example">By hand: the deadline, the storm, the hash, the probes</h2>
+<p>Every number below is from the captured runs; the arithmetic is the lesson.</p>
+<p><strong>1. The deadline, by hand.</strong> A request arrives with a total budget of <code>10.0 s</code>. Stage one — retrieval — declares a planned <code>0.4 s</code>: it fits, and the stage clock now reads <code>0.4</code>. Stage two — the model, injected to be slow — declares a planned <code>12.0 s</code>. Check: <code>0.4 + 12.0 = 12.4 &gt; 10.0</code>, so the model stage refuses before the provider is called, and the response carries the arithmetic for the client to verify: <code>stage="model"</code>, <code>planned_s=12.0</code>, <code>remaining_s = 10.0 - 0.4 = 9.6</code>. The gameday asserts exactly these values — and the exercise makes you predict them by hand before reading the response.</p>
+<p><strong>2. The retry storm, by hand.</strong> A flaky client sends the same question 4 times (1 attempt + 3 retries). Without an idempotency key every request is new work: <code>4 &#215; 1 = 4</code> model calls; measured: <code>model_calls_total=4</code>. With one key: the first call runs and stores; three requests replay the stored response: <code>1</code> model call; measured: <code>model_calls_total=1</code>, <code>replayed=true</code> on the last three. In the routing lesson's invented prices, 4 small calls is <code>4 &#215; 0.0616 = 0.2464</code> MC against <code>0.0616</code> MC — the key deletes 75% of the storm's bill. The conflict case is arithmetic too: the key stores the SHA-256 of the first body; a different body fails the equality check and the client gets <code>409 idempotency_conflict</code>, <code>retryable=false</code>.</p>
+<p><strong>3. Retry-After means "when", and "when" depends on whose window.</strong> The provider's 429 passes through with <code>Retry-After: 30</code> — the provider's own backoff demand. The routing lesson's budget gate answered the same header with <code>72000</code> — seconds until the daily window reset. Same field, different clocks: the contract says "come back at or after this many seconds"; only the failure's owner knows why, and that is why the 429 body also carries its <code>code</code>.</p>
+<p><strong>4. The probes, by hand.</strong> Readiness runs 2 checks. Healthy: both pass, <code>/ready</code> 200, and — from the app run quoted in the python step — emptying the index flips exactly one: <code>503 not_ready failing=['index_rows']</code> while <code>/health</code> still answers 200. During a provider outage the same arithmetic: <code>['model_responds']</code> fails, and the orchestrator drains one pod instead of restarting all of them.</p>
+<p>When you reach the app run in the python step, walk it against this arithmetic: the deadline row's 12.0 and 9.6, the idempotency counter's 2-then-2-then-3 (it already reads 1 from the happy path — the counter is honest), and the masked log line whose JSON survives the masking.</p>
+</section>
+
+<section class="step" data-step="python" id="step-python"><div class="step-head"><span class="step-chip">9</span><span class="step-label">Python implementation</span></div><h2 data-toc="9. Python implementation">The code: middleware, handler, clock, store — and the runs</h2>
+<p>The app (<code>examples/m16/apps/errors_api.py</code>, self-contained: stdlib sqlite3, offline_rag, FastAPI) exposes <code>POST /ask</code> (with the optional <code>Idempotency-Key</code> header), <code>GET /health</code> and <code>GET /ready</code>. Every failure is injected as a knob (<code>model_slow</code>, <code>model_429</code>, <code>model_500</code>, <code>model_malformed</code>, <code>model_truncated</code>, <code>retrieval_down</code>), and the retrieval-down behaviour is chosen by the <code>degrade</code> flag — the degradation policy as configuration, decided in advance:</p>
+<div class="code-block" data-lang="python" data-start="309"><div class="code-bar"><span class="code-title">The provider stand-in receives its deadline share and refuses work it cannot finish — that refusal IS the propagation</span><span class="level production">Production-style</span><span class="code-lang">python</span><button class="copy-btn" type="button">Copy</button></div><pre><code>    def call_model(question: str, context: list[str] | None) -&gt; dict:
+        """The provider stand-in. It RECEIVES its deadline share and refuses work it
+        cannot finish - that refusal IS deadline propagation. Injected failures stand in
+        for the four ways a real provider fails: too slow, 429, 500, malformed JSON."""
+        planned = SLOW_MODEL_PLANNED_S if knobs.get("model_slow") else MODEL_PLANNED_S
+        stage_clock["t"] += check_deadline("model", planned)
+        if knobs.get("model_429"):
+            raise RateLimitedError(retry_after_s=30)
+        if knobs.get("model_500"):
+            raise UpstreamError("the provider answered 500 Internal Server Error")
+        if knobs.get("model_malformed"):
+            raise UpstreamMalformedError("the provider's JSON was truncated/malformed")
+        if knobs.get("model_truncated"):
+            raise UpstreamTruncatedError("the provider's stream ended before its stop event")
+        calls["model"] += 1
+        prompt = "Context:\n" + "\n".join(context or []) + f"\n\nQuestion: {question}"
+        response = GroundedAssistant(threshold=1).messages_create(
+            messages=[{"role": "user", "content": prompt}])
+        return {"answer": response["content"][0]["text"], "usage": response["usage"]}</code></pre></div>
+<p>The provider stand-in is where deadline propagation becomes teachable: it receives the remaining budget (through the stage clock), checks its planned duration against it, and refuses — so a request that cannot succeed is refused in microseconds, having spent nothing, rather than in 12 seconds, having spent the tokens. The endpoint between the idempotency check and the model call is where degradation is decided: retrieval unreachable plus <code>degrade=False</code> raises 503; plus <code>degrade=True</code> answers with an empty context — and the grounded assistant's honest refusal is the answer, labelled <code>degraded=true</code>.</p>
+<p>Run the whole service in-process:</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run it</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m16
+python apps/errors_api.py</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>errors_api: one error shape, request ids, deadlines, degradation, idempotency
+(total deadline 10.0 s; stage budgets retrieval 0.4 s, model 1.2 s; failures are INJECTED knobs; all offline)
+
+1. HEALTH vs READINESS: liveness is 'process up', readiness is 'dependencies up'
+   GET /health -&gt; 200 {'status': 'ok'}   X-Request-Id: req-0001
+   GET /ready  -&gt; 200 ready checks=['index_rows', 'model_responds']
+   index emptied: GET /ready -&gt; 503 not_ready failing=['index_rows']
+   GET /health -&gt; 200 (still 200: the process is alive; the ORCHESTRATOR stops routing by /ready)
+
+2. THE HAPPY PATH: one answer, one request id, and log lines that join on it
+   POST /ask -&gt; 200 model_calls=1 degraded=False
+   answer: Refund requests must be opened within 30 calendar days of the or...
+   X-Request-Id: req-0005   body.request_id: req-0005 (same id)
+   log lines for this request: 2 (every one carries the request_id)
+     {"degraded": false, "event": "ask_completed", "input_tokens": 203, "level": "info", "output_tokens":
+
+3. IDEMPOTENCY: a retried POST is free; a reused key with new work is a conflict
+   first  call -&gt; 200 model_calls_total=2
+   retry (same key, same body) -&gt; 200 replayed=True model_calls_total=2 (no second model call)
+   same key, different body -&gt; 409 idempotency_conflict retryable=False
+   retry WITHOUT the key -&gt; 200 model_calls_total=3 (the duplicate cost the key prevents)
+
+4. THE ERROR CONTRACT: two of the injected failures, the shape every failure shares
+   model that cannot fit its share -&gt; 504 deadline_exceeded retryable=True stage=model planned=12.0s remaining=9.6s
+   (the model REFUSED work it could not finish in its deadline share - propagation)
+   provider 429 -&gt; 429 rate_limited retryable=True Retry-After: 30s
+
+5. LOGS ARE JSON, AND SECRETS NEVER REACH THE SINK
+   {"authorization": "Bearer ***", "event": "debug_probe", "level": "info", "note": "should be masked", "request_id": "req-0000", "ts": "2030-03-18T04:00:00Z"}
+   raw secret anywhere in the captured logs: False (must be False)
+   every captured line is still single-line, valid JSON: True
+
+no network, no real provider: failures are injected knobs, the model is a
+scripted stand-in, and the failure matrix (6 ways) is printed by errors_gameday.py</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, fastapi 0.168.0, numpy 2.5.5, pydantic 2.14.4, macOS (Apple silicon).</div></div>
+<p>Three details worth noticing in the run: the log line for the happy path carries the same <code>request_id</code> as the response header (two lines, one join key); the idempotency counter moves 2 → 2 → 3, proving the replay billed nothing while the keyless duplicate did; and the masked probe line reads <code>"authorization": "Bearer ***"</code> — the redacting filter rewrote the record before any sink saw it, and the line is still valid JSON.</p>
+<div class="callout warn"><p class="callout-title">What the stand-in does not show</p>
+<p>No real network means the failures are flags, not conditions: a real provider outage arrives as connection resets, TLS handshake failures and DNS — which do not map one-to-one onto "500" — and a real truncation happens mid-byte-stream, not mid-request. The deadline runs on planned durations, so it is instant here; in production the same arithmetic happens against a wall clock that keeps moving while you wait, and the "refuse before starting" decision needs a latency estimate you keep honest (the routing lesson's estimate-vs-measured gap, for time instead of tokens). The request id is a per-process counter — a real service needs a distributed trace id that survives load balancers and retries across processes. The log capture is an in-process list, not a shipped, rotated, searchable sink. And the game day injects one failure at a time — real outages compound (the provider is slow AND your retries are doubling the load), which is exactly what the not-production-ready inventory below exists to admit.</p>
+</div>
+</section>
+
+<section class="step" data-step="realworld" id="step-realworld"><div class="step-head"><span class="step-chip">10</span><span class="step-label">Real-world application</span></div><h2 data-toc="10. Real-world application">What production adds (Not run here)</h2>
+<div class="callout warn"><p class="callout-title">What is NOT production-ready in this lesson's code</p>
+<p>Honest inventory of <code>apps/errors_api.py</code>: failures are injected knobs, so no code here has ever survived a real socket reset, a DNS blip, or a provider that returns 200 with garbage inside (all of which look nothing like the six clean cases); the request id is a per-process counter, not a globally unique trace id — two pods generate the same ids; logs are captured in a process-local list with no shipping, rotation or retention; the idempotency store is single-node SQLite with no TTL, no eviction, and a body hash that covers only the question (a richer request would need a canonical hash of the whole body); the deadline is simulated — planned durations, no cancellation of in-flight work (a real <code>asyncio</code> deadline cancels the call and frees the slot); no backoff/jitter is implemented (client-side, <a href="caching-rate-limits.html">the caching lesson</a>); no circuit breaker (repeated provider failures should open a breaker instead of paying the timeout every request); no alerting wired to the events; and the readiness checks are shallow probes, not synthetic transactions. Each gap is deliberate and named; none is silently "fine".</p>
+</div>
+<p>None of the following is run in this lesson; each is the category production would use:</p>
+<ul>
+<li><strong>Distributed tracing replaces the per-process counter.</strong> OpenTelemetry-style trace ids propagate across services in headers, so the request id that joins your logs also joins the provider call, the queue job and the client's error report — the join this lesson performs in one process, everywhere.</li>
+<li><strong>Retries get budgets, not just backoff.</strong> Backoff + jitter per retry is table stakes; the production question is the retry <em>budget</em> — a cap on total extra load (say 20%) so a 10x traffic spike during a provider outage does not become a 50x spike from your own retries. <a href="caching-rate-limits.html">The caching lesson's</a> rate-limit machinery is the other half of this story.</li>
+<li><strong>Circuit breakers convert repeated failures into fast failures.</strong> After the provider fails N times, open the breaker: fail requests in microseconds with the same 502 shape, and probe for recovery in the background. The error taxonomy this lesson built is what makes the breaker's fast failures indistinguishable from the real ones — the client contract survives the optimisation.</li>
+<li><strong>Alerting hangs off the events, and SLOs hang off the alerting.</strong> The log events this lesson emits (<code>request_failed</code> with its code, <code>degraded_answer</code>, <code>ask_replayed</code>) are the alert engineer's raw material: error budget burn by code, degradation rate, replay rate (a proxy for client-side trouble). An error taxonomy nobody alerts on is documentation, not operations.</li>
+<li><strong>Game days graduate to chaos engineering.</strong> Inject on schedule in staging (this lesson's knobs are a hand-rolled version); graduate to production only with blast-radius limits, kill switches and an on-call that knows the experiment is running — the rehearsal's value is the runbook it validates, not the chaos itself.</li>
+</ul>
+</section>
+
+<section class="step" data-step="enterprise" id="step-enterprise"><div class="step-head"><span class="step-chip">11</span><span class="step-label">Enterprise use case</span></div><h2 data-toc="11. Enterprise use case">Meridian: stage 9-10, the service gets an on-call</h2>
+<div class="sms-box"><header><span class="sms-badge">MERIDIAN</span>Stages 9-10: Meridian's operational layer - taxonomy, runbook, rehearsal</header>
+<p>Stage 9 made Meridian a real service — <a href="background-ingestion.html">ingestion</a>, <a href="auth-multitenancy.html">a front door with tenants</a>, <a href="routing-cost.html">a meter and a budget gate</a> — and stage 10 gave it <a href="conversations-context.html">conversation memory</a>, multiplying the failure surface (a multi-turn conversation is now state that can go stale, plus a model call, plus retrieval, per turn). This lesson is the one that assumes all of that is running and asks the operational question: when it breaks, what does the client see, what does the on-call read, and who decided? Meridian's error taxonomy becomes part of its public API (customers integrate retry logic against <code>retryable</code>); its log events become its alerting vocabulary; and its retrieval-down policy becomes a written product decision the support team can quote.</p>
+</div>
+<p>What Meridian's operators put on the wall after this lesson:</p>
+<ul>
+<li><strong>The taxonomy is a published, versioned contract.</strong> <code>code</code> values are API surface: adding a code is backwards-compatible, renaming one is a breaking change that pages every customer's integration. Treat the error body the way <a href="architecture.html">the architecture lesson</a> treats every other contract: documented, versioned, deprecated — never silently reshaped.</li>
+<li><strong>The runbook is part of the deliverable.</strong> The game day printed three entries — "answers are wrong", "everything is slow", "the bill spiked" — each with its first grep. An incident that starts with a runbook entry is a procedure; one that starts with "has anyone seen this before" in chat is a story.</li>
+<li><strong>Degradation has an owner and a policy document.</strong> Whether Meridian's assistant may answer without retrieval, who approved it, and what the support macro says when it happens — the <code>degraded=true</code> flag is the technical half; the product decision is the half that makes the flag mean something.</li>
+<li><strong>Game days are on the calendar, not in the heroic past.</strong> The six injections run monthly against staging with the on-call holding the pager: not because the code changed, but because the <em>people</em> do — the rehearsal keeps the runbook truer than memory does.</li>
+<li><strong>Request ids flow both directions.</strong> The support ticket carries the id the customer saw in their error body; the on-call greps it and gets every log line the request produced. That closing of the loop — from the least technical participant to the raw telemetry in one paste — is what the whole middleware exists to buy.</li>
+</ul>
+</section>
+
+<section class="step" data-step="mistakes" id="step-mistakes"><div class="step-head"><span class="step-chip">12</span><span class="step-label">Misconceptions and common mistakes</span></div><h2 data-toc="12. Misconceptions and common mistakes">The mistakes this lesson's runs actually made or prevent</h2>
+<div class="callout misconception"><p class="callout-title">If I can produce any answer, a 200 is better than an error</p>
+<p>A 200 with a confident answer from a degraded pipeline is the worst row in the matrix: the client caches it, the user trusts it, and the outage it hides shows up as "your product is wrong" instead of "your product was down". The measured difference is one flag: the degraded row returns the assistant's own refusal, marked <code>degraded=true</code> — a 200 the client is told to distrust beats a 200 it is not. Silent degradation is not graceful; it is a lie with good uptime numbers.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">The exception I raise is the contract</p>
+<p>The contract is the rendered body, and rendering happens in one place. A codebase where each endpoint formats its own error JSON produces N shapes; one where handlers pass raw exception text produces leaks (a sqlite error's string can name tables and paths). The taxonomy exists so the raise site only chooses status/code/retryable — and the one renderer decides everything else. Even the framework's own 422 gets re-rendered here, because "bad input" is a first-class answer the client must be able to parse, not a framework artifact.</p>
+</div>
+<div class="callout misconception"><p class="callout-title">Health and readiness are the same check</p>
+<p>They answer different questions and different actors: liveness ("is the process up") is the orchestrator's restart signal, readiness ("do the dependencies work") is its routing signal. Merge them and a provider outage makes /health fail — and the orchestrator restarts every healthy pod, adding your outage to the provider's. Measured here: during the injected provider 500s, <code>/health</code> answered 200 while <code>/ready</code> answered 503 naming <code>model_responds</code> — traffic drains, nothing restarts.</p>
+</div>
+<ul>
+<li><strong>A real debugging story: the endpoint that wanted its body in the query string.</strong> The first version defined the pydantic <code>AskBody</code> class <em>inside</em> <code>create_app</code> — and with <code>from __future__ import annotations</code> on, FastAPI resolved the string annotation <code>body: AskBody</code> against module globals, found nothing, and silently treated the parameter as a query argument. The symptom was a 422 on a perfectly valid request — and the 422's <code>loc: ('query', 'body')</code> was the whole diagnosis, once read literally instead of panicking. The fix was moving the class to module scope. The lesson is not about pydantic: <strong>read the error's own words before theorising</strong> — the stable error body that told the client what was wrong also told its author.</li>
+<li><strong>Another: the redaction that corrupted its own line.</strong> The first masking pattern used <code>\S+</code> for the token — which happily swallowed the closing quote and comma of a JSON field, turning a valid log line into unparseable text. The fix is the auth lesson's character-class approach (stop at the quote). Masking is not a <code>replace()</code>; it is a transformation your log pipeline must survive — which is why the demo asserts the masked line still parses as JSON, not just that the secret is gone.</li>
+<li><strong>The conflict case is load-bearing, not pedantry.</strong> A first-draft idempotency store ignored the body hash and replayed on key alone — which means a client reusing a key for new work gets the OLD answer, silently wrong. The 409 exists because "same key, new body" is a client bug the server must surface, not smooth over.</li>
+</ul>
+</section>
+
+<section class="step" data-step="proscons" id="step-proscons"><div class="step-head"><span class="step-chip">13</span><span class="step-label">Advantages and disadvantages</span></div><h2 data-toc="13. Advantages and disadvantages">What each choice costs</h2>
+<div class="cols-2">
+<div class="card"><h4>Fail closed on retrieval (503)</h4>
+<ul>
+<li><strong>Advantages.</strong> No answer is produced from a degraded pipeline, so no wrong-but-confident answer can ship; the status is honest ("we are down" is true); retryable=true lets clients and orchestrators respond mechanically; the runbook entry is simple.</li>
+<li><strong>Costs.</strong> Availability is the retrieval's availability — one dependency down means zero answers; the user gets nothing rather than something; a long outage is a full outage, visible on every dashboard.</li>
+<li><strong>Wrong when</strong> the service's honest refusal is genuinely useful — "I could not find that in the provided documents" from an empty context is a truthful answer — or when partial availability has product value your owner has signed off on.</li>
+</ul></div>
+<div class="card"><h4>Degrade openly (200 + degraded=true)</h4>
+<ul>
+<li><strong>Advantages.</strong> The service keeps answering (with the honest refusal here, or with less context in a real system); the flag is machine-readable so clients can route, warn or deprioritise; availability decouples from any one dependency.</li>
+<li><strong>Costs.</strong> The degraded answer must be truthful by construction — this works because the grounded stand-in refuses without context; a model that guesses would turn this row into the silent lie. The flag needs a consumer (dashboards, alerts, support macros), or nobody notices the service has been degraded for six hours. It is a product decision someone must own.</li>
+<li><strong>Wrong when</strong> correctness is contractual (medical, legal, financial answers), when the degraded output is indistinguishable from the real thing to the client, or when nobody has decided the policy — the flag turns a decision into a default.</li>
+</ul></div>
+</div>
+<p>Both cards share one non-negotiable: whichever is chosen, it is <strong>decided and tested in advance</strong> — the game day runs both rows, and the difference between a designed degradation and an accidental one is whether the flag was on the box before the outage.</p>
+</section>
+
+<section class="step" data-step="alternatives" id="step-alternatives"><div class="step-head"><span class="step-chip">14</span><span class="step-label">Alternatives and trade-offs</span></div><h2 data-toc="14. Alternatives and trade-offs">Choosing between the options, honestly</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Decision</th><th>Options, and when each wins</th></tr></thead>
+<tbody>
+<tr><td>Error body format</td><td>Your own envelope with code/message/request_id/retryable (this lesson — full control, one shape, your docs); the problem-details standard, media type application/problem+json (RFC 9457, which obsoletes RFC 7807; read 13 December 2026; a standard some gateways and SDKs already speak — wins when you want interop over control); provider-native passthrough (zero translation code, but every provider failure exposes the provider's shape to your clients — the thing this lesson exists to prevent).</td></tr>
+<tr><td>Where failures get caught</td><td>Exception handlers per class (this lesson — one renderer, raise sites stay terse); middleware catch-all (catches what handlers miss, but risks flattening distinct failures into one 500); try/except at each call site (maximum local context, N shapes and leak-prone — the antipattern the taxonomy replaces).</td></tr>
+<tr><td>Make retries safe</td><td>Idempotency keys on POST (this lesson — server-side dedupe, costs a store and a 409 case); client-supplied request ids in the payload (same idea, worse ergonomics); natural idempotency (only for endpoints with no side effects — /ask bills, so it is not); retry-without-dedupe plus monitoring (cheapest, and the measured 4x storm is what it buys).</td></tr>
+<tr><td>Readiness probing</td><td>Named per-dependency checks (this lesson — the 503 names what failed, the orchestrator and the on-call both read it); one aggregate bit (cheaper, tells the on-call nothing); synthetic transactions (a real request through the stack — the truest signal, costs tokens and its own rate limiting).</td></tr>
+<tr><td>Rehearse failures</td><td>Scheduled game days with a runbook (this lesson — the runbook gets validated while calm); monitoring-only (discovers failures after customers do); production chaos with blast-radius limits (the strongest rehearsal, the highest demands on the on-call and the kill switches).</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="step" data-step="interview" id="step-interview"><div class="step-head"><span class="step-chip">15</span><span class="step-label">Interview questions and answers</span></div><h2 data-toc="15. Interview questions and answers">Interview questions and answers</h2>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>Why should every error response share one body shape, and what must be in it?</summary><div class="answer">
+<p>Because the client builds logic — retry loops, error surfacing, support tickets — against the error body, and N shapes means N opportunities to get one wrong in production. The load-bearing fields: <code>code</code> (machine-readable, stable — the value clients switch on), <code>message</code> (human-readable, changeable), <code>request_id</code> (the join key between what the user saw and what the logs say), and <code>retryable</code> — the field that tells the client whether the SAME request may succeed later (504/502/503/429) or whether retrying is pointless (422/409). This lesson walks six injected failures through one assertion function as the proof: the contract held because a test could be written against it. Bonus fields where relevant: <code>Retry-After</code> on 429s, and diagnostic details (the deadline's stage/planned/remaining) that let the client verify your story.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag fundamental">fundamental</span>What is the difference between a health check and a readiness check?</summary><div class="answer">
+<p>Liveness ("is the process up") and readiness ("do the dependencies work") answer different actors: the orchestrator restarts on the first and routes on the second. A readiness probe checks what the request path needs — here, the retrieval index has rows and the model responds — and fails 503 with named checks so traffic drains to other pods while the pod itself stays alive. Merge them and a dependency outage fails liveness, and the orchestrator restarts healthy pods — multiplying the outage with your own crash. Measured in this lesson: during an injected provider outage, /health answered 200 while /ready answered 503 naming model_responds — drain, don't restart. The third check people forget: readiness should also gate on the things that make answers correct (the index being non-empty), not just on sockets answering.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>When does a POST need an idempotency key, and what are the hard parts?</summary><div class="answer">
+<p>Whenever a retry could duplicate a side effect — billing a model call, charging a card, sending an email; the rule is: if executing the request twice is observably different from once, it needs a key. The client sends a unique key per logical request; the server stores the key, a hash of the body, and the successful response. Hard parts, all handled in this lesson's store: same key with a different body must be a 409, not a replay of the old answer (the key identifies a request, not a customer); only successful responses are stored — a failed attempt must not poison the key, so its retry re-runs the work (correct); the store needs TTL/eviction in production (a forever-growing table is its own incident); and the body hash needs a canonical form (whitespace and key order differ between client libraries). Measured here: 4 identical requests billed 4 model calls without a key and 1 with it.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>Explain deadline propagation. Why refuse work before starting it?</summary><div class="answer">
+<p>A request gets a total budget; each stage receives the remaining budget and must either fit inside it or refuse — the refusal travels back as a retryable error (504 here) with the arithmetic attached. Refusing early is the cheapest failure: no tokens spent, no connection slot held, no half-worked result to clean up. The alternative — start and kill — spends the tokens, keeps the user waiting the full budget anyway, and on streams has already shown the user part of an answer. The hard parts: the stage durations are estimates (the routing lesson's estimate-vs-measured gap, for latency), so the estimate needs a safety margin and monitoring; the deadline must actually cancel in-flight work (this lesson's simulated clock teaches the arithmetic; a real asyncio deadline must also free the slot); and propagated deadlines must reach dependencies that can't be cancelled — timeouts on their side, not just yours.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag intermediate">intermediate</span>What do you log about a failed request, and what do you never log?</summary><div class="answer">
+<p>Structured, single-line JSON events that carry the request id, so a failure is one grep: event names (request_failed, degraded_answer, ask_replayed), the error code, and the fields the runbook greps — stage timings, token usage, degradation flags. Never: secrets in any form — bearer tokens, API keys — masked by a filter before any sink sees the line (character-class masking that leaves valid JSON; a masking that corrupts the line loses the log entry too, and this lesson's first regex did exactly that). Also not raw exception strings of internal errors (they leak schema and paths — log the code, store the trace); not full prompt/response bodies by default (privacy and volume — log sizes and hashes, keep bodies in an opt-in debug channel). The test is cheap and should be in CI: inject a secret, assert it reaches no captured line and the line still parses.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>Design the degradation policy for a RAG assistant whose retrieval index can go down.</summary><div class="answer">
+<p>First, establish what the degraded answer actually is — with this lesson's grounded stand-in, an empty context produces the honest refusal ("I could not find that in the provided documents"), so degraded mode returns a truthful 200; a model that guesses would make degraded mode ship confident nonsense, and then only fail-closed is acceptable. Second, make it a three-way decision with an owner: fail closed (503 — contractual correctness, e.g. anything a customer might act on financially), degrade openly (200 + degraded=true — availability-valued products, with the flag surfaced in the UI), and the forbidden third: silent degradation. Third, pair the policy with its observability: a degradation alert (the event is already logged), a support macro ("what you saw was a degraded answer"), and a readiness story — readiness says 503 on an empty index, but a reachable-yet-stale index needs a staleness check or the degraded flag will be the only honest signal. Last: rehearse it — this lesson's game day runs both policy rows against the same broken dependency, before an outage runs them for you.</p>
+</div></details>
+<details class="qa"><summary><span class="qa-tag advanced">advanced</span>You are starting a game-day program for an AI service. What do you inject, and what invariants do you check?</summary><div class="answer">
+<p>Inject what the dependency graph actually produces: the provider's failures translated through your taxonomy (429 with its Retry-After, 500, malformed payloads, truncated streams — half an answer must fail, not ship), your own slow paths (deadline exceeded, by stage), and state failures (retrieval down both fail-closed and degraded, idempotency store full, duplicate deliveries). Check the invariants that make the contract real, in order: every failure still answers the one error shape (walk them all through a single assertion — the shape is only real if a test enforces it); /health never died while /ready told the truth (failures failed loudly, the process stayed up); the degraded answer is labelled and truthful; a retried POST with a key is free and the 409 case still fires; the logs join to the request id and contain no secrets; and the runbook's first grep for each scenario actually answers the scenario — that last one is the deliverable, because the rehearsal exists to validate the runbook, not to admire the dashboard.</p>
+</div></details>
+</section>
+
+<section class="step" data-step="exercise" id="step-exercise"><div class="step-head"><span class="step-chip">16</span><span class="step-label">Hands-on exercise</span></div><h2 data-toc="16. Hands-on exercise">Hands-on exercise: prove the contract, from the outside</h2>
+<p>"A contract is only real if a test can be written against it." Against <code>apps/errors_api.py</code>, over HTTP (the TestClient speaks the same HTTP a client would), prove all five:</p>
+<ol>
+<li><strong>One shape.</strong> Write ONE assertion function and walk ALL SIX injected failures through it: every error body carries <code>code</code>, <code>message</code>, <code>request_id</code>, <code>retryable</code> — and the body's request id equals the <code>X-Request-Id</code> header. Your function must never ask WHICH failure it is looking at.</li>
+<li><strong>Health vs readiness.</strong> While the provider 500s: <code>/health</code> 200, <code>/ready</code> 503 naming the failing check. After recovery: <code>/ready</code> 200 again. Assert all three, and explain in a comment why nothing was restarted.</li>
+<li><strong>Idempotency.</strong> Predict by hand what 4 identical requests (1 attempt + 3 retries) bill WITHOUT a key, and WITH one — then measure and assert both predictions. Also assert the same-key-different-body case is a 409 with <code>retryable=false</code>.</li>
+<li><strong>Redaction.</strong> Inject a secret through the app's public logging surface (<code>json_log</code>); assert it appears in no captured line — and that the masked line is still valid JSON, because masking that corrupts the line loses the log entry too.</li>
+<li><strong>Deadline arithmetic.</strong> Predict the 504's fields by hand from the stage budgets (retrieval's 0.4 s, the slow model's 12.0 s, the 10.0 s total) BEFORE sending anything; then assert the actual response matches your prediction — including that the provider was never called.</li>
+</ol>
+<p>A reference solution is in <code>examples/m16/solutions/errors_contract_solution.py</code> — every proof there is an <code>assert</code>, and the deadline proof predicts the response before requesting it. Try it yourself first, then run:</p>
+<div class="code-block" data-lang="bash"><div class="code-bar"><span class="code-title">Run the reference solution</span><span class="code-lang">bash</span><button class="copy-btn" type="button">Copy</button></div><pre><code>cd examples/m16
+python solutions/errors_contract_solution.py</code></pre></div>
+<div class="code-block output" data-nonumbers data-lang=""><div class="code-bar"><span class="code-title"></span><span class="code-lang">output</span><button class="copy-btn" type="button">Copy</button></div><pre><code>errors_contract_solution: prove the contract with tests, not opinions
+(service: apps/errors_api.py over HTTP; fixed clock 2030-03-18; all offline)
+
+1. ONE SHAPE: a single assertion function walked through all six failures
+   slow model (12 s planned)      -&gt; 504 deadline_exceeded      retryable=True
+   provider 429                   -&gt; 429 rate_limited           retryable=True
+   provider 500                   -&gt; 502 upstream_error         retryable=True
+   malformed provider JSON        -&gt; 502 upstream_malformed     retryable=True
+   truncated stream               -&gt; 502 upstream_truncated     retryable=True
+   empty retrieval (fail closed)  -&gt; 503 retrieval_unavailable  retryable=True
+   one function, six failures, one client contract - the assertion never
+   asked WHICH failure it was looking at
+
+2. HEALTH vs READINESS during a provider outage, and after recovery
+   provider erroring: /health 200 (liveness - do not restart
+   the pod), /ready 503 with failing=['model_responds'] (drain this pod)
+   provider recovered: /ready 200 ready - traffic returns; nothing
+   was restarted: readiness routed around the outage, liveness kept the pod alive
+
+3. IDEMPOTENCY: predict the billing by hand, then measure
+   prediction: 1 attempt + 3 retries WITHOUT a key = 4 model calls (every
+   retry re-runs the model); WITH one Idempotency-Key = 1 model call (3 of
+   the 4 requests replay the stored response)
+   measured: 4 identical requests, no keys -&gt; model_calls_total=4 (4x the bill, 0x the extra value)
+   measured: 4 identical requests, one key -&gt; model_calls_total=1 replayed=True (billed once)
+   same key, new work -&gt; 409 idempotency_conflict retryable=False (the key identifies a request, not a customer)
+
+4. REDACTION: a secret goes in, nothing readable comes out
+   logged: {"authorization": "Bearer ***", "event": "probe", "level": "info", "note": "masking proof", "request_id": "req-9999", "ts": "2030-03-18T04:00:00Z"}
+   the filter rewrote the record BEFORE any sink saw it, and the line is
+   still valid JSON - masking that corrupts the line loses the log entry too
+
+5. DEADLINE ARITHMETIC: predict the 504's fields by hand, then check
+   by hand: retrieval takes 0.4 s of the 10.0 s budget, leaving 9.6 s; the model plans 12.0 s; 12.0 &gt; 9.6
+   so the model stage must refuse with planned_s=12.0, remaining_s=9.6 - before calling the provider
+   measured: 504 stage=model planned_s=12.0 remaining_s=9.6 - prediction matched to the decimal
+   (the provider was never called: refusing work you cannot finish is the
+   cheaper failure - no tokens, no latency, retryable=true)
+
+all five proofs passed: the contract is testable, and therefore real</code></pre><div class="code-note">Captured by <code>tools/capture.py</code> on 2026-12-13: Python 3.13.18, fastapi 0.168.0, macOS (Apple silicon).</div></div>
+<p>Check the run against your predictions: all six failures render the same four fields; the outage drains (503 ready) without restarting (200 health); the storm bills 4 then 1; the secret never lands; and the 504 says stage=model, planned=12.0, remaining=9.6 — the by-hand answer. If your one-shape assertion needed a special case, that special case is a contract bug: fix the app, not the test.</p>
+</section>
+
+<section class="step" data-step="senior" id="step-senior"><div class="step-head"><span class="step-chip">17</span><span class="step-label">Senior engineer perspective</span></div><h2 data-toc="17. Senior engineer perspective">What a senior engineer worries about</h2>
+<div class="callout senior"><p class="callout-title">The error contract is a public API - version it like one</p>
+<p>"Internal" error bodies do not exist: clients code against <code>code</code> values, retry loops grow on <code>retryable</code>, and support quotes <code>request_id</code>. That makes the taxonomy an API with customers — adding codes is backwards-compatible, renaming one breaks every integration that switches on it, and a reshaped body is a breaking release even if no endpoint path changed. The senior move is treating this lesson's JSON envelope with the same review bar as the happy-path schema: documented, versioned, deprecation windows — and the game day's assertion suite as its contract tests.</p>
+</div>
+<ul>
+<li><strong><code>retryable</code> is a promise, not a suggestion.</strong> The client that trusts it and retries during your outage becomes your load multiplier (the measured storm: 4x). Pair every retryable=true with the machinery that makes retrying safe — idempotency keys, Retry-After, backoff budgets — or you have promised a client carte blanche to hammer you.</li>
+<li><strong>Degradation is a product decision wearing an engineering flag.</strong> Whether the assistant may answer without retrieval is decided by whoever owns the customer promise, written down, and surfaced in the product (not just the API). The engineering half is done when the flag is truthful and labelled; the senior half is making sure a decision exists at all.</li>
+<li><strong>Rehearse, or discover.</strong> The game day is cheap (six knobs, one script, one runbook printout) and the discovery mode is expensive (the same six failures, at 3 a.m., with customers). The gap between the two is not talent — it is whether the runbook was validated before it was needed.</li>
+<li><strong>Request ids only pay off if they close the loop.</strong> The middleware is worthless if the error body omits the id, or the logs don't carry it, or the support team can't paste it into a search. The full chain — user's error body to every log line the request produced — is the deliverable; any missing link is the one that page will exercise.</li>
+<li><strong>Instrument the taxonomy itself.</strong> Error-rate by code, degradation rate, replay rate: these are the service's vital signs, and they fall out of the events this lesson logs — an unalerted error code is a failure mode nobody is watching, discovered by the invoice or the intern.</li>
+</ul>
+<p>The module's arc, end to end: <a href="architecture.html">architecture</a> to <a href="fastapi-llm.html">FastAPI</a>, <a href="streaming.html">streaming</a> and <a href="conversations-context.html">conversations</a>, <a href="background-ingestion.html">ingestion</a>, <a href="caching-rate-limits.html">caching</a>, <a href="auth-multitenancy.html">auth</a>, <a href="routing-cost.html">cost</a> — and now the failure story that assumes all of it running. Next: put it together in <a href="project-ai-backend.html">the module project: a production-oriented AI backend</a>.</p>
+</section>
+</article><div class="complete-bar"><div class="grow"><h3>Done with this lesson?</h3><p>Progress is saved in this browser only. Make sure you have run the exercise before ticking it off.</p></div><button class="btn complete primary" id="complete-btn" data-lesson="m16/production-errors" type="button">Mark this lesson complete</button></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="routing-cost.html"><span class="dir">Previous</span><span class="ttl">Model routing, token tracking and cost management</span></a><a class="next" href="project-ai-backend.html"><span class="dir">Next</span><span class="ttl">Project: a production-oriented AI backend</span></a></nav></main><aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><div id="toc-list"></div></aside></div>
+<script src="../assets/js/curriculum.js"></script><script src="../assets/vendor/highlight.min.js"></script><script src="../assets/vendor/mermaid.min.js"></script><script src="../assets/js/academy.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+The extended contract adds one required field; the stand-in has not changed.
+
+Part 1: the stand-in can only produce the old reply - the loop ends honestly:
+  no valid reply after 3 attempts: attempt 3: rejected (team: Field required [missing])
+  (the feedback names the missing field, but the script behind the stand-in cannot act on it;
+   nothing in the loop can fix that - the right moves are: fix the prompt/schema mismatch, or
+   fall back to human routing. Silently swallowing the error would be the wrong move.)
+
+Part 2: a stand-in whose script DOES add the field when asked - the same loop recovers:
+  attempt 1: rejected (team: Field required [missing])
+  attempt 2: validated OK
+  urgent=True reason='site is down' confidence=0.9 team='technical'   (attempts: 2)
+
+Part 3: the contract as JSON Schema (the Literal turned into an enum a server can check):
+  {"additionalProperties": false, "properties": {"urgent": {"title": "Urgent", "type": "boolean"}, "reason": {"title": "Reason", "type": "string"}, "confidence": {"maximum": 1.0, "minimum": 0.0, "title": "Confidence", "type": "number"}, "team": {"enum": ["billing", "technical", "account"], "title": "Team", "type": "string"}}, "required": ["urgent", "reason", "confidence", "team"], "title": "Triage", "type": "object"}
+
+And the field no schema can pin down: 'confidence' is 0.9 for every ticket (scripted constant),
+  so 'confidence > 0.5' passes for everything. Calibration of a real model is not demonstrated offline.

@@ -1,0 +1,2 @@
+A_only=8 B_only=13 net_gain=5 exact_p=0.3833
+44_of_64_wilson=0.566..0.788

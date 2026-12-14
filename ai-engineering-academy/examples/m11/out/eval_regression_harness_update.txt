@@ -1,0 +1,3 @@
+run: top-3 retrieval, refusal threshold 1
+summary: hit 46/56 answerable, reply-correct 22/64, false refusals 4, honest refusals 1
+baseline written: data/eval_baseline.json (64 question rows)

@@ -1,0 +1,2 @@
+empty list bool: False
+empty list or fallback: ['fallback']
