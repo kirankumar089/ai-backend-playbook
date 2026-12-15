@@ -516,7 +516,21 @@
   }
 
   /* -------------------------------------------------------------- init */
+  /* Link back to the playbook's front page (the folder above this academy). */
+  function setupHome() {
+    var bar = $('.topbar'); if (!bar || $('.home-link', bar)) return;
+    var a = doc.createElement('a');
+    a.className = 'icon-btn home-link';
+    a.href = ROOT + '/../index.html';
+    a.title = 'Back to the AI & Backend Playbook home page';
+    a.setAttribute('aria-label', 'Home page');
+    a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span>Home</span>';
+    var brand = $('.brand', bar);
+    bar.insertBefore(a, brand || bar.firstChild);
+  }
+
   function init() {
+    setupHome();
     var tbtn = $('#theme-toggle');
     if (tbtn) tbtn.addEventListener('click', function () { setTheme(currentTheme() === 'dark' ? 'light' : 'dark'); });
     var sbtn = $('#sidebar-toggle');
